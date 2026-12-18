@@ -54,19 +54,23 @@
       log: [], winner: null, why: '', headline: '',
       used: {}, stmt: null, stmtShown: null, scandal: null, awards: null, missionsOn: opts.missions !== false && !opts.starter, starter: !!opts.starter,
     };
+    // New Starter games have a distinct rules flag so saved file-based matches can finish.
+    if (opts.starter) { S.direct = true; S.projects = []; }
     const [e, m] = ROLE_COUNTS[n];
     const roles = [];
     for (let i = 0; i < e; i++) roles.push('eng');
     for (let i = 0; i < m; i++) roles.push('mole');
-    roles.push('fixer');
+    roles.push(S.direct ? 'mole' : 'fixer');
     shuffle(S, roles);
     roles.forEach((r, i) => { S.players[i].role = r; });
-    for (let i = 0; i < DECK_CLEAN; i++) S.deck.push('C');
-    for (let i = 0; i < DECK_LEAK; i++) S.deck.push('L');
-    shuffle(S, S.deck);
+    if (!S.direct) {
+      for (let i = 0; i < DECK_CLEAN; i++) S.deck.push('C');
+      for (let i = 0; i < DECK_LEAK; i++) S.deck.push('L');
+      shuffle(S, S.deck);
+    }
     S.lead = Math.floor(rand(S) * n);
     if (S.missionsOn) { const ms = shuffle(S, MISSIONS.map((m, i) => i)); S.players.forEach((p, i) => { p.mission = ms[i % ms.length]; }); }
-    S.log.push('The board meets. Somebody in this room is selling chip secrets to China.');
+    S.log.push(S.direct ? `${e} Engineers and ${n - e} Moles. First team to five points wins.` : 'The board meets. Somebody in this room is selling chip secrets to China.');
     if (opts.afterHours && !opts.starter) {
       // Deal relationships separately from allegiance, including for the Fixer.
       const [date, ex] = shuffle(S, S.players.map((_, i) => i));
@@ -94,7 +98,7 @@
   function partnerChoices(S) {
     const lead = S.lead;
     const base = alive(S).filter((i) => i !== lead);
-    let list = base.filter((i) => !suspended(S, i) && !S.lastTeam.includes(i));
+    let list = base.filter((i) => !suspended(S, i) && (S.direct || !S.lastTeam.includes(i)));
     if (!list.length) list = base.filter((i) => !suspended(S, i));
     if (!list.length) list = base;
     return list;
@@ -104,7 +108,7 @@
     const n = S.players.length;
     for (let k = 1; k <= n; k++) {
       const i = (from + k) % n;
-      if (!S.players[i].out && !suspended(S, i)) return i;
+      if (!S.players[i].out && (S.direct ? !(S.nom + 1 < S.susp[i]) : !suspended(S, i))) return i;
     }
     for (let k = 1; k <= n; k++) {
       const i = (from + k) % n;
@@ -334,6 +338,7 @@
 
   function startRound(S) {
     S.nom++;
+    if (S.direct) S.ship = null;
     S.partner = null; S.votes = {}; S.voteShown = null; S.hand = null; S.plays = {}; S.inq = {}; S.inqShown = null;
     S.power = null; S.privateSeen = {}; S.peeked = null; S.stmt = null; S.stmtShown = null; S.scandal = null; S.mail = null;
     if (S.night && [1, 3, 5].includes(S.nom)) {
@@ -355,13 +360,14 @@
     // called when the result screen is dismissed
     const sh = S.ship;
     if (sh.kind === 'leak' && !sh.deadline) {
-      S.stmt = {}; S.stmtShown = null; S.inq = {}; S.inqShown = null; S.phase = 'hr';
+      S.stmt = {}; S.stmtShown = null; S.inq = {}; S.inqShown = null; S.phase = S.direct ? 'inquiry' : 'hr';
       [sh.lead, sh.partner].forEach((i) => { S.players[i].st.inq++; });
       return;
     }
     afterInquiry(S);
   }
   function afterInquiry(S) {
+    if (S.direct) { nextRound(S); return; }
     const sh = S.ship;
     if (!sh.deadline) {
       const track = sh.kind === 'clean' ? 'launch' : 'leak';
@@ -390,6 +396,27 @@
   function nextRound(S) {
     S.lead = nextLead(S, S.lead);
     startRound(S);
+  }
+
+  // Only the pair and the outcome are public during play. A double sabotage is still one leak.
+  function resolveProject(S) {
+    const { lead, partner } = S;
+    const saboteurs = [S.plays.lead ? lead : null, S.plays.partner ? partner : null].filter(i => i != null);
+    const leak = saboteurs.length > 0;
+    const kind = leak ? 'leak' : 'clean';
+    S.projects.push({ round: S.nom, lead, partner, kind, saboteurs });
+    S.ship = { lead, partner, kind };
+    if (leak) S.leaks++; else S.launches++;
+    for (const i of [lead, partner]) {
+      const st = S.players[i].st;
+      st.teams++;
+      if (leak) st.leakTeams++; else st.cleanTeams++;
+    }
+    if (leak) for (const i of alive(S)) if (S.votes[i]) S.players[i].st.leakBacked++;
+    S.log.push(`Round ${S.nom} · ${S.players[lead].name} + ${S.players[partner].name} · ${leak ? 'Leak' : 'Launch'}`);
+    S.phase = 'result';
+    if (S.launches >= WIN) endGame(S, 'eng', 'Five successful launches. The Moles are out of a job.');
+    else if (S.leaks >= WIN) endGame(S, 'spy', 'Five leaks. HR is going to need a bigger meeting room.');
   }
 
   function resolveShipment(S, cards, deadline) {
@@ -507,6 +534,11 @@
       // any player moves the table on from a public screen
       if (S.phase === 'voted') {
         const v = S.voteShown;
+        if (S.direct) {
+          if (v.ok) S.phase = 'play';
+          else nextRound(S);
+          return null;
+        }
         if (v.ok) {
           S.grid = 0;
           S.lastTeam = [S.lead, S.partner];
@@ -550,6 +582,13 @@
       const who = seat === S.lead ? 'lead' : seat === S.partner ? 'partner' : null;
       if (!who) return 'Not on the team';
       if (S.plays[who] != null) return 'Already played';
+      if (S.direct) {
+        if (i !== 0 && i !== 1) return 'Choose Deliver or Sabotage';
+        if (i && S.players[seat].role !== 'mole') return 'Only Moles can sabotage';
+        S.plays[who] = i;
+        if (S.plays.lead != null && S.plays.partner != null) resolveProject(S);
+        return null;
+      }
       if (!(i === 0 || i === 1)) return 'Pick a file';
       const two = who === 'lead' ? S.hand.keep : S.hand.give;
       if (S.players[seat].role === 'eng' && two[i] === 'L' && two.includes('C')) return 'Engineers must ship a clean file when they have one';
@@ -645,6 +684,18 @@
       S.log.push(`${S.players[p].name} left the game.`);
       if (S.players[p].role === 'fixer') { endGame(S, 'eng', `${S.players[p].name} left, and they were the Fixer. Engineers win by default.`); return null; }
       if (alive(S).length < 3) { endGame(S, 'none', 'Too few players are left to carry on.'); return null; }
+      if (S.direct) {
+        const remaining = alive(S);
+        if (!remaining.some(i => isSpy(S.players[i].role))) { endGame(S, 'eng', 'All the Moles have left.'); return null; }
+        if (remaining.every(i => isSpy(S.players[i].role))) { endGame(S, 'spy', 'All the Engineers have left.'); return null; }
+        if (S.phase === 'voted' && [S.lead, S.partner].includes(p)) { nextRound(S); return null; }
+        if (S.phase === 'roles' && S.lead === p) S.lead = nextLead(S, p);
+        // Keep a pair available when departures leave a very small table.
+        if (remaining.filter(i => !suspended(S, i)).length < 2) {
+          const first = remaining.filter(i => suspended(S, i)).sort((a,b) => S.susp[a] - S.susp[b])[0];
+          delete S.susp[first];
+        }
+      }
       // unblock whatever was waiting on them
       if (S.phase === 'roles') { if (!S.seen.includes(p)) S.seen.push(p); if (S.seen.length >= S.players.length) startRound(S); return null; }
       if ((S.phase === 'mail' || S.phase === 'give' || S.phase === 'play' || S.phase === 'vote') && (S.lead === p || S.partner === p)) {
@@ -728,6 +779,9 @@
       scandal: S.scandal,
       night: S.night ? nightView(S, over) : null,
       starter: !!S.starter,
+      direct: !!S.direct,
+      projects: S.direct ? S.projects.map(({ round, lead, partner, kind, saboteurs }) =>
+        ({ round, lead, partner, kind, ...(over ? { saboteurs: saboteurs.slice() } : {}) })) : undefined,
       stmtDone: S.stmt ? { lead: S.stmt.lead != null, partner: S.stmt.partner != null } : null,
       stmtShown: S.stmtShown,
       mail: S.mail ? { clerks: S.mail.clerks.slice(), seen: S.mail.seen.slice() } : null,
@@ -740,8 +794,12 @@
       const p = S.players[seat];
       const me = { seat, role: p.role, knows: knows(S, seat), checks: S.checks.filter((c) => c.by === seat), myVote: S.votes[seat], myInq: S.inq[seat] };
       if (S.phase === 'give' && seat === S.lead) me.four = S.hand.four.slice();
-      if (S.phase === 'play' && seat === S.lead) { me.two = S.hand.keep.slice(); me.played = S.plays.lead; }
-      if (S.phase === 'play' && seat === S.partner) { me.two = S.hand.give.slice(); me.played = S.plays.partner; }
+      if (S.direct && (seat === S.lead || seat === S.partner)) {
+        me.played = seat === S.lead ? S.plays.lead : S.plays.partner;
+      } else if (S.phase === 'play') {
+        if (seat === S.lead) { me.two = S.hand.keep.slice(); me.played = S.plays.lead; }
+        if (seat === S.partner) { me.two = S.hand.give.slice(); me.played = S.plays.partner; }
+      }
       if (S.phase === 'power' && seat === S.power.by) { me.power = { ...S.power }; }
       if (S.phase === 'hr' && S.stmt) { if (seat === S.ship.lead) me.myStmt = S.stmt.lead; if (seat === S.ship.partner) me.myStmt = S.stmt.partner; }
       if (S.mail && S.mail.clerks.includes(seat)) me.mailCount = S.mail.count;
