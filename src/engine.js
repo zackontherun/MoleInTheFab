@@ -40,6 +40,7 @@
   function newGame(names, seed, opts) {
     opts = opts || {};
     const n = names.length;
+    const direct = Boolean(opts.starter || opts.afterHours);
     if (n < MIN || n > MAX) throw new Error('Need 5 to 10 players');
     const S = {
       v: 1, seed: (seed == null ? Math.floor(Math.random() * 2 ** 31) : seed) >>> 0, ticks: 0,
@@ -52,10 +53,14 @@
       hand: null, plays: {}, ship: null, inq: {}, inqShown: null,
       power: null, privateSeen: {}, peeked: null, checks: [],
       log: [], winner: null, why: '', headline: '',
-      used: {}, stmt: null, stmtShown: null, scandal: null, awards: null, missionsOn: opts.missions !== false && !opts.starter, starter: !!opts.starter,
+      used: {}, stmt: null, stmtShown: null, scandal: null, awards: null, missionsOn: opts.missions !== false && !direct, starter: !!opts.starter,
     };
-    // New Starter games have a distinct rules flag so saved file-based matches can finish.
-    if (opts.starter) { S.direct = true; S.projects = []; }
+    // Keep the saved role and score keys compatible with previous matches.
+    if (direct) {
+      S.direct = true;
+      S.adult = Boolean(opts.afterHours && !opts.starter);
+      S.projects = [];
+    }
     const [e, m] = ROLE_COUNTS[n];
     const roles = [];
     for (let i = 0; i < e; i++) roles.push('eng');
@@ -70,13 +75,11 @@
     }
     S.lead = Math.floor(rand(S) * n);
     if (S.missionsOn) { const ms = shuffle(S, MISSIONS.map((m, i) => i)); S.players.forEach((p, i) => { p.mission = ms[i % ms.length]; }); }
-    S.log.push(S.direct ? `${e} Engineers and ${n - e} Moles. First team to five points wins.` : 'The board meets. Somebody in this room is selling chip secrets to China.');
-    if (opts.afterHours && !opts.starter) {
-      // Deal relationships separately from allegiance, including for the Fixer.
-      const [date, ex] = shuffle(S, S.players.map((_, i) => i));
-      const available = stories.threads.map((_, i) => i).filter(i => i !== opts.lastStory);
-      S.night = { date, ex, story: available[Math.floor(rand(S) * available.length)], receipt: null, feed: [] };
-    }
+    if (direct) {
+      // A rejected team leaves the same order pending. Neither price nor chat affects play.
+      S.orders = shuffle(S, stories.orders.map((_, i) => i)).slice(0, WIN * 2 - 1);
+      S.log.push(`${e} Loyal Employees and ${n - e} Spies. First team to five shipments wins.`);
+    } else S.log.push('The board meets. Somebody in this room is selling chip secrets to China.');
     return S;
   }
 
@@ -293,7 +296,23 @@
   function endGame(S, winner, why) {
     S.winner = winner; S.why = why; S.phase = 'over';
     S.log.push(why);
-    S.awards = review(S);
+    S.awards = S.direct ? salesReview(S) : review(S);
+  }
+  function salesReview(S) {
+    const awards = [];
+    const best = (score, title, line) => {
+      const eligible = S.players.map((p, i) => ({ i, value: score(p, i) }))
+        .filter(x => x.value > 0 && !awards.some(a => a.p === x.i))
+        .sort((a,b) => b.value - a.value);
+      if (eligible.length) awards.push({ p: eligible[0].i, title, line: line(eligible[0].value) });
+    };
+    best((p, i) => S.projects.filter(r => r.saboteurs.includes(i)).length, 'Exporter of the Year',
+      n => `Smuggled ${n} shipment${n === 1 ? '' : 's'} to China. Beijing sent a hamper.`);
+    best(p => p.role === 'eng' ? p.st.leakBacked : 0, 'Most Trusting Colleague',
+      n => `Voted yes to ${n} stolen shipment${n === 1 ? '' : 's'}. Still believes in people.`);
+    best(p => p.st.cleanTeams, 'Salesperson of the Year',
+      n => `Delivered ${n} order${n === 1 ? '' : 's'}. Dex took the commission.`);
+    return awards;
   }
   function missionDone(S, p) {
     const m = MISSIONS[p.mission]; if (!m || !m.track) return null;
@@ -331,7 +350,7 @@
   }
 
   function checkTracks(S) {
-    if (S.launches >= WIN) { endGame(S, 'eng', 'Five clean launches. The company is safe and the spies are out of a job. Engineers win!'); return true; }
+    if (S.launches >= WIN) { endGame(S, 'eng', 'Five clean launches. The company is safe and the spies are out of a job. Loyal Employees win!'); return true; }
     if (S.leaks >= WIN) { endGame(S, 'spy', 'Five chip secrets reached China. The CEO is hauled in front of Senator Hoot\'s Congress committee and loses everything. Spies win!'); return true; }
     return false;
   }
@@ -346,7 +365,7 @@
       const [dex, reply] = stories.threads[S.night.story][chapter];
       S.night.feed.push({ round: S.nom, dex, reply });
     }
-    if (!S.night && !S.starter && S.nom >= 3 && S.nom % 3 === 0) {
+    if (!S.night && !S.direct && !S.starter && S.nom >= 3 && S.nom % 3 === 0) {
       const k = fresh(S, 'scandal', SCANDALS);
       const al = alive(S);
       const x = al[Math.floor(rand(S) * al.length)];
@@ -398,13 +417,26 @@
     startRound(S);
   }
 
-  // Only the pair and the outcome are public during play. A double sabotage is still one leak.
+  // Use the same order for the results, the inquiry and the final reveal.
+  function orderFor(S, index) {
+    const id = S.orders ? S.orders[index] : index; // earlier Starter saves
+    return stories.orders[id];
+  }
+  function activeOrder(S) {
+    const done = ['result', 'inquiry', 'inquired', 'over'].includes(S.phase);
+    return orderFor(S, Math.max(0, S.projects.length - (done ? 1 : 0)));
+  }
+
+  // Only the pair and the destination are public. Two Spies can steal a batch only once.
   function resolveProject(S) {
     const { lead, partner } = S;
     const saboteurs = [S.plays.lead ? lead : null, S.plays.partner ? partner : null].filter(i => i != null);
     const leak = saboteurs.length > 0;
     const kind = leak ? 'leak' : 'clean';
-    S.projects.push({ round: S.nom, lead, partner, kind, saboteurs });
+    const order = orderFor(S, S.projects.length);
+    const pool = S.adult ? stories.afterDark : stories.banter;
+    const chat = fresh(S, 'sale-' + kind, pool[kind]);
+    S.projects.push({ round: S.nom, lead, partner, kind, chat, saboteurs });
     S.ship = { lead, partner, kind };
     if (leak) S.leaks++; else S.launches++;
     for (const i of [lead, partner]) {
@@ -413,10 +445,10 @@
       if (leak) st.leakTeams++; else st.cleanTeams++;
     }
     if (leak) for (const i of alive(S)) if (S.votes[i]) S.players[i].st.leakBacked++;
-    S.log.push(`Round ${S.nom} · ${S.players[lead].name} + ${S.players[partner].name} · ${leak ? 'Leak' : 'Launch'}`);
+    S.log.push(`Round ${S.nom} · ${S.players[lead].name} + ${S.players[partner].name} · ${order.customer} · ${leak ? 'Stolen' : 'Delivered'}`);
     S.phase = 'result';
-    if (S.launches >= WIN) endGame(S, 'eng', 'Five successful launches. The Moles are out of a job.');
-    else if (S.leaks >= WIN) endGame(S, 'spy', 'Five leaks. HR is going to need a bigger meeting room.');
+    if (S.launches >= WIN) endGame(S, 'eng', 'Five customers got their chips. The Spies are out of a job.');
+    else if (S.leaks >= WIN) endGame(S, 'spy', 'Five shipments smuggled to China. HR is going to need a bigger meeting room.');
   }
 
   function resolveShipment(S, cards, deadline) {
@@ -583,15 +615,15 @@
       if (!who) return 'Not on the team';
       if (S.plays[who] != null) return 'Already played';
       if (S.direct) {
-        if (i !== 0 && i !== 1) return 'Choose Deliver or Sabotage';
-        if (i && S.players[seat].role !== 'mole') return 'Only Moles can sabotage';
+        if (i !== 0 && i !== 1) return 'Choose a destination';
+        if (i && S.players[seat].role !== 'mole') return 'Only Spies can smuggle chips';
         S.plays[who] = i;
         if (S.plays.lead != null && S.plays.partner != null) resolveProject(S);
         return null;
       }
       if (!(i === 0 || i === 1)) return 'Pick a file';
       const two = who === 'lead' ? S.hand.keep : S.hand.give;
-      if (S.players[seat].role === 'eng' && two[i] === 'L' && two.includes('C')) return 'Engineers must ship a clean file when they have one';
+      if (S.players[seat].role === 'eng' && two[i] === 'L' && two.includes('C')) return 'Loyal Employees must ship a clean file when they have one';
       S.plays[who] = i;
       if (S.plays.lead != null && S.plays.partner != null) {
         const a = S.hand.keep[S.plays.lead], b = S.hand.give[S.plays.partner];
@@ -655,7 +687,7 @@
       } else if (pw.kind === 'fire') {
         S.players[p].out = true; S.players[p].why = 'fired';
         S.log.push(`${S.players[seat].name} fired ${S.players[p].name}.`);
-        if (S.players[p].role === 'fixer') { endGame(S, 'eng', `${S.players[p].name} was the Fixer! Security walks them out. Engineers win!`); return null; }
+        if (S.players[p].role === 'fixer') { endGame(S, 'eng', `${S.players[p].name} was the Fixer! Security walks them out. Loyal Employees win!`); return null; }
         S.phase = 'fired';
       }
       return null;
@@ -682,12 +714,12 @@
       }
       S.players[p].out = true; S.players[p].why = 'left';
       S.log.push(`${S.players[p].name} left the game.`);
-      if (S.players[p].role === 'fixer') { endGame(S, 'eng', `${S.players[p].name} left, and they were the Fixer. Engineers win by default.`); return null; }
+      if (S.players[p].role === 'fixer') { endGame(S, 'eng', `${S.players[p].name} left, and they were the Fixer. Loyal Employees win by default.`); return null; }
       if (alive(S).length < 3) { endGame(S, 'none', 'Too few players are left to carry on.'); return null; }
       if (S.direct) {
         const remaining = alive(S);
-        if (!remaining.some(i => isSpy(S.players[i].role))) { endGame(S, 'eng', 'All the Moles have left.'); return null; }
-        if (remaining.every(i => isSpy(S.players[i].role))) { endGame(S, 'spy', 'All the Engineers have left.'); return null; }
+        if (!remaining.some(i => isSpy(S.players[i].role))) { endGame(S, 'eng', 'All the Spies have left.'); return null; }
+        if (remaining.every(i => isSpy(S.players[i].role))) { endGame(S, 'spy', 'All the Loyal Employees have left.'); return null; }
         if (S.phase === 'voted' && [S.lead, S.partner].includes(p)) { nextRound(S); return null; }
         if (S.phase === 'roles' && S.lead === p) S.lead = nextLead(S, p);
         // Keep a pair available when departures leave a very small table.
@@ -780,8 +812,11 @@
       night: S.night ? nightView(S, over) : null,
       starter: !!S.starter,
       direct: !!S.direct,
-      projects: S.direct ? S.projects.map(({ round, lead, partner, kind, saboteurs }) =>
-        ({ round, lead, partner, kind, ...(over ? { saboteurs: saboteurs.slice() } : {}) })) : undefined,
+      adult: !!S.adult,
+      order: S.direct ? activeOrder(S) : undefined,
+      projects: S.direct ? S.projects.map(({ round, lead, partner, kind, chat, saboteurs }, index) =>
+        ({ round, lead, partner, kind, chat, order: orderFor(S, index),
+           ...(over ? { saboteurs: saboteurs.slice() } : {}) })) : undefined,
       stmtDone: S.stmt ? { lead: S.stmt.lead != null, partner: S.stmt.partner != null } : null,
       stmtShown: S.stmtShown,
       mail: S.mail ? { clerks: S.mail.clerks.slice(), seen: S.mail.seen.slice() } : null,

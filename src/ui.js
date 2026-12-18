@@ -42,20 +42,19 @@
   const edMode = () => prefs.ed || (prefs.night === true ? 'night' : prefs.night === false ? 'classic' : 'starter');
   const afterHours = () => edMode() === 'night';
   const starterOn = () => edMode() === 'starter';
+  const salesMode = () => starterOn() || afterHours();
   const edition = (night, starter) => starter ? 'Starter rules' : night ? 'After Hours · 18+' : 'Classic';
   function deal(names) {
     hrClock = null;
-    const game = M.newGame(names, undefined, { afterHours: afterHours(), starter: starterOn(), lastStory: prefs.lastStory });
-    if (game.night) { prefs.lastStory = game.night.story; savePrefs(); }
-    return game;
+    return M.newGame(names, undefined, { afterHours: afterHours(), starter: starterOn() });
   }
   const bubbleIcon = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h18q5 0 5 5v12q0 5-5 5H14l-8 5v-5q-4 0-4-5V8q0-5 5-5" fill="#ff81ab"/><path d="M16 21C4 13 12 6 16 11c4-5 12 2 0 10" fill="#351c40"/></svg>`;
   function modeHtml() {
     const ed = edMode();
     return `<div class="editions" role="group" aria-label="Game edition">
-      <button data-edition="starter" aria-pressed="${ed === 'starter'}">Starter<small>First game</small></button>
-      <button data-edition="classic" aria-pressed="${ed === 'classic'}">Classic<small>All extras</small></button>
-      <button data-edition="night" aria-pressed="${ed === 'night'}">After Hours<small>18+</small></button>
+      <button data-edition="starter" aria-pressed="${ed === 'starter'}">Starter<small>Chip sales</small></button>
+      <button data-edition="classic" aria-pressed="${ed === 'classic'}">Classic<small>File rules</small></button>
+      <button data-edition="night" aria-pressed="${ed === 'night'}">After Hours<small>Chip sales · 18+</small></button>
     </div>`;
   }
   function sms(record, title) {
@@ -115,8 +114,8 @@
   }
 
   const ROLE = {
-    eng: { name: 'Engineer', team: 'Loyal team', art: 'eng', goal: 'Ship 5 clean chip launches, or fire the Fixer. Always ship a clean file when you have one.' },
-    mole: { name: 'Mole', team: 'Spy team', art: 'mole', goal: 'Get 5 chip secrets to China, and keep the Fixer hidden. You may ship leaky files, but play it cool.' },
+    eng: { name: 'Loyal Employee', team: 'Loyal team', art: 'eng', goal: 'Ship 5 clean chip launches, or fire the Fixer. Always ship a clean file when you have one.' },
+    mole: { name: 'Spy', team: 'Spy team', art: 'mole', goal: 'Get 5 chip secrets to China, and keep the Fixer hidden. You may ship leaky files, but play it cool.' },
     fixer: { name: 'The Fixer', team: 'Spy team (the boss)', art: 'fixer', goal: 'Stay hidden. Spies win at 5 leaks. From the 4th leak on, if you are on the team that ships a leak, you walk out with the master files and the spies win at once.' },
   };
   const POWER_TXT = { check: 'Background check', peek: 'Peek at the next 3 files', fire: 'Fire someone' };
@@ -166,45 +165,46 @@
   // ---------- how to play ----------
   const HOW = [
     { art: () => `<div class="trio">${Art.role('ceo')}${Art.role('congress')}</div>`, h: `Welcome to ${CO}`, t: `A trillion-dollar chip company run by ${CEO}, a man who should never have been given company-wide email. Spies are smuggling chip secrets to China. If 5 get out, he gets dragged in front of Senator Hoot\'s Congress committee and loses everything.` },
-    { art: () => `<div class="trio">${Art.role('eng')}${Art.role('mole')}${Art.role('fixer')}</div>`, h: 'Secret teams', t: 'Most players are loyal Engineers. A few are Moles, and one is the Fixer, their hidden boss. Moles know each other and the Fixer. Engineers know nothing.' },
+    { art: () => `<div class="trio">${Art.role('eng')}${Art.role('mole')}${Art.role('fixer')}</div>`, h: 'Secret teams', t: 'Most players are Loyal Employees. A few are Spies, and one is the Fixer, their hidden boss. Spies know each other and the Fixer. Loyal Employees know nothing.' },
     { art: () => `<div class="trio files">${Art.file('C')}${Art.file('L')}${Art.file('C')}${Art.file('L')}</div>`, h: 'Ship a chip', t: 'Each round a Lead picks a Partner and everyone votes. If approved, the Lead draws 4 files, passes 2 to the Partner, and each secretly ships 1. Two clean files = a launch. Any leaky file = a secret goes to China. Players not on the team take turns in the mailroom, secretly counting the leaky files in the 4.' },
-    { art: () => `<div class="trio">${Art.rocket()}${Art.ship()}</div>`, h: 'HR has entered the chat', t: 'After a leak, the Lead and Partner each tell HR in secret which files changed hands. The stories are shown side by side, then a 30-second HR clock gives them time to explain. Then argue, suspend a suspect, run checks and fire people. Engineers win with 5 launches or by firing the Fixer. Spies win with 5 leaks.' },
+    { art: () => `<div class="trio">${Art.rocket()}${Art.ship()}</div>`, h: 'HR has entered the chat', t: 'After a leak, the Lead and Partner each tell HR in secret which files changed hands. The stories are shown side by side, then a 30-second HR clock gives them time to explain. Then argue, suspend a suspect, run checks and fire people. Loyal Employees win with 5 launches or by firing the Fixer. Spies win with 5 leaks.' },
   ];
   const RULES = `
     <h3>Players and roles</h3>
-    <p>5 to 10 players. ${Object.entries(M.ROLE_COUNTS).map(([n, [e, m]]) => `${n} players: ${e} Engineers, ${m} Mole${m > 1 ? 's' : ''}, 1 Fixer`).join('. ')}.</p>
-    <p>Moles see who the other Moles and the Fixer are. With 5 or 6 players the Fixer also sees the Moles. With 7 or more the Fixer knows nobody.</p>
+    <p>5 to 10 players. ${Object.entries(M.ROLE_COUNTS).map(([n, [e, m]]) => `${n} players: ${e} Loyal Employees, ${m} ${m > 1 ? 'Spies' : 'Spy'}, 1 Fixer`).join('. ')}.</p>
+    <p>Spies see who the other Spies and the Fixer are. With 5 or 6 players the Fixer also sees the Spies. With 7 or more the Fixer knows nobody.</p>
     <h3>A round</h3>
     <ol><li><b>Pick a team.</b> The Lead (it moves round the table) picks a Partner. Last round's shipping team can't be picked again, and suspended players can't be picked.</li>
     <li><b>Vote.</b> Everyone votes Back or Block at the same time. More Backs than Blocks and the team goes ahead. Otherwise the next person becomes Lead and the deadlock meter goes up. At 3 deadlocks the top file ships by itself, with no powers.</li>
     <li><b>Mailroom.</b> One player who isn't on the team (two players with 8 or more) secretly sees how many of the 4 files are leaky, but not which ones. It goes to whoever has had the fewest turns on a team or in the mailroom. They can share the number or lie about it.</li>
     <li><b>Split the files.</b> The Lead draws 4 files, keeps 2 and passes 2 to the Partner without showing anyone.</li>
-    <li><b>Ship.</b> The Lead and the Partner each secretly ship 1 of their 2. The 2 shipped files are shuffled and shown. Both clean: a launch. Any leaky file: a secret goes to China. Engineers must ship a clean file if they have one. Spies can ship either.</li>
+    <li><b>Ship.</b> The Lead and the Partner each secretly ship 1 of their 2. The 2 shipped files are shuffled and shown. Both clean: a launch. Any leaky file: a secret goes to China. Loyal Employees must ship a clean file if they have one. Spies can ship either.</li>
     <li><b>HR statements.</b> After a leak, the Lead says in secret which 2 files they passed, and the Partner says which 2 they got. Lying is allowed. Both statements are shown at once. Then a 30-second HR clock runs while they explain themselves and everyone grills them.</li>
     <li><b>Inquiry.</b> The table, fired players included, then votes to suspend the Lead, the Partner or nobody. A suspended player sits out of teams for the next 2 rounds.</li></ol>
     <h3>Powers for the Lead</h3>
     <p>If the Lead is suspended in the inquiry, the power goes to the Partner. If both are suspended, it's lost. Launch 2: background check (secretly see one player's team). Launch 4: fire one player. Leak 2: background check. Leak 3: peek at the next 3 files. Leak 4: fire one player. A fired player can't be on a team or vote on teams, but still votes in HR inquiries. Nobody learns their role, unless it was the Fixer.</p>
     <h3>Winning</h3>
-    <p><b>Engineers</b> win with 5 clean launches, or by firing the Fixer.</p>
+    <p><b>Loyal Employees</b> win with 5 clean launches, or by firing the Fixer.</p>
     <p><b>Spies</b> win with 5 secrets in China. From the 4th leak on, if the Fixer is on the team when a leak ships, the spies win at once.</p>
     <h3>Extras</h3>
-    <p><b>Starter rules.</b> New Starter matches have Engineers and Moles making secret Deliver or Sabotage choices. Older saved Starter games retain their file rules.</p>
-    <p><b>After Hours · 18+</b> All stories involve fictional adults. Night Shift and the Ex are secret parts independent of your spy or Engineer card. At the first HR inquiry, vote privately to publish the true two-file handoff and reveal Night Shift. Night Shift has three votes, everyone else has one. A tie buries it. The Ex sees the files either way and can lie. This changes the evidence, never the win conditions.</p>
+    <p>Starter and After Hours use the simpler chip sales rules. Classic keeps the original file game.</p>
+    <p><b>Previous After Hours saves only</b> All stories involve fictional adults. Night Shift and the Ex are secret parts independent of your spy or Loyal Employee card. At the first HR inquiry, vote privately to publish the true two-file handoff and reveal Night Shift. Night Shift has three votes, everyone else has one. A tie buries it. The Ex sees the files either way and can lie. This changes the evidence, never the win conditions.</p>
     <p><b>Classic.</b> Every few rounds ${CEO} does something silly and one player gets a small job, like a public apology.</p>
     <p><b>Side missions.</b> Everyone gets a secret silly mission, like saying "synergy" three times. It's just for laughs and never changes who wins. Results show at the end with the performance review.</p>
     <p>The deck has 11 clean and 9 leaky files. Talk, bluff and accuse out loud: the phones only keep the secrets.</p>`;
   function howSheet(onDone) {
     const night = screen === 'game' ? Boolean(curView()?.night) : afterHours();
-    if (screen === 'game' ? curView()?.direct : starterOn()) {
-      openSheet(`<h2>Starter rules</h2>
-        <p>Engineers win at <b>5 launches</b>. Moles win at <b>5 leaks</b> and know one another.</p>
+    if (screen === 'game' ? curView()?.direct : salesMode()) {
+      const adult = screen === 'game' ? curView()?.adult : afterHours();
+      openSheet(`<h2>${adult ? 'After Hours · 18+' : 'Starter'} rules</h2>
+        <p>Quarkwell sells AI chips. <b>Loyal Employees</b> win with 5 delivered orders. <b>Spies</b> win with 5 shipments smuggled to China.</p>
         <ol class="steps">
-          <li>The Lead picks a partner. Everyone votes. A majority approves the pair. Otherwise the next player leads and nobody scores.</li>
-          <li>Both teammates choose privately. Engineers must deliver. Moles can deliver or sabotage.</li>
-          <li>Two deliveries score a launch. Any sabotage scores one leak. If you delivered and it leaked, your partner is a Mole.</li>
-          <li>After a leak, question the pair. Vote to suspend one of them for two rounds or choose Nobody. The top vote decides. A tie clears both for now. Suspended players can still vote.</li>
+          <li>The team leader picks a teammate. Everyone votes. A majority approves the pair. Otherwise the next player proposes a pair for the same order.</li>
+          <li>Both choose in secret. Loyal Employees always deliver. Spies know one another and can deliver or smuggle.</li>
+          <li>Both deliver? The customer gets the chips. Even one Spy choosing to smuggle steals the entire shipment. Every order is worth one point.</li>
+          <li>After a theft, HR questions the pair. Vote to suspend one of them for two rounds or choose Nobody. The option with the most votes wins. A tie suspends nobody.</li>
         </ol>
-        <p class="small">The Lead rotates each round. Roles and sabotage choices are revealed at the end.</p>
+        <p class="small">Suspended players still vote. Roles and individual decisions are revealed at the end.${adult ? ' Office chat is fictional gossip. It never changes the rules.' : ''}</p>
         <button class="go big" id="next">Got it</button>`, (m, close) => { $('#next', m).onclick = close; }, { onClose: onDone });
       return;
     }
@@ -255,22 +255,22 @@
     const saved = store.get(SAVE, null);
     const sess = store.get(SESS, null);
     const night = afterHours();
-    const showLesson = starterOn() && !prefs.starterLearned;
+    const showLesson = salesMode() && !prefs.salesLearned;
     return `<main class="home${night ? ' late' : ''}">
       <div class="hero">${Art.role('ceo')}<div class="heroSide">${Art.role('mole')}${Art.role('fixer')}</div></div>
       <h1>HR Has Entered<br>the Chat</h1>
       ${modeHtml()}
-      ${starterOn() ? `<p class="tag">Two coworkers. One leak. <b>Who did it?</b><br>Engineers need 5 launches. Moles need 5 leaks.</p>` : night ? `<p class="tag">The CEO is sleeping with an engineer.<br>Someone’s selling chip secrets. <b>Who’s lying?</b></p>
-      <button class="teaser" id="preview"><span>${bubbleIcon}</span><span><b>Dex Marlow <small>11:48 PM</small></b>My wife’s away. Come over?<em>Sent to All Engineering · Read replies →</em></span></button>` : `
-      <p class="tag">Spies are smuggling chip secrets to China, and ${CEO} is no help at all. Find the spies before he ends up in front of Congress.</p>`}
+      ${salesMode() ? `<p class="tag"><b>Deliver 5 orders</b> before the Spies smuggle<br>5 shipments of AI chips to China.</p>
+      ${night ? `<button class="teaser" id="preview"><span>${bubbleIcon}</span><span><b>Dex Marlow · CEO <small>11:48 PM</small></b>Room 812. Wear what you wore last night.<em>Sent to All Staff · Read replies →</em></span></button>` : ''}` : `
+      <p class="tag">The original file game with a Fixer, the Mailroom and special powers. Find the Spies before 5 chip secrets get out.</p>`}
       <div class="btns">
-        ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Resume saved game<small>${saved.starter && !saved.direct ? 'Previous Starter rules' : edition(saved.night, saved.starter)}</small></button>` : ''}
+        ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Resume saved game<small>${saved.night ? 'Previous After Hours · File rules' : saved.starter && !saved.direct ? 'Previous Starter rules' : edition(saved.adult, saved.starter)}</small></button>` : ''}
         ${sess && sess.code && !NET ? `<button class="go big" id="rejoin">Rejoin room ${esc(sess.code)}</button>` : ''}
-        ${showLesson ? `<button class="${saved && saved.phase !== 'over' ? 'ghost' : 'go'} big" id="learn">Try a practice round<small>Learn to spot a Mole in 7 short steps</small></button>` : ''}
+        ${showLesson ? `<button class="${saved && saved.phase !== 'over' ? 'ghost' : 'go'} big" id="learn">Try a practice round<small>Learn to spot a Spy in 7 short steps</small></button>` : ''}
         <button class="${(saved && saved.phase !== 'over') || showLesson ? 'ghost' : 'go'} big" id="local">Play on one phone<small>Pass the phone around the table</small></button>
         <button class="ghost big" id="online">Play online<small>Everyone on their own phone, with a room code</small></button>
-        <button class="ghost big" id="bots">Practice with bots<small>${starterOn() ? 'Choose your role and play a full match' : 'Play a full match on your own'}</small></button>
-        <div class="row links">${starterOn() && !showLesson ? '<button class="link" id="learn">Tutorial</button>' : ''}<button class="link" id="how">How to play</button><button class="link" id="cast">Edit cast</button></div>
+        <button class="ghost big" id="bots">Practice with bots<small>${salesMode() ? 'Choose your role and play a full match' : 'Play a full match on your own'}</small></button>
+        <div class="row links">${salesMode() && !showLesson ? '<button class="link" id="learn">Tutorial</button>' : ''}<button class="link" id="how">How to play</button><button class="link" id="cast">Edit cast</button></div>
       </div>
       <p class="fine">5–10 players · 20–30 min · Fictional ${night ? 'adults' : 'cast'}</p>
     </main>`;
@@ -388,7 +388,7 @@
     const n = P.length;
     return `<main class="setup"><header class="bar"><button class="ghost sm" id="back">Back</button><h2>Who's playing?</h2><span></span></header>
       <p class="modeLabel">${edition(afterHours(), starterOn())}</p>
-      <p class="hint">Sit in a circle in this order. ${n < M.MIN ? `Add ${M.MIN - n} more.` : starterOn() ? `${M.ROLE_COUNTS[n][0]} Engineers and ${n - M.ROLE_COUNTS[n][0]} Moles.` : `${n} players: ${M.ROLE_COUNTS[n][0]} Engineers, ${M.ROLE_COUNTS[n][1]} Mole${M.ROLE_COUNTS[n][1] > 1 ? 's' : ''}, 1 Fixer.`}</p>
+      <p class="hint">Sit in a circle in this order. ${n < M.MIN ? `Add ${M.MIN - n} more.` : salesMode() ? `${M.ROLE_COUNTS[n][0]} Loyal Employees and ${n - M.ROLE_COUNTS[n][0]} Spies.` : `${n} players: ${M.ROLE_COUNTS[n][0]} Loyal Employees, ${M.ROLE_COUNTS[n][1]} ${M.ROLE_COUNTS[n][1] > 1 ? 'Spies' : 'Spy'}, 1 Fixer.`}</p>
       <ol class="seats">${P.map((p, i) => `<li><span class="avBtn mys">${Art.mystery()}</span><input data-nm="${i}" maxlength="14" value="${esc(p.name)}" placeholder="Name" aria-label="Player ${i + 1} name">${n > M.MIN ? `<button class="rm" data-rm="${i}" aria-label="Remove">×</button>` : '<span></span>'}</li>`).join('')}</ol>
       <div class="row">${n < M.MAX ? '<button class="ghost" id="add">+ Add player</button>' : ''}</div>
       <p class="fine">Everyone gets a random character when the cards are dealt.</p>
@@ -401,14 +401,14 @@
     const L = NET.lobby || { players: [] };
     const host = NET.host;
     const n = L.players.length;
-    const link = `${location.origin}${location.pathname}?join=${NET.code}`;
+    const link = `${location.origin}${location.pathname}?join=${NET.code}&v=chips`;
     return `<main class="lobby"><header class="bar"><button class="ghost sm" id="leave">Leave</button><h2>Room</h2><span></span></header>
-      <p class="modeLabel">${edition(L.night, L.starter)}${L.night ? ' · Fictional adult affairs' : ''}</p>
+      <p class="modeLabel">${edition(L.night, L.starter)}${L.night ? ' · Adult comedy' : ''}</p>
       <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><button class="ghost sm" id="copy">Copy invite link</button></div>
       <p class="hint">Friends tap Play online, then type this code.${n < M.MIN ? ` Need ${M.MIN - n} more to start.` : ''}</p>
       <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${Art.mystery()}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
       ${host ? `<button class="go big" id="ostart" ${n < M.MIN || n > M.MAX ? 'disabled' : ''}>Start with ${n} players</button>` : '<p class="wait">Waiting for the host to start…</p>'}
-      <p class="fine">Sit in the same order as this list so the Lead goes round the table. Everyone gets a random character when the game starts.</p>
+      <p class="fine">Take turns leading in the order shown above. Everyone gets a random character when the game starts.</p>
       <input type="hidden" id="link" value="${esc(link)}">
     </main>`;
   }
@@ -441,28 +441,55 @@
     return null;
   }
 
-  // Starter uses the same controls in practice, on a shared phone and online.
+  // Public order information is identical on every phone, including during a re-vote.
+  const chipIcon = `<svg viewBox="0 0 56 56" aria-hidden="true">
+    <g fill="none" stroke="#efa73d" stroke-width="4" stroke-linecap="round">
+      <path d="M16 5v46M24 5v46M32 5v46M40 5v46M5 16h46M5 24h46M5 32h46M5 40h46"/>
+    </g>
+    <rect x="9" y="9" width="38" height="38" rx="8" fill="#122c44" stroke="#356687" stroke-width="2"/>
+    <rect x="15" y="15" width="26" height="26" rx="5" fill="#204666" stroke="#6bc7db"/>
+    <path d="M19 34l5-13h2l5 13m-10-4h8m6-9v13" stroke="#fff2ce" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+  const qty = order => order.quantity.toLocaleString('en-US');
+  const price = order => '$' + order.millions + 'M';
+  function orderSlip(order, n) {
+    return `<div class="orderSlip">${chipIcon}<div><small>Sales order #${100+n}</small>
+      <b>${esc(order.customer)}</b></div><div><strong>${price(order)}</strong>
+      <span>${qty(order)} AI chips</span></div></div>`;
+  }
+  function salesChat(v, record) {
+    if (!record?.order || record.chat == null) return '';
+    const pool = v.adult ? window.AfterHours.afterDark : window.AfterHours.banter;
+    const lines = pool[record.kind][record.chat];
+    if (!lines) return '';
+    const { order } = record;
+    const fields = { lead: nm(v, record.lead), partner: nm(v, record.partner), client: order.customer, qty: qty(order), price: price(order) };
+    const format = t => esc(t.replace(/\{(lead|partner|client|qty|price)\}/g, (_,key) => fields[key]));
+    return `<section class="salesChat${v.adult ? ' adult' : ''}"><header>${bubbleIcon} Office chat <small>${v.adult ? 'After Hours · 18+' : 'Quarkwell Chips'}</small></header>
+      ${lines.map(([author, line], i) => `<p class="${i%2 ? 'reply' : ''}"><b>${format(author)}</b> ${format(line)}</p>`).join('')}</section>`;
+  }
   function starterScore(launches, leaks) {
     const track = (n, name, cls) => `<div class="${cls}"><strong>${name}</strong><b>${n}/5</b>
       <span aria-hidden="true">${Array.from({length: 5}, (_, i) => `<i class="${i < n ? 'filled' : ''}"></i>`).join('')}</span></div>`;
-    return `<section class="race">${track(launches, 'Launches', 'launch')}${track(leaks, 'Leaks', 'leak')}</section>`;
+    return `<section class="race">${track(launches, 'Delivered', 'launch')}${track(leaks, 'Smuggled', 'leak')}</section>`;
   }
   function starterRole(v, me) {
     const loyal = me.role === 'eng';
     const allies = me.knows.map(k => `<span>${av(v.players[k.p].av)}${esc(nm(v, k.p))}</span>`).join('');
     return `<div class="roleCard basic ${loyal ? 'good' : 'bad'}">
       <div class="rArt">${Art.role(me.role)}</div>
-      <b>${esc(nm(v, me.seat))}, you’re ${loyal ? 'an' : 'a'}</b>
-      <h2>${loyal ? 'Engineer' : 'Mole'}</h2>
-      <p>${loyal ? 'Get <b>5 launches</b> to win. Pick teammates you trust. On a project you always choose <b>Deliver</b>.' : 'Cause <b>5 leaks</b> to win. Choose <b>Sabotage</b> to leak or <b>Deliver</b> to earn trust.'}</p>
-      ${allies ? `<div class="knows"><b>Fellow Moles</b>${allies}</div>` : `<p class="small">There are ${v.n - M.ROLE_COUNTS[v.n][0]} hidden Moles. Only a Mole can cause a leak.</p>`}
+      <b>${esc(nm(v, me.seat))}, you’re a</b>
+      <h2>${loyal ? 'Loyal Employee' : 'Spy'}</h2>
+      <p>${loyal ? 'Get <b>5 orders</b> to their customers. You always deliver, so choose a teammate you trust.' : 'Smuggle <b>5 shipments to China</b> with your fellow Spies. You can also deliver an order to gain trust.'}</p>
+      ${allies ? `<div class="knows"><b>Fellow Spies</b>${allies}</div>` : `<p class="small">There are ${v.n - M.ROLE_COUNTS[v.n][0]} hidden Spies. Only they can steal a shipment.</p>`}
     </div>`;
   }
-  function privateMove(loyal, local) {
-    return `<div class="say"><span class="eyebrow">Private · ${loyal ? 'Engineer' : 'Mole'}</span>
-      <h2>Your move</h2><p>${loyal ? 'You always deliver. If this project leaks, you’ll know who did it.' : 'One sabotage causes a leak. Delivering can help you gain trust.'}</p></div>
-      <button class="big deliver" data-play="0">Deliver<small>Help the project launch</small></button>
-      ${loyal ? '' : '<button class="big sabotage" data-play="1">Sabotage<small>Cause a leak for the Moles</small></button>'}
+  function privateMove(loyal, local, order) {
+    return `<div class="say"><span class="eyebrow">Private · ${loyal ? 'Loyal Employee' : 'Spy'}</span>
+      <h2>${loyal ? 'Confirm delivery' : 'Where do the chips go?'}</h2>
+      <p>${loyal ? 'If this shipment goes missing, you’ll know your teammate stole it.' : 'One Spy can divert the whole shipment. Delivering instead may win you some trust.'}</p></div>
+      <button class="big deliver" data-play="0">Deliver to customer<small>${esc(order.customer)} · ${qty(order)} chips</small></button>
+      ${loyal ? '' : '<button class="big sabotage" data-play="1">Smuggle to China<small>Steal this shipment for the Spies</small></button>'}
       ${local ? '<button class="link" id="hide">Hide my screen</button>' : ''}`;
   }
   function hint(text) {
@@ -470,18 +497,18 @@
   }
   function recordFor(v, seat, before = Infinity) {
     const games = v.projects.filter(r => r.round < before && [r.lead, r.partner].includes(seat));
-    const leaks = games.filter(r => r.kind === 'leak').length;
     if (!v.projects.length) return '';
-    if (!games.length) return 'No projects yet';
-    return `${leaks} leak${leaks === 1 ? '' : 's'} in ${games.length}`;
+    if (!games.length) return 'First order';
+    const missing = games.filter(r => r.kind === 'leak').length;
+    return `${missing} of ${games.length} lost`;
   }
   function projectLog(v) {
     if (!v.projects.length) return '';
     const over = v.phase === 'over';
-    return `<details class="projects" ${over ? 'open' : ''}><summary>${over ? 'Who sabotaged each project?' : 'Project history'} · ${v.projects.length}</summary>
+    return `<details class="projects" ${over ? 'open' : ''}><summary>${over && v.leaks ? 'Who stole the chips?' : 'Order history'} · ${v.projects.length}</summary>
       ${v.projects.slice().reverse().map(r => `<div><span>R${r.round}</span><b>${esc(nm(v,r.lead))} + ${esc(nm(v,r.partner))}</b>
-      <em class="${r.kind}">${r.kind === 'clean' ? 'Launch' : 'Leak'}</em>
-      ${over && r.saboteurs.length ? `<small>Sabotage by ${r.saboteurs.map(i => esc(nm(v,i))).join(' &amp; ')}</small>` : ''}</div>`).join('')}</details>`;
+      <em class="${r.kind}">${r.kind === 'clean' ? 'Delivered' : 'Stolen'}</em>
+      <small>${esc(r.order.customer)} · ${price(r.order)}${over && r.saboteurs.length ? ` · Stolen by ${r.saboteurs.map(i => esc(nm(v,i))).join(' &amp; ')}` : ''}</small></div>`).join('')}</details>`;
   }
   function pair(v) {
     return `<div class="duo">${[v.lead,v.partner].map(i => `<div>${av(v.players[i].av)}<b>${esc(nm(v,i))}</b><small>${recordFor(v,i,v.nom)}</small></div>`).join('<strong>+</strong>')}</div>`;
@@ -490,22 +517,21 @@
     const me = v.me;
     if (me?.played === 0) {
       const other = me.seat === v.lead ? v.partner : v.lead;
-      return 'You delivered. <b>' + esc(nm(v,other)) + ' must have sabotaged.</b> ' + (me.role === 'mole' ? 'Can you protect your teammate?' : 'The others didn’t see your choice.');
+      return 'You chose delivery. <b>' + esc(nm(v,other)) + ' must have stolen the chips.</b> ' + (me.role === 'mole' ? 'Can you protect your fellow Spy?' : 'The others didn’t see your choice.');
     }
     if (me && me.role === 'mole') return me.played === 1
-      ? 'You caused a leak. Can you convince the others that you delivered?'
-      : 'Protect your fellow Moles without giving yourself away.';
-    return 'At least one of these two is a Mole. The leak alone can’t tell you which one.';
+      ? 'You smuggled the chips. The group only knows who handled the order. What’s your alibi?'
+      : 'Can you protect your fellow Spies without giving yourself away?';
+    return 'At least one of these two is a Spy. You can vote Nobody if you need more evidence.';
   }
-  // Bot claims are based on public incidents. Either suspect can bluff.
   function botDefence(v, i, j) {
     const who = esc(nm(v, j));
     const earlier = v.projects.filter(r => r.round < v.nom);
     const prior = earlier.find(r => r.kind === 'leak' && [r.lead, r.partner].includes(j));
     const alibi = earlier.find(r => r.kind === 'clean' && [r.lead, r.partner].includes(i));
-    const words = prior ? `${who} was on the leak in round ${prior.round} too. Ask them.`
-      : alibi ? `I got us a launch in round ${alibi.round}. I delivered again.`
-      : i === v.lead ? `I picked ${who} and now I regret it. I delivered.` : `I hit Deliver. Ask ${who} what they pressed.`;
+    const words = prior ? `Another shipment went missing with ${who} in round ${prior.round}. Coincidence?`
+      : alibi ? `I delivered to ${esc(alibi.order.customer)}. Why would I steal this one?`
+      : i === v.lead ? `I trusted ${who}. Big mistake. I chose delivery.` : `I picked delivery. Ask ${who} where the chips went.`;
     return `<div class="bub">${av(v.players[i].av)}<p><b>${esc(nm(v,i))}</b>${words}</p></div>`;
   }
   function starterStage(v, local, bots) {
@@ -516,44 +542,42 @@
     switch (v.phase) {
       case 'nominate': {
         const pick = local || seat === L;
-        return `<div class="say"><span class="eyebrow">${seat === L ? 'You lead' : `${lead} leads`}</span>
-          <h2>${pick ? 'Pick a partner' : `${lead} is choosing a partner`}</h2>
-          <p>${pick ? 'If the group votes yes, you’ll work together in secret.' : 'You’ll vote on the pair next.'}</p></div>
+        return `<div class="say"><span class="eyebrow">${seat === L ? 'You’re team leader' : `Team leader · ${lead}`}</span>
+          <h2>${pick ? 'Pick a teammate' : `${lead} is picking a teammate`}</h2>
+          <p>${pick ? 'Who do you trust with this order?' : 'You’ll vote on the pair next.'}</p></div>
           ${pick ? `<div class="pickGrid">${v.choices.map(i => `<button class="pk" data-nom="${i}">${av(v.players[i].av)}<b>${esc(nm(v,i))}</b><small>${recordFor(v,i)}</small></button>`).join('')}</div>` : ''}
-          ${hint(me?.role === 'mole' ? 'You can sabotage with any partner. Picking another Mole may draw attention.' : !v.projects.length ? 'Nobody has a track record yet. The first project gives you a clue.' : 'Look for repeat leaks. Even a Mole can help a project succeed.') }`;
+          ${hint(me?.role === 'mole' ? 'You can smuggle with any teammate. Picking another Spy may draw attention.' : !v.projects.length ? 'Nobody has a track record yet. The first order gives you a clue.' : 'Look for repeat losses. Even a Spy can choose to deliver.') }`;
       }
       case 'play':
-        if (me && team.includes(seat) && me.played == null) return privateMove(me.role === 'eng', local);
-        return `<div class="say"><h2>Project underway</h2>${pair(v)}
+        if (me && team.includes(seat) && me.played == null) return privateMove(me.role === 'eng', local, v.order);
+        return `<div class="say"><h2>Shipment in progress</h2>${pair(v)}
           <p>${me?.played != null ? 'Your choice is locked in.' : `${lead} and ${partner} are choosing in secret.`}</p>
-          <p class="small">Two deliveries mean a launch. One sabotage is enough for a leak.</p></div>`;
+          <p class="small">Both must choose delivery for the customer to get the chips.</p></div>`;
       case 'result': {
-        const leak = v.ship.kind === 'leak';
-        const gossip = leak ? ['Dex wants a list of suspects. He’s sent the request to all staff.', 'Dex has just renamed the group chat “Strictly confidential”.', 'HR would like everyone to stop replying all.', 'Dex has asked if deleting the chat deletes the leak.']
-          : ['Dex has taken full credit on LinkedIn.', 'Dex has rewarded the team with a shorter lunch meeting.', 'The launch party is now a mandatory webinar.', 'HR has approved one celebratory biscuit per person.'];
-        return `<div class="say ${leak ? 'badT' : 'goodT'}"><span class="eyebrow">${leak ? 'Moles +1' : 'Engineers +1'}</span>
-          <h2>${leak ? 'Someone sabotaged!' : 'Successful launch!'}</h2>
-          <p><b>${lead} + ${partner}</b></p>
-          <p>${leak ? deduction(v) : 'Both chose Deliver. A Mole can do that too, so keep watching.'}</p></div>
-          <button class="go big" id="cont">${leak ? 'Call HR' : 'Next round'}</button>
-          <p class="aside">${gossip[(leak ? v.leaks : v.launches) - 1]}</p>`;
+        const stolen = v.ship.kind === 'leak';
+        return `<div class="say ${stolen ? 'badT' : 'goodT'}"><span class="eyebrow">${stolen ? 'Spies +1' : 'Loyal Employees +1'}</span>
+          <h2>${stolen ? 'Smuggled to China!' : 'Order delivered!'}</h2>
+          <p><b>${lead} + ${partner}</b> · ${esc(v.order.customer)} · ${price(v.order)}</p>
+          <p>${stolen ? deduction(v) : 'Both chose delivery. A Spy can do that too.'}</p></div>
+          ${salesChat(v,v.projects.at(-1))}
+          <button class="go big" id="cont">${stolen ? 'Call HR' : 'Next order'}</button>`;
       }
       case 'inquiry': {
         const mine = me?.myInq;
         const btn = (id, name) => `<button class="${mine === id ? 'on' : ''}" data-iq="${id}">${name}</button>`;
-        return `<div class="say"><span class="eyebrow">HR has entered the chat</span><h2>Who do you suspect?</h2></div>
+        return `<div class="say"><span class="eyebrow">HR investigation</span><h2>Who stole the chips?</h2></div>
           ${bots ? team.filter(i => i !== seat).map(i => botDefence(v, i, i === L ? P : L)).join('') : clockHtml(v)}
           ${hint(deduction(v))}
-          <p class="small">${local ? 'Vote by show of hands. Tap the winner below. ' : ''}The player with the most votes sits out two rounds. A tie suspends nobody.</p>
+          <p class="small">${local ? 'Vote by show of hands. Tap the winner below. ' : ''}Whoever gets the most votes sits out the next two rounds of shipments. A tie suspends nobody.</p>
           <div class="voteBtns three">${btn('lead', 'Suspend ' + lead)}${btn('partner','Suspend ' + partner)}${btn('none',local ? 'Nobody or a tie' : 'Nobody')}</div>
           ${local ? '' : `<p class="wait">${v.inqd.length}/${v.players.filter(p => p.why !== 'left').length} voted</p>`}`;
       }
       case 'inquired': {
         const i = v.inqShown.who;
         return `<div class="say"><h2>${i == null ? 'Nobody suspended' : `${esc(nm(v,i))} is suspended`}</h2>
-          <p>${i == null ? 'Both players can still join projects.' : 'They can vote, but can’t work on the next two rounds.'}</p>
-          <p class="small">Roles stay secret until the end. The leak still counts.</p></div>
-          <button class="go big" id="cont">Next round</button>`;
+          <p>${i == null ? 'Both players can still handle orders.' : 'They can vote, but can’t handle shipments for two rounds.'}</p>
+          <p class="small">Roles stay secret until the end. The Spies keep their point.</p></div>
+          <button class="go big" id="cont">Next order</button>`;
       }
     }
   }
@@ -574,8 +598,8 @@
   function tableHtml(v) {
     return `<section class="table${v.players.length > 5 ? ' many n' + v.players.length : ''}">${v.players.map((p, i) => {
       const tags = [];
-      if (i === v.lead && v.phase !== 'over') tags.push('<em class="t lead">Lead</em>');
-      if (i === v.partner && v.phase !== 'over') tags.push('<em class="t part">Partner</em>');
+      if (i === v.lead && v.phase !== 'over') tags.push(`<em class="t lead">${v.direct ? 'Leader' : 'Lead'}</em>`);
+      if (i === v.partner && v.phase !== 'over') tags.push(`<em class="t part">${v.direct ? 'Teammate' : 'Partner'}</em>`);
       if (v.mail && v.mail.clerks.includes(i) && ['mail', 'give', 'play', 'result', 'hr', 'inquiry', 'inquired'].includes(v.phase)) tags.push('<em class="t mail">Mailroom</em>');
       if (p.susp) tags.push('<em class="t susp">Suspended</em>');
       if (p.out) tags.push(`<em class="t out">${p.why === 'left' ? 'Left' : 'Fired'}</em>`);
@@ -588,10 +612,10 @@
   function roleCard(v, me) {
     if (v.direct) return starterRole(v, me);
     const R = ROLE[me.role];
-    const kn = me.knows.length ? `<div class="knows"><b>${me.role === 'fixer' ? 'Your Moles' : 'Your spy team'}</b>${me.knows.map((k) => `<span>${av(v.players[k.p].av)}${esc(nm(v, k.p))} <em>${k.role === 'fixer' ? 'Fixer' : 'Mole'}</em></span>`).join('')}</div>`
+    const kn = me.knows.length ? `<div class="knows"><b>${me.role === 'fixer' ? 'Your Spies' : 'Your spy team'}</b>${me.knows.map((k) => `<span>${av(v.players[k.p].av)}${esc(nm(v, k.p))} <em>${k.role === 'fixer' ? 'Fixer' : 'Spy'}</em></span>`).join('')}</div>`
       : me.role === 'eng' ? '<p class="small">You don\'t know who anyone is. Watch the votes and the leaks.</p>'
-        : '<p class="small">With this many players you don\'t know who your Moles are. They know you.</p>';
-    const ck = me.checks && me.checks.length ? `<div class="knows"><b>Your background checks</b>${me.checks.map((c) => `<span>${av(v.players[c.target].av)}${esc(nm(v, c.target))} <em class="${c.side}">${c.side === 'spy' ? 'Spy' : 'Engineer'}</em></span>`).join('')}</div>` : '';
+        : '<p class="small">With this many players you don\'t know who your Spies are. They know you.</p>';
+    const ck = me.checks && me.checks.length ? `<div class="knows"><b>Your background checks</b>${me.checks.map((c) => `<span>${av(v.players[c.target].av)}${esc(nm(v, c.target))} <em class="${c.side}">${c.side === 'spy' ? 'Spy' : 'Loyal Employee'}</em></span>`).join('')}</div>` : '';
     return `<div class="roleCard ${me.role === 'eng' ? 'good' : 'bad'}"><div class="rArt">${Art.role(R.art)}</div><div class="meChar">${av(v.players[me.seat].av)}<span>You're playing as <b>${esc((Art.CHARS[v.players[me.seat].av] || {}).name || '')}</b></span></div><small>${esc(nm(v, me.seat))}, you are</small><h2>${esc(R.name)}</h2><p class="team">${esc(R.team)}</p><p>${esc(R.goal)}</p>${kn}${ck}${privateTie(me)}${me.mission ? `<div class="mission"><b>Side mission: ${esc(me.mission.name)}</b><span>${esc(me.mission.text)}</span><em>Just for fun. It doesn't change who wins.</em></div>` : ''}</div>`;
   }
 
@@ -610,7 +634,7 @@
       const need = needSeat(v);
       if (need != null && holder !== need) {
         const why = { receipt: 'Secret ballot. Decide whether to publish the chat.', mail: 'You\'re on mailroom duty. You get a quick secret look at the files.', roles: 'Time to see your secret role.', give: 'You are the Lead. Look at 4 files and pass 2 to your Partner.', play: 'Pick the file you ship.', power: 'You have a secret power to use.', hr: 'HR wants your statement. Nobody sees it until both of you have answered.' }[v.phase] || '';
-        return passHtml(v, need, v.direct && v.phase === 'play' ? 'Make your project choice in private.' : why);
+        return passHtml(v, need, v.direct && v.phase === 'play' ? 'Choose where to send the chips in private.' : why);
       }
     }
     if (v.direct) {
@@ -632,10 +656,10 @@
       }
       case 'vote': {
         const advice = me?.role === 'mole'
-          ? ([L,P].some(i => i === mySeat || me.knows.some(k => k.p === i)) ? 'This pair includes a Mole. Backing them gives your side a chance to sabotage.' : 'Both are Engineers. Block to try for a team with a Mole.')
+          ? ([L,P].some(i => i === mySeat || me.knows.some(k => k.p === i)) ? 'This pair includes a Spy. Backing them gives you a shot at stealing this order.' : 'They’re both loyal. Block to give a Spy a chance.')
           : v.projects?.length ? 'Back a pair you trust. A repeat suspect is a reason to block.' : 'There’s no evidence yet. Back the first pair to learn from the result.';
         const head = v.direct ? `<div class="say"><h2>Approve this pair?</h2>${pair(v)}
-          <p class="small">A majority sends them to work. Otherwise the next player picks a new pair.</p></div>${hint(advice)}` : `<div class="say"><h2>Vote: ${lead} + ${part}?</h2><p>Back the team or block it. ${v.grid === 2 ? '<b>One more block and a random file ships by itself!</b>' : ''}</p></div>`;
+          <p class="small">A majority approves this pair. Otherwise the next player picks a new pair.</p></div>${hint(advice)}` : `<div class="say"><h2>Vote: ${lead} + ${part}?</h2><p>Back the team or block it. ${v.grid === 2 ? '<b>One more block and a random file ships by itself!</b>' : ''}</p></div>`;
         if (local) {
           const al = v.players.map((p, i) => i).filter((i) => !v.players[i].out);
           const all = al.every((i) => tallies[i] != null);
@@ -650,9 +674,9 @@
       }
       case 'voted': {
         const r = v.voteShown;
-        return `<div class="say ${r.ok ? 'goodT' : 'badT'}"><h2>${r.ok ? 'Approved!' : 'Blocked!'}</h2><p>${r.backs} back, ${r.blocks} block.${r.ok ? (v.direct ? ` ${lead} and ${part} will choose in secret.` : ` ${lead} and ${part} will ship the next chip.`) : v.grid >= 2 ? ' Deadlock is at the limit: the next file ships by itself!' : ' The Lead moves on.'}</p></div>
+        return `<div class="say ${r.ok ? 'goodT' : 'badT'}"><h2>${r.ok ? 'Approved!' : 'Blocked!'}</h2><p>${r.backs} back, ${r.blocks} block.${r.ok ? (v.direct ? ` ${lead} and ${part} will choose in secret.` : ` ${lead} and ${part} will ship the next chip.`) : v.grid >= 2 ? ' Deadlock is at the limit: the next file ships by itself!' : ' The next player leads.'}</p></div>
           <div class="votes">${Object.keys(r.votes).map((i) => `<span class="${r.votes[i] ? 'yes' : 'no'}">${av(v.players[i].av)}${esc(nm(v, i))}<em>${r.votes[i] ? 'Back' : 'Block'}</em></span>`).join('')}</div>
-          <button class="go big" id="cont">${v.direct ? (r.ok ? 'Start project' : 'Next round') : 'Carry on'}</button>`;
+          <button class="go big" id="cont">${v.direct ? (r.ok ? 'Handle shipment' : 'Choose a new pair') : 'Carry on'}</button>`;
       }
       case 'mail': {
         const cl = v.mail.clerks;
@@ -685,7 +709,7 @@
           const isLead = mySeat === L;
           return `<div class="say"><h2>Ship one file</h2><p>${isLead ? 'These are the 2 files you kept.' : `${lead} passed you these 2 files.`} The one you don't ship gets shredded.</p></div>
             <div class="files two">${mine.map((c, i) => { const no = me.role === 'eng' && c === 'L' && mine.includes('C'); return `<button class="fileB ${no ? 'locked' : ''}" data-play="${i}" ${no ? 'disabled' : ''}>${Art.file(c)}<b>${c === 'C' ? 'Ship clean' : no ? 'Not allowed' : 'Ship leaky'}</b></button>`; }).join('')}</div>
-            <p class="small">${me.role === 'eng' ? 'You\'re an Engineer: ship a clean file if you have one.' : 'You\'re a spy: a leak sends a secret to China, but people will be watching.'}</p>
+            <p class="small">${me.role === 'eng' ? 'You\'re a Loyal Employee: ship a clean file if you have one.' : 'You\'re a spy: a leak sends a secret to China, but people will be watching.'}</p>
             ${local ? '<button class="link" id="hide">Hide, not ready yet</button>' : ''}`;
         }
         return `<div class="say"><h2>Shipping…</h2><p>${lead} ${v.played.lead ? '✓' : 'is choosing'} · ${part} ${v.played.partner ? '✓' : 'is choosing'}</p></div>`;
@@ -735,13 +759,13 @@
           const others = v.players.map((p, i) => i).filter((i) => i !== pw.by && !v.players[i].out);
           const head = pw.kind === 'check'
             ? `<div class="say"><h2>Background check</h2><p>${by} picks one player and secretly sees which team they're on.</p></div>`
-            : `<div class="say badT"><h2>${by} must fire someone</h2><p>Fire the Fixer and the Engineers win. Fired players are out for good.</p></div>`;
+            : `<div class="say badT"><h2>${by} must fire someone</h2><p>Fire the Fixer and the Loyal Employees win. Fired players are out for good.</p></div>`;
           if (!mine) return `${head}<p class="wait">Waiting for ${by} to choose…</p>`;
           return `${head}<div class="pickGrid">${others.map((i) => `<button class="pk ${pw.kind === 'fire' ? 'fire' : ''}" data-tg="${i}">${av(v.players[i].av)}<b>${esc(nm(v, i))}</b></button>`).join('')}</div>`;
         }
         if (me && me.power && me.power.result) {
           const spy = me.power.result === 'spy';
-          return `<div class="say ${spy ? 'badT' : 'goodT'}"><div class="chk">${av(v.players[pw.target].av)}</div><h2>${esc(nm(v, pw.target))} is ${spy ? 'a spy' : 'an Engineer'}</h2><p>Only you know this. Tell the truth or lie.</p></div><button class="go big" id="pdone">Done, hide</button>`;
+          return `<div class="say ${spy ? 'badT' : 'goodT'}"><div class="chk">${av(v.players[pw.target].av)}</div><h2>${esc(nm(v, pw.target))} is ${spy ? 'a spy' : 'a Loyal Employee'}</h2><p>Only you know this. Tell the truth or lie.</p></div><button class="go big" id="pdone">Done, hide</button>`;
         }
         return `<div class="say"><h2>${by} checked ${esc(nm(v, pw.target))}</h2><p>Waiting for ${by} to read the result…</p></div>`;
       }
@@ -751,8 +775,8 @@
       }
       case 'over': {
         const win = v.winner;
-        return `<div class="over ${win === 'eng' ? 'goodT' : 'badT'}"><div class="rArt">${Art.role(win === 'eng' ? 'eng' : win === 'spy' ? v.direct ? 'mole' : (v.leaks >= 5 ? 'congress' : 'fixer') : 'ceo')}</div><h2>${win === 'eng' ? 'Engineers win!' : win === 'spy' ? (v.direct ? 'Moles win!' : 'Spies win!') : 'Game over'}</h2><p>${esc(v.why)}</p></div>
-          ${v.direct ? projectLog(v) : finalChat(v)}
+        return `<div class="over ${win === 'eng' ? 'goodT' : 'badT'}"><div class="rArt">${Art.role(win === 'eng' ? 'eng' : win === 'spy' ? v.direct ? 'mole' : (v.leaks >= 5 ? 'congress' : 'fixer') : 'ceo')}</div><h2>${win === 'eng' ? 'Loyal Employees win!' : win === 'spy' ? ('Spies win!') : 'Game over'}</h2><p>${esc(v.why)}</p></div>
+          ${v.direct ? `${salesChat(v, v.projects.at(-1))}${projectLog(v)}` : finalChat(v)}
           <div class="reveals">${v.players.map((p, i) => `<span class="${p.role === 'eng' ? 'good' : 'bad'}">${av(p.av)}<b>${esc(p.name)}</b><em>${ROLE[p.role] ? ROLE[p.role].name : ''}</em></span>`).join('')}</div>
           ${v.awards && v.awards.length ? `<section class="review"><h3>${esc(CO)} performance review</h3>${v.awards.map((w) => `<div class="aw">${w.p >= 0 ? av(v.players[w.p].av) : `<span class="dexAv">${Art.role('ceo')}</span>`}<div><b>${esc(w.title)}</b><small>${w.p >= 0 ? esc(v.players[w.p].name) : ''}</small><p>${esc(w.line)}</p></div></div>`).join('')}</section>` : ''}
           ${v.missions && v.missions.some(Boolean) ? `<section class="review"><h3>Side missions</h3>${v.players.map((p, i) => { const m = v.missions[i]; if (!m) return ''; const d = m.done === true ? '<em class="ok">Done ✓</em>' : m.done === false ? '<em class="no">Missed</em>' : '<em>Table decides</em>'; return `<div class="ms"><b>${esc(p.name)}</b><span>${esc(m.name)}: ${esc(m.text)}</span>${d}</div>`; }).join('')}</section>` : ''}
@@ -787,9 +811,10 @@
     const v = curView();
     if (!v) return '<main><p class="wait">Connecting…</p></main>';
     const last = v.log.slice(-1)[0] || '';
-    return `<main class="game${v.direct ? ' simple' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>Round ${Math.max(1, v.nom)}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? ROLE[v.me.role].name : 'My role')}</button></header>
+    const slip = v.direct && ['nominate','vote','voted','play'].includes(v.phase) ? orderSlip(v.order, v.projects.length + 1) : '';
+    return `<main class="game${v.direct ? ' simple' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>Round ${Math.max(1, v.nom)}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
       ${tracksHtml(v)}${v.direct && ['roles','over'].includes(v.phase) ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Dex’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
-      <section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
+      ${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
   }
 
   // ---------- "Why it matters" tips during a real game ----------
@@ -802,14 +827,14 @@
     const sh = v.ship || {};
     const shipper = seat != null && (seat === sh.lead || seat === sh.partner);
     switch (v.phase) {
-      case 'roles': return me ? (spy ? 'Act like an Engineer. Back teams that look safe, and when a leak happens, help the table blame someone else.' : 'You know nobody, so watch closely: who blocks safe teams, and whose stories stop adding up after a leak.') : '';
+      case 'roles': return me ? (spy ? 'Act like a Loyal Employee. Back teams that look safe, and when a leak happens, help the table blame someone else.' : 'You know nobody, so watch closely: who blocks safe teams, and whose stories stop adding up after a leak.') : '';
       case 'nominate': return seat === v.lead ? 'Pick a Partner you trust. If this shipment leaks, the table looks at the two of you first.' : 'Ask the Lead out loud why they picked that Partner. A shaky answer is worth remembering.';
       case 'vote': return 'Back the team if you trust both people. Every block passes the Lead on, and 3 blocks in a row ships a random file, so blocking everything helps the spies too.';
       case 'voted': return 'Look at who blocked and who backed. Spies often back teams with another spy on them.';
       case 'mail': return 'The Mailroom sees how many of the 4 files are leaky, but not which. You can share that number with the table, or lie about it.';
-      case 'give': if (seat === v.lead) return spy ? 'Pass 2 leaky files and your Partner is forced to leak. But if they are an Engineer, they will tell HR you did it.' : 'Keep 1 clean and pass 1 clean. Then you can both ship clean, and if it still leaks, you know your Partner chose to.';
+      case 'give': if (seat === v.lead) return spy ? 'Pass 2 leaky files and your Partner is forced to leak. But if they are a Loyal Employee, they will tell HR you did it.' : 'Keep 1 clean and pass 1 clean. Then you can both ship clean, and if it still leaks, you know your Partner chose to.';
         return 'The Lead is splitting the files now. Think about what each of them will tell HR if it leaks.';
-      case 'play': if (onTeam && me) return spy ? 'Spies may ship either file. A leak puts suspicion on you and your teammate, so pick your moment.' : 'Engineers must ship a clean file when they have one. If you only have leaky files, say so loudly.';
+      case 'play': if (onTeam && me) return spy ? 'Spies may ship either file. A leak puts suspicion on you and your teammate, so pick your moment.' : 'Loyal Employees must ship a clean file when they have one. If you only have leaky files, say so loudly.';
         return 'If this leaks, at least one of the two chose to ship leaky, or was handed only leaky files.';
       case 'result': return v.ship && v.ship.kind === 'leak' ? 'A leak means at least one of the two shipped a leaky file. Next, HR asks both what changed hands.' : 'A clean launch is good news, but a spy can ship clean to earn trust.';
       case 'hr': return shipper && v.stmtDone && !(seat === sh.lead ? v.stmtDone.lead : v.stmtDone.partner) ? 'Tell HR which 2 files changed hands. Lying is allowed, but if your story clashes with your teammate’s, the table must pick who is lying.' : 'Compare the two stories. If they match, nobody can tell. If they clash, one of them is lying.';
@@ -830,6 +855,7 @@
   function learnHtml() {
     const name = i => esc(Art.CHARS[i]?.name || `Player ${i}`);
     const other = name(T.p || 1);
+    const sample = window.AfterHours.orders[0];
     const next = text => `<button class="big go" id="lnext">${text}</button>`;
     const choice = (id, label) => `<button data-answer="${id}">${label}</button>`;
     const retry = T.warn ? `<p class="brief" role="status">${T.warn}</p>` : '';
@@ -837,9 +863,9 @@
     let body;
     switch (T.k) {
       case 0:
-        body = `<div class="say"><div class="rArt">${Art.role('eng')}</div><h2>You’re an Engineer</h2>
-          <p>You want <b>5 launches</b>. Hidden Moles want <b>5 leaks</b>.</p>
-          <p>Every project needs two people. You lead this one. Pick a partner.</p></div>
+        body = `<div class="say"><div class="rArt">${Art.role('eng')}</div><h2>You’re a Loyal Employee</h2>
+          <p>Your company sells AI chips. Deliver <b>5 orders</b> before the Spies smuggle <b>5 shipments to China</b>.</p>
+          <p>You’re the team leader. Pick someone to handle this order with you.</p></div>
           <div class="pickGrid sample">${pick(1)}${pick(2)}</div>`;
         break;
       case 1:
@@ -849,40 +875,43 @@
         break;
       case 2:
         body = `<p class="approved">Approved · ${T.yes ? '4 to 1' : '3 to 2'}${T.yes ? '' : ' despite your vote'}</p>
-          <p class="say">You and ${other} choose in secret. Two deliveries score a launch. One sabotage causes a leak.</p>${privateMove(true,false)}`;
+          <p class="say">You and ${other} must both choose delivery for MegaCloud to get the chips. Only Spies can secretly choose <b>Smuggle to China</b>.</p>${privateMove(true,false,sample)}`;
         break;
       case 3:
-        body = `<div class="say badT"><span class="eyebrow">Moles +1</span><h2>Project leaked!</h2>
-          <p>Only you and ${other} worked on it. <b>You delivered.</b></p></div>
-          <div class="bub">${av(T.p)}<p><b>${other}</b>I delivered too. Must have been you!</p></div>
-          <p class="say"><b>HR wants a vote. Who do you suspend?</b></p>
+        body = `<div class="say badT"><span class="eyebrow">Spies +1</span><h2>Smuggled to China!</h2>
+          <p>Only you and ${other} handled the order. <b>You chose delivery.</b></p></div>
+          <div class="bub">${av(T.p)}<p><b>${other}</b>I chose delivery too. Must have been you!</p></div>
+          <p class="say"><b>HR is investigating. Who do you suspend?</b></p>
           <div class="voteBtns three">${choice('partner', 'Suspend ' + other)}${choice('none','Nobody')}</div>${retry}`;
         break;
       case 4:
-        body = `<div class="say"><div class="rArt">${Art.role('mole')}</div><h2>You caught a Mole</h2>
-          <p>${other} sabotaged. Only a Mole can do that. You know because you delivered.</p>
+        body = `<div class="say"><div class="rArt">${Art.role('mole')}</div><h2>You caught a Spy</h2>
+          <p>You chose delivery, so ${other} must have stolen the chips.</p>
           <p class="small">In a match, roles stay hidden until the end. A suspension lasts two rounds.</p></div>
+          ${afterHours() ? salesChat({ adult: true, players: [{name: 'You'}, {name: Art.CHARS[T.p].name}] },
+            { order: sample, lead: 0, partner: 1, kind: 'leak', chat: 0 }) : ''}
           ${next('Try watching from the sidelines')}`;
         break;
       case 5:
-        body = `<div class="say badT"><h2>Another leak</h2><p>This time you watched ${name(3)} and ${name(4)} work together. Who sabotaged?</p></div>
+        body = `<div class="say badT"><h2>Another shipment stolen</h2><p>You watched ${name(3)} and ${name(4)} handle this order. Who smuggled the chips?</p></div>
           <div class="voteBtns three">${choice('a', name(3))}${choice('b', name(4))}${choice('unsure','I can’t tell yet')}</div>${retry}`;
         break;
       case 6:
         body = `<div class="say"><h2>Right. You need more clues.</h2>
-          <p>Look for the same person turning up in different leaks. You can vote <b>Nobody</b> if you’re unsure.</p>
-          <p class="small">Try a real match. Start as the Engineer or play the Mole and decide when to betray your partner.</p></div>
+          <p>Look for someone involved in several missing shipments. You can vote <b>Nobody</b> if you’re unsure.</p>
+          <p class="small">Play a full match as a Loyal Employee, or try being a Spy and decide when to steal.</p></div>
           <button class="go big" id="lbots">Practice with bots</button><button class="ghost big" id="lhome">Play with friends</button>`;
         break;
     }
-    return `<main class="learn simple"><header class="bar"><button class="ghost sm" id="lback">${T.k ? '‹ Back' : '‹ Home'}</button><h2>Starter · ${T.k + 1} of 7</h2><button class="ghost sm" id="lexit">Exit</button></header>
+    return `<main class="learn simple"><header class="bar"><button class="ghost sm" id="lback">${T.k ? '‹ Back' : '‹ Home'}</button><h2>Practice · ${T.k + 1} of 7</h2><button class="ghost sm" id="lexit">Exit</button></header>
       ${starterScore(0, T.k >= 5 ? 2 : T.k >= 3 ? 1 : 0)}
+      ${T.k < 3 ? orderSlip(sample, 1) : ''}
       <section class="stage">${body}</section></main>`;
   }
   function bindLearn(a) {
     const go = k => { T.k = k; T.warn = ''; render(); };
     const home = finish => {
-      if (finish) { prefs.starterLearned = true; prefs.ed = 'starter'; savePrefs(); }
+      if (finish) { prefs.salesLearned = true; savePrefs(); }
       T = null; screen = 'home'; render();
     };
     for (const b of a.querySelectorAll('button')) b.onclick = () => {
@@ -896,7 +925,7 @@
       if (b.dataset.tp) T.p = +b.dataset.tp;
       if (b.dataset.demo) T.yes = b.dataset.demo === 'yes';
       if (b.dataset.answer === 'none' || ['a','b'].includes(b.dataset.answer)) {
-        T.warn = T.k === 3 ? 'You delivered, so your partner must have sabotaged. Try again.' : 'You didn’t see either choice. You know a Mole was involved, but which one?';
+        T.warn = T.k === 3 ? 'You chose delivery, so your teammate must have stolen the chips. Try again.' : 'You didn’t see either choice. You know a Spy was involved, but which one?';
         render(); return;
       }
       go(T.k + 1);
@@ -912,13 +941,12 @@
       a.querySelectorAll('[data-edition]').forEach(b => b.onclick = () => {
         prefs.ed = b.dataset.edition; prefs.night = prefs.ed === 'night'; savePrefs(); render();
       });
-      on('#preview', () => openSheet(`<h2>All Engineering</h2>
-        <div class="dm"><div class="dmTop">${bubbleIcon}<b>46 members · 11:48 PM</b></div>
-        <p><b>Dex</b>My wife’s away. Come over?</p>
-        <p class="reply"><b>Engineering</b>Is this a mandatory onsite?</p>
-        <p><b>Dex</b>Sorry. That was for the engineer I’m sleeping with.</p>
-        <p class="reply"><b>HR</b>Dex. You are still in All Engineering.</p></div>
-        <p class="small">The affair continues in round one. Play with friends or try it solo.</p>
+      on('#preview', () => openSheet(`<h2>All Staff · 11:48 PM</h2>
+        <div class="dm"><div class="dmTop">${bubbleIcon}<b>46 members</b></div>
+        <p><b>Dex · CEO</b>Room 812. Wear what you wore last night.</p>
+        <p class="reply"><b>Sales</b>Dex, this is the incident channel.</p>
+        <p><b>HR</b>Leave it here. It’s an incident.</p></div>
+        <p class="small">Same chip sales game as Starter. The office chat gets a lot less professional.</p>
         <button class="go big" id="tryBots">Practice with bots</button>`, (m, close) => {
         $('#tryBots', m).onclick = () => { close(); botSheet(); };
       }));
@@ -1077,8 +1105,8 @@
   const BOT_NAMES = ['Bot Ada', 'Bot Ben', 'Bot Cai', 'Bot Dee', 'Bot Eli', 'Bot Fay', 'Bot Gus', 'Bot Hui', 'Bot Ivy'];
   function botSheet() {
     let n = prefs.botN || 6, practiceRole = 'eng';
-    const draw = () => openSheet(`<h2>Practice with bots</h2><p class="modeLabel">${edition(afterHours(), starterOn())}</p><p class="small">${starterOn() ? 'Choose a role to lead the first round, or pick Random for a normal deal.' : 'You play one seat. Bots play the rest and move on their own.'}</p>
-      ${starterOn() ? `<div class="row practiceRoles">${[['eng','Engineer'],['mole','Mole'],['any','Random']].map(([id,name])=>`<button class="${practiceRole === id ? 'go' : 'ghost'}" aria-pressed="${practiceRole === id}" data-practice="${id}">${name}</button>`).join('')}</div>` : ''}
+    const draw = () => openSheet(`<h2>Practice with bots</h2><p class="modeLabel">${edition(afterHours(), starterOn())}</p><p class="small">${salesMode() ? 'Choose a role to lead the first round, or pick Random for a normal deal.' : 'You play one seat. Bots play the rest and move on their own.'}</p>
+      ${salesMode() ? `<div class="row practiceRoles">${[['eng','Loyal Employee'],['mole','Spy'],['any','Random']].map(([id,name])=>`<button class="${practiceRole === id ? 'go' : 'ghost'}" aria-pressed="${practiceRole === id}" data-practice="${id}">${name}</button>`).join('')}</div>` : ''}
       <div class="me"><span class="avBtn mys">${Art.mystery()}</span><input id="bnm" maxlength="14" placeholder="Your name" value="${esc(prefs.botName || '')}" aria-label="Your name"></div>
       <p><b>Players at the table</b></p><div class="row nums">${[5, 6, 7, 8, 9, 10].map((k) => `<button class="${k === n ? 'go' : 'ghost'}" data-bn="${k}">${k}</button>`).join('')}</div>
       <p class="err" id="berr"></p>
@@ -1122,7 +1150,7 @@
     const spy = (i) => S.players[i].role !== 'eng';
     const R = Math.random;
     const pickR = (a) => a[Math.floor(R() * a.length)];
-    // what an Engineer bot finds suspicious: public facts only, plus its own checks
+    // what a Loyal Employee bot finds suspicious: public facts only, plus its own checks
     const sus = (by, i) => {
       if (i === by) return -9;
       const st = S.players[i].st;
@@ -1256,10 +1284,10 @@
     const v = curView(); const p = v.players[i];
     const ch = v.checksPublic.filter((c) => c.target === i).map((c) => nm(v, c.by));
     const host = NET && NET.host && i !== 0 && p.why !== 'left' && v.phase !== 'over';
-    openSheet(`<div class="pinfo">${av(p.av)}<h2>${esc(p.name)}</h2><p>${p.out ? (p.why === 'left' ? 'Left the game.' : 'Fired. Still votes in HR inquiries.') : p.susp ? 'Suspended: can\'t be Lead or Partner for now.' : i === v.lead ? 'Lead this round.' : 'In the game.'}</p>
+    openSheet(`<div class="pinfo">${av(p.av)}<h2>${esc(p.name)}</h2><p>${p.out ? (p.why === 'left' ? 'Left the game.' : 'Fired. Still votes in HR inquiries.') : p.susp ? 'Suspended. Can still vote.' : i === v.lead ? 'Team leader this round.' : 'In the game.'}</p>
       ${ch.length ? `<p class="small">Background-checked by ${esc(ch.join(', '))}.</p>` : ''}
       ${host ? `<button class="bad" id="kick">Remove ${esc(p.name)} (left the game)</button>` : ''}</div>`, (m) => {
-      const k = $('#kick', m); if (k) k.onclick = () => confirmSheet(`Remove ${p.name}?`, v.direct ? 'Their votes will stop counting.' : 'Use this only if they left. Their votes stop counting. If they were the Fixer, the Engineers win.', 'Remove', () => hostAct(0, 'remove', i, true));
+      const k = $('#kick', m); if (k) k.onclick = () => confirmSheet(`Remove ${p.name}?`, v.direct ? 'Their votes will stop counting.' : 'Use this only if they left. Their votes stop counting. If they were the Fixer, the Loyal Employees win.', 'Remove', () => hostAct(0, 'remove', i, true));
     });
   }
 
@@ -1493,7 +1521,7 @@
   }
   function hostPlayersSheet() {
     openSheet(`<h2>Players</h2><ol class="seats lob">${NET.seats.map((s, i) => `<li class="${s.online ? '' : 'off'}">${av(s.av)}<span>${esc(s.name)}${i === 0 ? ' <em>host</em>' : ''}${s.online ? '' : ' <em>offline</em>'}${S && S.players[i].out ? ' <em>out</em>' : ''}</span>${i > 0 && S && !S.players[i].out && S.phase !== 'over' ? `<button class="rm" data-rmv="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol><p class="small">If someone has left for good, remove them so the game doesn't wait for them. They can rejoin with the code if they just dropped out.</p>`, (m) => {
-      m.querySelectorAll('[data-rmv]').forEach((b) => { b.onclick = () => { const i = +b.dataset.rmv; confirmSheet(`Remove ${NET.seats[i].name}?`, S.direct ? 'Their votes will stop counting.' : 'Their votes stop counting. If they were the Fixer, the Engineers win.', 'Remove', () => hostAct(0, 'remove', i)); }; });
+      m.querySelectorAll('[data-rmv]').forEach((b) => { b.onclick = () => { const i = +b.dataset.rmv; confirmSheet(`Remove ${NET.seats[i].name}?`, S.direct ? 'Their votes will stop counting.' : 'Their votes stop counting. If they were the Fixer, the Loyal Employees win.', 'Remove', () => hostAct(0, 'remove', i)); }; });
     });
   }
 
@@ -1505,6 +1533,7 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadPub(); });
     const q = new URLSearchParams(location.search);
     if (q.get('mode') === 'starter') prefs.ed = 'starter';
+    if (q.get('mode') === 'after-hours' || q.get('v') === 'after-hours') prefs.ed = 'night';
     render();
     const j = (q.get('join') || '').toUpperCase();
     if (/^[A-Z]{4}$/.test(j)) onlineSheet(j);

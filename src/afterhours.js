@@ -1,4 +1,4 @@
-// Fictional, adult cast only. No player names or custom portraits in the stories.
+// Legacy story data for file-based saves. New games use the sales chats below.
 // Each thread has three exchanges (Dex / Night Shift) and a closing line from his wife.
 (function (root) {
   const threads = [
@@ -100,7 +100,76 @@
     'Dex called his lover “the only one”. His car connected to Bluetooth and announced “Incoming call from Only One Two”.',
     'Dex’s affair with the karaoke host ended when she dedicated “Stand By Your Man” to his wife and handed her the microphone.'
   ];
-  const data = { threads, incidents };
+  // All sales are fictional. Money is flavour only. Each contract still earns one point.
+  const orders = [
+    ['MegaCloud', 10000, 250], ['Helio AI', 8000, 200], ['PixelPeak', 4000, 100],
+    ['Lion City Labs', 6000, 150], ['Orbit Compute', 12000, 300], ['ByteBurger', 2000, 50],
+    ['Kopi Robotics', 3600, 90], ['Stratus Bank', 5000, 125], ['Moonshot AI', 14000, 350],
+    ['Pacific Cloud', 9600, 240], ['Jade Systems', 7200, 180], ['Midnight Labs', 11000, 275]
+  ].map(([customer, quantity, millions]) => ({ customer, quantity, millions }));
+
+  // Placeholders refer only to the public order and the pair. Never identify a Spy in a joke.
+  const banter = {
+    clean: [
+      [['Dex', 'Great job, {lead} and {partner}. Drinks on me.'], ['Finance', 'He means the water dispenser.']],
+      [['{client}', 'We’ve received all {qty} chips.'], ['Sales', 'Could you put that in writing? My dad still thinks I sell crisps.']],
+      [['Dex', 'I’m giving everyone Friday off.'], ['HR', 'Friday is a public holiday.'], ['Dex', 'You’re welcome.']],
+      [['HR', 'We’ve ordered pizza to celebrate the {price} deal.'], ['Finance', 'One slice per person. Crust counts.']],
+      [['Dex', 'I’m taking the team to Japan.'], ['Travel desk', 'He means the Japanese stall downstairs.']],
+      [['IT', 'Our AI chips just passed every test.'], ['Dex', 'Excellent. Can one of them get me back into my email?']],
+      [['Dex', 'Huge thanks to {lead} and {partner}.'], ['HR', 'He’s just tagged two people from another company.']],
+      [['Sales', '{client} wants another batch.'], ['Finance', 'Let’s enjoy the six minutes before Dex discovers a new hobby.']],
+      [['Dex', 'What did we learn from this sale?'], ['HR', 'You were on leave. We’re looking into a pattern.']],
+      [['Finance', 'Payment received. {price}.'], ['Dex', 'Great. Get the good biscuits out for the auditors.']]
+    ],
+    leak: [
+      [['Dex', 'Where are my {qty} chips?'], ['Logistics', 'They’ve just checked in at Shanghai. Your luggage is still in Frankfurt.']],
+      [['{client}', 'The box is empty.'], ['Sales', 'Please rate the packaging separately.']],
+      [['HR', 'A reminder that “work from home” applies to employees.'], ['HR', 'Please stop taking the inventory home.']],
+      [['Finance', 'We just lost {price}.'], ['Dex', 'Can we save on printing?'], ['Finance', 'Yes. We’ll email your resignation.']],
+      [['Dex', 'Pull the CCTV of {lead} and {partner}.'], ['Security', 'It’s a very clear picture of your thumb.']],
+      [['{client}', 'Tracking says “delivered”. To whom?'], ['Logistics', 'Someone in Shenzhen gave us five stars.']],
+      [['Dex', 'Get me the person responsible.'], ['IT', 'The org chart points to you.']],
+      [['Security', 'Someone used a company van.'], ['Dex', 'How do you know?'], ['Security', 'We got the ERP bill.']],
+      [['Dex', 'Nobody leaves until the chips turn up.'], ['HR', 'Fine. Please approve overtime for 8,000 staff.'], ['Dex', 'See you tomorrow.']],
+      [['{client}', 'We ordered {qty} AI chips.'], ['{client}', 'Why is there one bag of sour cream and onion in the box?']]
+    ]
+  };
+  const afterDark = {
+    clean: [
+      [['Dex', 'Room 812. Wear what you wore last night.'], ['Sales', 'Dex, {client} is in this chat.'], ['{client}', 'I know. I’m in 812.']],
+      [['Finance', 'The {price} landed.'], ['Dex', 'I just came.'], ['HR', 'We’ve discussed this. Say “arrived”.']],
+      [['Dex', 'That was the best performance I’ve seen in bed.'], ['HR', 'Boardroom, Dex.'], ['Dex', 'No, the boardroom was yesterday.']],
+      [['Dex', 'I want to thank everyone who stayed late.'], ['Security', 'Especially whoever set off the motion sensor in the stationery cupboard.']],
+      [['Dex', 'My wife thinks I’m in Tokyo closing this deal.'], ['Mrs Marlow', 'I’m at arrivals. Take your time.']],
+      [['Finance', 'Why is there a king suite on the client bill?'], ['Dex', 'We were negotiating terms.'], ['{client}', 'We signed over Zoom.']],
+      [['Dex', 'Give {lead} and {partner} a raise.'], ['HR', 'In salary, correct?'], ['Dex', 'I hate that you have to ask.']],
+      [['Dex', 'Is it too late to pull out?'], ['Legal', 'The contract is signed.'], ['Dex', 'Wrong chat.']],
+      [['{client}', 'Excellent service. We’ll come again.'], ['HR', 'Dex, I can see you typing. Don’t.']],
+      [['HR', 'Who booked the two-hour hotel stay as a sales demo?'], ['Dex', 'It was a hands-on session.'], ['Finance', 'You claimed twelve minutes.']],
+      [['Dex', 'The team deserves a proper bonus.'], ['Finance', 'Finally.'], ['Dex', 'Sorry. Autocorrect. I meant booze.']],
+      [['Dex', 'Open the champagne. We just made {price}.'], ['Mrs Marlow', 'We made half that. Check your email.']],
+      [['HR', 'The client loved the presentation.'], ['IT', 'Next time, stop sharing before you open Tinder.']],
+      [['Dex', 'Great work. I’m getting us a bigger office.'], ['HR', 'Please start with frosted glass. We can see everything.']]
+    ],
+    leak: [
+      [['Dex', 'WHERE THE FUCK ARE MY CHIPS?'], ['Logistics', 'Beijing.'], ['Dex', 'WHY DID I GET A THANK-YOU CARD?']],
+      [['Dex', 'We’re missing {price} in chips. Who got rich?'], ['HR', '{lead} and {partner}, please move the matching Porsches out of the fire lane.']],
+      [['Dex', 'Who screwed me on this deal?'], ['HR', 'Professionally?'], ['Dex', 'Yes.'], ['HR', 'That narrows it down.']],
+      [['{client}', 'Your CEO promised to deliver personally.'], ['Mrs Marlow', 'He’s been promising me that for years.']],
+      [['Dex', 'Come over. My wife’s out.'], ['Security', 'This is the incident channel.'], ['Mrs Marlow', 'Leave it here. It’s an incident.']],
+      [['HR', 'Whoever sold the chips on Carousell, take the listing down.'], ['HR', 'And for fuck’s sake, remove “meet at office lobby”.']],
+      [['Security', 'We need the hotel footage from last night.'], ['Dex', 'How much to make this go away?'], ['Security', 'We meant the loading bay.']],
+      [['Dex', 'How the hell is China launching our chip before we do?'], ['Sales', 'To be fair, they picked it up themselves.']],
+      [['Finance', 'We lost {price}.'], ['Dex', 'I’ll take full responsibility.'], ['HR', 'He’s changed the group name to “Full Responsibility” and left.']],
+      [['Dex', 'Search every bloody bag.'], ['Security', 'Even the pink one under your desk?'], ['Dex', 'The chips aren’t that small.']],
+      [['Dex', 'Who gave the buyer my private number?'], ['HR', 'You put it on the invoice.'], ['Dex', 'That’s my burner for affairs.']],
+      [['{client}', 'Are we getting screwed here?'], ['Legal', 'We prefer “unexpected change of destination”.']],
+      [['Dex', 'Get {lead} and {partner} in my office. Now.'], ['HR', 'Door open this time, please.']],
+      [['Security', 'Someone flew the chips to Shanghai in a suitcase.'], ['Dex', 'Economy?'], ['Finance', 'Business. They claimed the fucking miles.']]
+    ]
+  };
+  const data = { orders, banter, afterDark, threads, incidents };
   if (typeof module !== 'undefined' && module.exports) module.exports = data;
   else root.AfterHours = data;
 })(typeof window !== 'undefined' ? window : globalThis);

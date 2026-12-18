@@ -2,22 +2,23 @@
 const M = require('../src/engine.js');
 const afterHours = process.argv.includes('--night');
 const starter = process.argv.includes('--starter');
+const direct = starter || afterHours;
 const N = +process.argv[2] || 3000;
 let wins = { eng: 0, spy: 0, none: 0 }, reasons = {}, rounds = 0, maxSteps = 0; let maxH = 0; const mailN = {}, idle = {}, idleNoJob = {}, games = {};
 for (let g = 0; g < N; g++) {
   const n = 5 + (g % 6);
   const S = M.newGame(Array.from({ length: n }, (_, i) => 'P' + i), g + 1, { afterHours, starter });
-  if (starter && (S.night || S.missionsOn || S.players.some((p) => p.mission != null))) throw new Error('starter game has extras');
+  if (direct && (S.night || S.missionsOn || S.players.some((p) => p.mission != null))) throw new Error('starter game has extras');
   let r = (g * 9301 + 49297) % 233280; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
   let steps = 0; const seenH = []; let lastH = '';
   // role counts
   const cnt = { eng: 0, mole: 0, fixer: 0 }; S.players.forEach((p) => cnt[p.role]++);
-  if (cnt.eng !== M.ROLE_COUNTS[n][0] || cnt.mole !== M.ROLE_COUNTS[n][1] + Number(starter) || cnt.fixer !== Number(!starter)) throw new Error('roles ' + JSON.stringify(cnt));
+  if (cnt.eng !== M.ROLE_COUNTS[n][0] || cnt.mole !== M.ROLE_COUNTS[n][1] + Number(direct) || cnt.fixer !== Number(!direct)) throw new Error('roles ' + JSON.stringify(cnt));
   while (S.phase !== 'over') {
     if (++steps > 5000) throw new Error('stuck in ' + S.phase + ' game ' + g);
     if (S.headline && S.headline !== lastH) { if (seenH.includes(S.headline)) throw new Error('headline repeated in game ' + g); seenH.push(S.headline); lastH = S.headline; maxH = Math.max(maxH, seenH.length); }
-    if (starter && (S.grid || S.hand || S.power || S.mail || S.stmtShown || S.night || S.deck.length || S.discard.length || ['hr','give','power','mail','fired','receipt'].includes(S.phase))) throw Error('advanced phase in Starter');
-    if (starter && S.scandal) throw new Error('scandal in starter game');
+    if (direct && (S.grid || S.hand || S.power || S.mail || S.stmtShown || S.night || S.deck.length || S.discard.length || ['hr','give','power','mail','fired','receipt'].includes(S.phase))) throw Error('advanced phase in Starter');
+    if (direct && S.scandal) throw new Error('scandal in starter game');
     const al = M.alive(S);
     const spy = (i) => M.isSpy(S.players[i].role);
     let e = null;
@@ -27,7 +28,7 @@ for (let g = 0; g < N; g++) {
       case 'vote': for (const i of al) e = e || M.act(S, i, 'vote', rnd() < 0.62); break;
       case 'voted': case 'result': case 'inquired': case 'fired': e = M.act(S, al[0], 'cont'); break;
       case 'mail': {
-        if (starter) throw new Error('mailroom in starter game');
+        if (direct) throw new Error('mailroom in starter game');
         const pub = M.viewFor(S, -1);
         if (JSON.stringify(pub).includes('mailCount') || JSON.stringify(pub.mail).includes('count')) throw new Error('mail count leaked');
         const c0 = S.mail.clerks[0];
@@ -41,7 +42,7 @@ for (let g = 0; g < N; g++) {
       case 'play': {
         for (const [who, seat] of [['lead', S.lead], ['partner', S.partner]]) {
           if (S.phase !== 'play' || S.plays[who] != null) continue;
-          if (starter) {
+          if (direct) {
             e = e || M.act(S, seat, 'play', spy(seat) && rnd() < 0.75 ? 1 : 0);
             continue;
           }
@@ -86,7 +87,7 @@ for (let g = 0; g < N; g++) {
     if (e) throw new Error(`act error "${e}" in ${S.phase} game ${g}`);
     // card conservation
     const total = S.deck.length + S.discard.length + (S.hand && (S.phase === 'mail' || S.phase === 'give' || S.phase === 'play') ? 4 : 0);
-    if (total !== (starter ? 0 : 20)) throw new Error('cards ' + total + ' in ' + S.phase + ' game ' + g);
+    if (total !== (direct ? 0 : 20)) throw new Error('cards ' + total + ' in ' + S.phase + ' game ' + g);
     // secret check: an engineer's view never holds others' roles
     for (let i = 0; i < n; i++) {
       const v = M.viewFor(S, i); const js = JSON.stringify(v.players);
@@ -98,7 +99,7 @@ for (let g = 0; g < N; g++) {
     if (/\{[LPX]\}/.test(pub)) throw new Error('unfilled template');
     if (S.phase !== 'over' && /"mission"|"missions":\[/.test(pub)) throw new Error('mission leak');
     if (/"four"|"keep"|"give":\[/.test(pub)) throw new Error('public leak');
-    if (starter && S.phase !== 'over' && /"saboteurs"|"played":\s*[01]/.test(pub)) throw Error('choice leak');
+    if (direct && S.phase !== 'over' && /"saboteurs"|"played":\s*[01]/.test(pub)) throw Error('choice leak');
     if (S.phase === 'give' || S.phase === 'play') { if (JSON.parse(pub).ship && JSON.parse(pub).ship.cards) throw new Error('ship cards visible early'); }
   }
   maxSteps = Math.max(maxSteps, steps);

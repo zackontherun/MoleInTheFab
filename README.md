@@ -1,50 +1,39 @@
 # HR Has Entered the Chat
 
-A hidden-role party game for 5 to 10 players. Two coworkers are trusted with a project. If it leaks, HR wants answers.
+A hidden-role party game for 5 to 10 players. Quarkwell sells AI chips. Can the Loyal Employees deliver five orders before the Spies smuggle five shipments to China?
 
-Play on one phone (pass it around) or online, each friend on their own phone with a 4-letter room code.
+[Play Starter](https://zackontherun.github.io/MoleInTheFab/?mode=starter) · [Play After Hours (18+)](https://zackontherun.github.io/MoleInTheFab/?mode=after-hours)
 
-- `index.html` is the built game (open it or serve the folder). `src/` holds the source; `node build.js` rebuilds `index.html`.
-- `node test/sim.js 1000` plays random games to check the rules.
-- Online play uses PeerJS (MIT, vendored as `peerjs.min.js`, licence in `peerjs.LICENSE.txt`).
+## How to play
 
-All characters, companies and places in the game are made up.
+1. A customer places an order. The team leader picks a teammate. Everyone votes on the pair. If they don't get a majority, the next leader proposes a pair for the same order.
+2. The two teammates decide in private. Loyal Employees always deliver. Spies know each other and can choose **Deliver to customer** or **Smuggle to China**.
+3. Both must deliver for the customer to receive the order. One Spy can steal the entire shipment. Every order scores one point, regardless of the price or number of chips.
+4. After a theft, question the pair. Vote to suspend one suspect for two rounds or choose **Nobody**. The option with the most votes wins. A tie suspends nobody. Suspended players can still vote.
 
-## Starter
+Order history shows which pairs handled the shipments. At the end of the game, it reveals who stole each one.
 
-The default for new players. Pick a partner, vote on the pair and make a private choice. Engineers always deliver. Moles can deliver or sabotage. Two deliveries score a launch. Any sabotage scores one leak. The first team to five wins.
+**Starter** and **After Hours** share the same rules. After Hours adds adult office comedy. Office chat never reveals a secret decision or changes the score. The characters and orders are fictional.
 
-A rejected proposal rotates the Lead without changing the score. After a leak, the group can suspend a suspect for two rounds or pick Nobody. Roles and individual choices stay private until the end. Project history lists the pairs and results while playing, then reveals the saboteurs.
+**Classic** keeps the original file deck, Fixer, mailroom, HR statements, powers and side missions. Previous After Hours saves still use the old file rules. Start a new match to play with chip orders.
 
-The guided example covers both the teammate and observer perspectives. In bot practice, choose Engineer or Mole to lead the first round, or Random for a normal deal. The bots make claims during inquiries. With friends, talk it over in person.
+## Getting a group together
 
-## Classic and After Hours
+- Try the guided round to learn what each player can deduce after a theft. To practise against bots, choose a role and lead the first round, or choose Random for a normal deal.
+- Play on one phone by passing it around for private choices. Vote and argue out loud.
+- To play on separate phones, host an online room and share the invite link or four-letter room code. The host chooses the edition.
 
-Both keep the file deck, the hidden Fixer, powers, side missions and deadlock rule. Previous Starter saves also keep their original rules until the match ends.
+## Development
 
-## Mailroom and fired players
+Edit the files in `src/`. Rebuild the single page and run the checks with Node.js.
 
-Each shipment, one player who isn't on the team (two with 8 or more players) works the mailroom and secretly sees how many of the 4 files are leaky. Fired players still vote in HR inquiries.
+```sh
+node build.js
+node test/starter.js
+node test/afterhours.js
+node test/sim.js 1000 --starter
+node test/sim.js 1000 --night
+node test/sim.js 1000 --classic
+```
 
-## Headlines
-
-There are 118 headlines (59 clean launches, 59 leaks). None repeats within a game.
-
-## HR clock
-After a leak, once both HR statements are shown, a 30-second clock runs on every phone while the Lead and Partner explain themselves. Anyone can tap Skip or Restart on their own phone. Voting is open the whole time.
-
-## After Hours (18+)
-
-Select After Hours on the title screen for the adult office story. The host sets the edition for the whole table. Saved matches retain their own rules.
-
-Dex is sleeping with a fictional engineer called Night Shift. The first, third and fifth nominations reveal parts of one conversation. Tap Dex’s messages to revisit it and the office gossip. Each story ends with a message from Mrs Marlow. The eight threads and 54 incidents use fictional adults, independently of custom player names and photos.
-
-Night Shift and the Ex are dealt independently of team allegiance. At the first HR inquiry, both statements are locked before the table votes on exposing a screenshot. Night Shift gets three votes and everyone else gets one. A tie buries the screenshot. Publishing reveals who plays Night Shift and the two files passed to the Partner. The Ex privately knows the handoff either way. Neither secret part changes the win conditions.
-
-Run these checks after rebuilding with `node build.js`.
-
-- `node test/starter.js`
-- `node test/sim.js 2000 --starter`
-- `node test/afterhours.js`
-- `node test/sim.js 2000` for Classic
-- `node test/sim.js 2000 --night` for After Hours
+Serve the repository root to test `index.html` with the shared cast and online rooms. Online play uses PeerJS (MIT, vendored as `peerjs.min.js`, licence in `peerjs.LICENSE.txt`).

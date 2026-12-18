@@ -1,17 +1,80 @@
 const assert = require('node:assert/strict');
 const M = require('../src/engine');
 const stories = require('../src/afterhours');
-assert.equal(new Set(stories.incidents).size,54);
-assert.equal(stories.threads.length,8);
 const names = ['Ada','Ben','Cai','Dan','Eve','Fae'];
-const start = () => M.newGame(names, 45, { afterHours: true });
 const pub = s => M.viewFor(s, -1);
-assert.equal(pub(M.newGame(names, 45)).night, null);
-const s = start();
-const { date, ex, story } = s.night;
-assert.notEqual(date,ex);
-assert.notEqual(M.newGame(names,45,{afterHours:true,lastStory:story}).night.story,story);
 const act = (s,i,a,b) => assert.equal(M.act(s,i,a,b),null,a);
+const all = (s,a,b) => M.alive(s).forEach(i => act(s,i,a,b));
+
+assert.ok(new Set(stories.orders.map(o => o.customer)).size >= 9);
+for (const adult of [false, true]) {
+  const s = M.newGame(names,45,adult ? {afterHours:true} : {starter:true});
+  const starter = M.newGame(names,45,{starter:true});
+  assert.deepEqual(s.players,starter.players);
+  assert.deepEqual(s.orders,starter.orders);
+  assert.equal(pub(s).adult,adult);
+  assert.equal(pub(s).night,null);
+  assert.equal(pub(s).direct,true);
+  assert.ok(s.players.every((p,i) => p.role !== 'fixer' && !p.mission && !M.viewFor(s,i).me.tie));
+  assert.equal(s.deck.length,0);
+  all(s,'seen');
+  const propose = ok => {
+    const spy = M.partnerChoices(s).find(i => s.players[i].role === 'mole');
+    act(s,s.lead,'nominate',spy);
+    all(s,'vote',ok);
+    act(s,0,'cont');
+  };
+  const pending = pub(s).order;
+  propose(false);
+  assert.equal(s.phase,'nominate');
+  assert.deepEqual(pub(s).order,pending);
+  assert.equal(pub(s).projects.length,0);
+  const orders = new Set(), chats = new Set();
+  // Go the full distance, alternating thefts and deliveries.
+  for (let i=0; i<9; i++) {
+    const order = pub(s).order;
+    orders.add(order.customer);
+    assert.equal(orders.size,i+1);
+    propose(true);
+    assert.equal(s.phase,'play');
+    assert.deepEqual(pub(s).order,order);
+    assert.equal(pub(s).mail,null);
+    const theft = i%2 === 0;
+    if (s.players[s.lead].role === 'eng') assert.ok(M.act(s,s.lead,'play',1));
+    act(s,s.lead,'play',0);
+    act(s,s.partner,'play',Number(theft));
+    const v=pub(s), r=v.projects.at(-1);
+    assert.deepEqual(v.order,order);
+    assert.deepEqual(r.order,order);
+    assert.equal(r.kind,theft ? 'leak' : 'clean');
+    const pool = adult ? stories.afterDark : stories.banter;
+    assert.ok(pool[r.kind][r.chat].length >= 2);
+    chats.add(r.kind + '-' + r.chat);
+    assert.equal(chats.size,i+1);
+    assert.deepEqual(pub(JSON.parse(JSON.stringify(s))),v);
+    if (i===8) break;
+    assert.ok(v.projects.every(p => p.saboteurs === undefined));
+    assert.equal(v.phase,'result');
+    act(s,0,'cont');
+    if (theft) {
+      assert.equal(s.phase,'inquiry');
+      assert.deepEqual(pub(s).order,order);
+      all(s,'inq','none');
+      act(s,0,'cont');
+    }
+    assert.equal(s.phase,'nominate');
+  }
+  assert.equal(s.winner,'spy');
+  assert.equal(s.leaks,5);
+  assert.equal(s.launches,4);
+  for (const r of pub(s).projects) assert.deepEqual(r.saboteurs,r.kind==='clean'?[]:[r.partner]);
+}
+console.log('Chip sales, order history and After Hours checks passed');
+
+// Saved games from the previous After Hours edition can still finish a receipt vote.
+const s = M.newGame(names,45);
+s.night={date:0,ex:1,story:0,feed:[],receipt:null};
+const {date,ex}=s.night;
 names.forEach((_,i)=>act(s,i,'seen'));
 assert.equal(pub(s).night.feed.length,1);
 assert.equal(pub(s).night.date,undefined);
@@ -53,4 +116,4 @@ const left = others.find(i=>s.players[i].role!=='fixer');
 M.alive(s).filter(i=>i!==left).forEach(i=>act(s,i,'release',true));
 act(s,0,'remove',left);
 assert.equal(s.phase,'inquiry');
-console.log('After Hours checks passed');
+console.log('Legacy After Hours save checks passed');

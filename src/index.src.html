@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="HR Chat">
 <title>HR Has Entered the Chat</title>
-<meta name="claude:search" content="A hidden-role social deduction party game for 5 to 10 players, played on phones. Loyal engineers at a made-up chip company try to ship clean product launches while secret moles and their hidden boss try to leak chip secrets abroad. Cute chibi characters, secret role cards, team votes and an inquiry after every leak, in pass-the-phone or online room-code play.">
+<meta name="description" content="A 5–10 player office party game. Sell AI chips, catch the Spies and survive an HR investigation. Play on one phone, online or with bots.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap">
 <style>
@@ -326,6 +326,41 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
 .simple .table{margin-bottom:0}.simple .t.susp{font-size:9px;padding:1px 2px}
 .simple .rArt svg{height:auto}.simple .wait{font-size:14px}
 @media(max-width:360px){.simple .stage{padding:12px}.simple .bar h2{font-size:18px}.simple .pk svg{width:40px;height:40px}.simple .voteBtns .huge{font-size:17px!important}.simple .trow{grid-template-columns:28px 1fr 60px 60px}.simple .trow button{padding:5px}.simple .table.n6 .pl>svg{width:34px;height:34px}}
+
+/* A single order stays in view until the pair finishes it. */
+.orderSlip{display:flex;align-items:center;margin:9px 0;gap:10px;padding:9px 13px 9px 9px;border-radius:16px;background:linear-gradient(115deg,#fff4d6,#ffe6a0);color:#392e1c;box-shadow:0 3px 0 #0003;position:relative}
+.orderSlip svg{width:43px;height:43px;flex:none}
+.orderSlip>div{display:grid;line-height:1.25}
+.orderSlip small{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.9px;color:#705121}
+.orderSlip b{font-size:17px}
+.orderSlip>div+div{margin-left:auto;text-align:right;border-left:1.5px dashed #b8873390;padding-left:12px;white-space:nowrap}
+.orderSlip span{font-size:13px;font-weight:700}
+.orderSlip strong{font-size:19px;font-weight:900;letter-spacing:-.35px}
+.salesChat{padding:10px 12px 12px;border-radius:16px;color:#e6f4ff;background:#12354b;text-align:left;margin:12px auto 5px;font-size:14px;line-height:1.32}
+.salesChat.adult{background:linear-gradient(130deg,#492343,#201930);color:#ffd0e7}
+.salesChat header{display:flex;align-items:center;gap:6px;font-weight:800}
+.salesChat header svg{width:21px;height:21px}
+.salesChat header small{margin-left:auto;font-size:12px;font-weight:700}
+.salesChat p{padding:7px 10px;margin:6px 5% 0 0!important;border-radius:12px 12px 12px 3px;background:#e9f6ff;color:#152c39;overflow-wrap:anywhere}
+.salesChat p b{color:#1a576f;font-size:13px;margin-right:3px}
+.salesChat.adult p:not(.reply){background:#ffe1ee;color:#351329}.salesChat.adult p:not(.reply) b{color:#962657}
+.salesChat p.reply{margin:6px 0 0 5%!important;border-radius:12px 12px 3px 12px;background:#d1eaff}
+.basic h2{font-size:clamp(26px,8vw,34px)}
+.simple .basic.bad h2{color:#b62545}
+.simple .t.lead,.simple .t.part{font-size:10px;line-height:1.55;padding:0 1px}
+.simple .n6 .t{font-size:clamp(8.5px,2.55vw,10px);padding:0 1px;letter-spacing:-.15px}
+.simple .bar h2{font-size:clamp(16px,5vw,21px)}
+.simple .projects small{color:inherit}
+.practiceRoles>button:first-child{flex:1.6}
+.simple .stage .orderSlip{box-shadow:none}
+.simple .brief{margin-top:8px}
+.home.late .hero{width:clamp(90px,30vw,150px)}
+@media(max-width:360px){
+ .orderSlip{padding:8px;gap:6px}.orderSlip svg{width:34px;height:34px}.orderSlip b{font-size:15px}.orderSlip small{letter-spacing:.4px}
+ .orderSlip>div+div{padding-left:7px}.orderSlip span{font-size:12px}.orderSlip strong{font-size:17px}
+ .salesChat{padding:9px}.simple .race{gap:6px}.simple .race strong{font-size:13px}
+ .practiceRoles button{font-size:13px}
+}
 </style>
 </head>
 <body>
