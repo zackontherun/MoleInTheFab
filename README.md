@@ -13,7 +13,7 @@ A hidden-role party game for 5 to 10 players. Quarkwell sells AI chips. Can the 
 
 Order history shows which pairs handled the shipments. At the end of the game, it reveals who stole each one.
 
-**Starter** and **After Hours** share the same rules. In After Hours, Dex Marlow’s latest affair unfolds in the staff chat after the first three completed orders, with a final exchange at game over. Tap **Read Dex’s group chat** to catch up. These stories use the fictional cast even when players supply their own names and photos. Office chat never reveals a secret decision or changes the score. The characters and orders are fictional.
+**Starter** and **After Hours** share the same rules. In After Hours, Hensen Juang’s latest affair unfolds in the staff chat after the first three completed orders, with a final exchange at game over. Tap **Read Hensen’s group chat** to catch up. These stories use the fictional cast even when players supply their own names and photos. Office chat never reveals a secret decision or changes the score. The characters and orders are fictional.
 
 **Classic** keeps the original file deck, Fixer, mailroom, HR statements, powers and side missions. Previous After Hours saves still use the old file rules. Start a new match to play with chip orders.
 

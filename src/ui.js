@@ -79,8 +79,8 @@
   function privateTie(me) {
     if (!me.tie) return '';
     return me.tie === 'date'
-      ? `<div class="confide"><b>Your secret role · Night Shift</b>You play the engineer having an affair with Dex. Bury his chat to keep your cover. Your ballot counts triple. Your team still comes first.</div>`
-      : `<div class="confide"><b>Your secret role · The Ex</b>You dated Dex. Your tablet still gets his messages. At the first HR hearing you’ll see the real handoff. Try to get the chat published.${me.copy ? `<strong>Private copy · ${esc(M.STMT_TXT[me.copy])}</strong>` : ''}</div>`;
+      ? `<div class="confide"><b>Your secret role · Night Shift</b>You play the engineer having an affair with Hensen. Bury his chat to keep your cover. Your ballot counts triple. Your team still comes first.</div>`
+      : `<div class="confide"><b>Your secret role · The Ex</b>You dated Hensen. Your tablet still gets his messages. At the first HR hearing you’ll see the real handoff. Try to get the chat published.${me.copy ? `<strong>Private copy · ${esc(M.STMT_TXT[me.copy])}</strong>` : ''}</div>`;
   }
   function receiptVote(v, me, statements) {
     const r = v.night.receipt, done = r.eligible.filter(i => r.done.includes(i));
@@ -90,7 +90,7 @@
     const tip = me.tie === 'date' ? 'You’re Night Shift. Bury it to protect your cover.'
       : me.tie === 'ex' ? `Your private copy shows ${M.STMT_TXT[me.copy]}. You can tell the truth or bluff.`
       : 'You have one vote. Protect the secret or find out who lied?';
-    return `<div class="say"><h2>Dex sent the wrong attachment</h2><p>He meant to send a hotel pin. Night Shift got the exact two files passed to the Partner.</p></div>
+    return `<div class="say"><h2>Hensen sent the wrong attachment</h2><p>He meant to send a hotel pin. Night Shift got the exact two files passed to the Partner.</p></div>
       ${statements}<div class="confide"><b>Private · ${esc(nm(v, me.seat))}</b>${esc(tip)}</div>
       <p class="small">Majority wins. Night Shift has three votes. A tie buries the chat.</p>
       <button class="go big" data-release="1">Publish the chat<small>Reveal the handoff and who plays Night Shift</small></button>
@@ -108,13 +108,13 @@
     const n = v.night;
     if (!n) return '';
     const outcome = n.receipt && n.receipt.open != null ? (n.receipt.open ? 'The Ex got the chat published.' : 'Night Shift kept the affair under wraps.') : 'No completed ballot. The chat stayed private.';
-    return `<div class="dm finale"><div class="dmTop">${bubbleIcon}<b>Mrs Marlow joined the chat</b></div>
+    return `<div class="dm finale"><div class="dmTop">${bubbleIcon}<b>Mrs Juang joined the chat</b></div>
       <p>${esc(n.lastWord)}</p></div>
       <div class="confide"><b>The secret cast</b>Night Shift played by ${esc(nm(v, n.date))}<br>The Ex played by ${esc(nm(v, n.ex))}<strong>${outcome}</strong></div>${receiptResult(v, true)}`;
   }
   function archive(v) {
     const n = v.night;
-    openSheet(`<h2>Dex’s messages</h2><p class="small">Night Shift is the engineer Dex is sleeping with. Either side can play Night Shift or the Ex.</p>
+    openSheet(`<h2>Hensen’s messages</h2><p class="small">Night Shift is the engineer Hensen is sleeping with. Either side can play Night Shift or the Ex.</p>
       ${n.feed.length ? n.feed.map(x => x.dex ? sms(x, n.title) : `<div class="confide"><b>Round ${x.round} · ${x.kind === 'clean' ? 'Clean launch' : 'Leak'}</b>${esc(x.headline)}</div>`).join('') : '<p>First message arrives in round one.</p>'}
       ${receiptResult(v, true)}<button class="go big" id="backToTable">Back to the table</button>`, (m, close) => { $('#backToTable', m).onclick = close; });
   }
@@ -210,7 +210,7 @@
           <li>Both deliver? The customer gets the chips. Even one Spy choosing to smuggle steals the entire shipment. Every order is worth one point.</li>
           <li>After a theft, HR questions the pair. Vote to suspend one of them for two rounds or choose Nobody. The option with the most votes wins. A tie suspends nobody.</li>
         </ol>
-        <p class="small">Suspended players still vote. Roles and individual decisions are revealed at the end.${adult ? ' Dex’s affairs unfold in the staff chat. The gossip never gives away a Spy.' : ''}</p>
+        <p class="small">Suspended players still vote. Roles and individual decisions are revealed at the end.${adult ? ' Hensen’s affairs unfold in the staff chat. The gossip never gives away a Spy.' : ''}</p>
         <button class="go big" id="next">Got it</button>`, (m, close) => { $('#next', m).onclick = close; }, { onClose: onDone });
       return;
     }
@@ -218,8 +218,8 @@
     const starter = screen === 'game' ? Boolean(curView()?.starter) : starterOn();
     if (starter) pages[2] = { ...HOW[2], t: HOW[2].t.replace(/ Players not on the team take turns in the mailroom.*$/, '') };
     if (night) {
-      pages[0] = { ...HOW[0], h: 'After Hours · 18+', t: 'Dex is sleeping with a chip engineer. His wife is reading his messages. Somebody is selling the blueprints to China. Your job is to catch the spies.' };
-      pages.push({ art: HOW[0].art, h: 'One very bad attachment', t: 'At the first HR inquiry, vote to expose the two files passed and whoever plays Night Shift, Dex’s lover. Night Shift gets three votes. Ties bury the chat. The Ex keeps a copy and can bluff. Both can be on either team.' });
+      pages[0] = { ...HOW[0], h: 'After Hours · 18+', t: 'Hensen is sleeping with a chip engineer. His wife is reading his messages. Somebody is selling the blueprints to China. Your job is to catch the spies.' };
+      pages.push({ art: HOW[0].art, h: 'One very bad attachment', t: 'At the first HR inquiry, vote to expose the two files passed and whoever plays Night Shift, Hensen’s lover. Night Shift gets three votes. Ties bury the chat. The Ex keeps a copy and can bluff. Both can be on either team.' });
     }
     let k = 0;
     const draw = () => openSheet(`<div class="how"><div class="howArt">${pages[k].art()}</div><h2>${esc(pages[k].h)}</h2><p>${esc(pages[k].t)}</p>
@@ -271,7 +271,7 @@
     const showLesson = salesMode() && !prefs.salesLearned;
     return `<main class="home${night ? ' late' : ''}">
       <header class="gameBrand">
-        <div class="gameLogo" aria-hidden="true">${['ceo', 'eng', 'mole', 'fixer'].map((k) => `<span>${Art.role(k)}</span>`).join('')}</div>
+        <img class="gameLogo" src="data:image/webp;base64,/*OFFICE_LOGO*/" width="1921" height="819" fetchpriority="high" alt="CEO ${CEO} kisses a woman in his office as the stock price soars.">
         <h1>HR Has Entered<br>the Chat</h1>
       </header>
       ${modeHtml()}
@@ -416,16 +416,16 @@
     const L = NET.lobby || { players: [] };
     const host = NET.host;
     const n = L.players.length;
-    const link = `${location.origin}${location.pathname}?join=${NET.code}&v=gossip`;
+    const link = `${location.origin}${location.pathname}?join=${NET.code}&v=${APP_VER}`;
     return `<main class="lobby"><header class="bar"><button class="ghost sm" id="leave">Leave</button><h2>Room</h2><span></span></header>
       <p class="modeLabel">${edition(L.night, L.starter)}${L.night ? ' · Adult comedy' : ''}</p>
       <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><button class="ghost sm" id="copy">Copy invite link</button></div>
       ${host && NET.room && NET.room.relays != null ? `<p class="fine netStat">v${APP_VER} · ${NET.room.relays ? 'online relays ready: ' + NET.room.relays + ' of 2' : 'relays not reachable, direct link only'}</p>` : ''}
       <p class="hint">Friends tap Play online, then type this code.${n < M.MIN ? ` Need ${M.MIN - n} more to start${host ? ', or add bots' : ''}.` : ''}</p>
-      <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${Art.mystery()}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.bot ? ' <em>bot</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
+      <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${av(p.av)}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.bot ? ' <em>bot</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
       ${host && n < M.MAX ? `<button class="ghost big" id="addbot">+ Add a bot<small>${n < M.MIN ? 'Fill empty seats. Bots play on your phone.' : 'Bots play on your phone.'}</small></button>` : ''}
       ${host ? `<button class="go big" id="ostart" ${n < M.MIN || n > M.MAX ? 'disabled' : ''}>Start with ${n} players</button>` : '<p class="wait">Waiting for the host to start…</p>'}
-      <p class="fine">Take turns leading in the order shown above. Everyone gets a random character when the game starts.</p>
+      <p class="fine">Take turns leading in the order shown above. Your portrait stays with you. Your role is secret.</p>
       <input type="hidden" id="link" value="${esc(link)}">
     </main>`;
   }
@@ -489,7 +489,7 @@
   function gossipPreview() {
     const sample = window.AfterHours.affairs[0].scenes;
     if (!prefs.recentAffairs?.length) { prefs.recentAffairs = [0]; savePrefs(); }
-    openSheet(`<h2>Dex’s group chat</h2>
+    openSheet(`<h2>Hensen’s group chat</h2>
       ${officeGossip(sample[0].concat(sample[1]), '11:48 PM · 18+')}
       <p class="small">A new scandal unfolds over the first three shipments. The gossip never gives away a Spy.</p>
       <button class="go big" id="tryBots">Practice with bots</button>`, (m, close) => {
@@ -497,7 +497,7 @@
     });
   }
   function readGossip(v) {
-    openSheet(`<h2>Dex’s group chat</h2><p class="small">Office gossip · Just for laughs</p>
+    openSheet(`<h2>Hensen’s group chat</h2><p class="small">Office gossip · Just for laughs</p>
       ${v.gossip.map((lines, i) => officeGossip(lines, gossipLabel(i))).join('')}
       <button class="go big" id="backToTable">Back to the game</button>`,
       (m, close) => { $('#backToTable', m).onclick = close; });
@@ -555,7 +555,7 @@
     if (!v.projects.length) return '';
     const over = v.phase === 'over';
     const replay = v.adult && v.gossip?.length
-      ? `<button class="link readGossip" id="readGossip">${bubbleIcon} Read Dex’s group chat</button>` : '';
+      ? `<button class="link readGossip" id="readGossip">${bubbleIcon} Read Hensen’s group chat</button>` : '';
     return `${replay}<details class="projects" ${over ? 'open' : ''}><summary>${over && v.leaks ? 'Who stole the chips?' : 'Order history'} · ${v.projects.length}</summary>
       ${v.projects.slice().reverse().map(r => `<div><span>R${r.round}</span><b>${esc(nm(v,r.lead))} + ${esc(nm(v,r.partner))}</b>
       <em class="${r.kind}">${r.kind === 'clean' ? 'Delivered' : 'Stolen'}</em>
@@ -863,8 +863,8 @@
     if (!v) return '<main><p class="wait">Connecting…</p></main>';
     const last = v.log.slice(-1)[0] || '';
     const slip = v.direct && ['nominate','vote','voted','play'].includes(v.phase) ? orderSlip(v.order, v.projects.length + 1) : '';
-    return `<main class="game${v.direct ? ' simple' : ''}${MODE === 'local' && S?.botMode ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>Round ${Math.max(1, v.nom)}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
-      ${tracksHtml(v)}${v.direct && ['roles','over'].includes(v.phase) ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Dex’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
+    return `<main class="game${v.direct ? ' simple' : ''}${(MODE === 'local' ? S?.botMode : v.players.some(p => p.bot)) ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>Round ${Math.max(1, v.nom)}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
+      ${tracksHtml(v)}${v.direct && ['roles','over'].includes(v.phase) ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Hensen’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
       ${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
   }
 
@@ -1174,6 +1174,15 @@
     });
     draw();
   }
+  function botLabel(id, used) {
+    const base = Art.CHARS[id].name.slice(0, 14).trim();
+    let label = base;
+    for (let k = 2; used.has(label.toLowerCase()); k++) {
+      const suffix = ' ' + k;
+      label = base.slice(0, 14 - suffix.length).trim() + suffix;
+    }
+    return label;
+  }
   function startBots(name, n, practiceRole, portrait = null) {
     // Keep faces unique and names unambiguous, even with a customised cast.
     const avs = Art.deal(n);
@@ -1185,12 +1194,7 @@
     const used = new Set([name.toLowerCase()]);
     const names = avs.map((id, i) => {
       if (!i) return name;
-      const base = Art.CHARS[id].name.slice(0, 14).trim();
-      let label = base;
-      for (let k = 2; used.has(label.toLowerCase()); k++) {
-        const suffix = ' ' + k;
-        label = base.slice(0, 14 - suffix.length).trim() + suffix;
-      }
+      const label = botLabel(id, used);
       used.add(label.toLowerCase());
       return label;
     });
@@ -1420,7 +1424,7 @@
   // Online relay: phones on 4G often can't link directly, so moves go through a free public
   // MQTT relay (like a normal game server). Two relays at once, so one being down doesn't stop a game.
   // The direct PeerJS link is only the last backup. Anyone who knows the room code could read the moves and names.
-  const APP_VER = '2.2.0';
+  const APP_VER = '2.2.1';
   const RELAY_URL = 'wss://public.cloud.shiftr.io';
   const RELAY_URL2 = 'wss://broker.emqx.io:8084/mqtt';
   const RELAY_STALE = 120000;
@@ -1647,7 +1651,7 @@
   const token = () => Math.random().toString(36).slice(2, 10);
 
   function onlineSheet(code, err) {
-    const st = { name: prefs.netName || '', av: prefs.netAv != null ? prefs.netAv : Math.floor(Math.random() * Art.CHARS.length) };
+    const st = { name: prefs.netName || '', av: Math.floor(Math.random() * Art.CHARS.length) };
     const draw = (note) => openSheet(`<h2>Play online</h2><p class="small">Each person uses their own phone. One person hosts and shares the room code.</p>
       <div class="me"><span class="avBtn mys">${Art.mystery()}</span><input id="onm" maxlength="14" placeholder="Your name" value="${esc(st.name)}" aria-label="Your name"></div>
       <button class="go big" id="hostB">Host a room<small>${edition(afterHours(), starterOn())}</small></button>
@@ -1656,7 +1660,7 @@
       <p class="err" id="oerr" aria-live="polite">${esc(note || '')}</p>`, (m, close) => {
       const nameNow = () => ($('#onm', m).value || '').trim().slice(0, 14);
       $('#onm', m).oninput = () => { st.name = $('#onm', m).value; };
-      const save = () => { prefs.netName = nameNow(); prefs.netAv = st.av; savePrefs(); };
+      const save = () => { prefs.netName = nameNow(); savePrefs(); };
       $('#hostB', m).onclick = () => {
         const name = nameNow(); if (!name) { $('#oerr', m).textContent = 'Type your name first.'; return; }
         save(); $('#oerr', m).textContent = 'Opening a room…'; hostRoom(name, st.av, (e) => draw(netErrFull(e)));
@@ -1699,7 +1703,7 @@
           if (S) { c.send({ t: 'err', msg: 'This game has already started. Ask the host to start a new one.' }); setTimeout(() => c.close(), 300); return; }
           if (NET.seats.length >= M.MAX) { c.send({ t: 'err', msg: 'The room is full (10 players).' }); setTimeout(() => c.close(), 300); return; }
           let nn = name, k = 2; while (NET.seats.some((s) => s.name.toLowerCase() === nn.toLowerCase())) nn = name.slice(0, 12) + ' ' + (k++);
-          let a0 = m.av | 0; if (NET.seats.some((s) => s.av === a0)) { const fr = Art.CHARS.map((_, k) => k).filter((k) => !NET.seats.some((s) => s.av === k)); if (fr.length) a0 = fr[Math.floor(Math.random() * fr.length)]; }
+          let a0 = m.av | 0; if (!Art.CHARS[a0] || NET.seats.some((s) => s.av === a0)) { const fr = Art.CHARS.map((_, k) => k).filter((k) => !NET.seats.some((s) => s.av === k)); if (fr.length) a0 = fr[Math.floor(Math.random() * fr.length)]; }
           NET.seats.push({ name: nn, av: a0, token: m.token, online: true, c });
           i = NET.seats.length - 1;
         } else { const s = NET.seats[i]; if (s.c && s.c !== c) try { s.c.close(); } catch (e) { /* ignore */ } s.c = c; s.online = true; }
@@ -1725,19 +1729,17 @@
     if (s.c) { s.c.send({ t: 'kicked' }); setTimeout(() => s.c && s.c.close(), 300); }
     NET.seats.splice(i, 1); hostSync(); render();
   }
-  const BOT_NAMES = ['Byte', 'Widget', 'Pixel', 'Sprocket', 'Gizmo', 'Bolt', 'Chip', 'Ratchet', 'Cog', 'Servo'];
   function hostAddBot() {
     if (!NET || !NET.host || S || NET.seats.length >= M.MAX) return;
-    const nm = BOT_NAMES.map((b) => 'Bot ' + b).find((b) => !NET.seats.some((s) => s.name.toLowerCase() === b.toLowerCase())) || 'Bot ' + NET.seats.length;
-    const fr = Art.CHARS.map((_, k) => k).filter((k) => !NET.seats.some((s) => s.av === k));
-    NET.seats.push({ name: nm, av: fr.length ? fr[Math.floor(Math.random() * fr.length)] : 0, token: 'bot-' + Math.random().toString(36).slice(2, 10), online: true, c: null, bot: true });
+    const face = Art.deal(Art.CHARS.length).find(id => !NET.seats.some(s => s.av === id));
+    const name = botLabel(face, new Set(NET.seats.map(s => s.name.toLowerCase())));
+    NET.seats.push({ name, av: face, token: 'bot-' + Math.random().toString(36).slice(2, 10), online: true, c: null, bot: true });
     hostSync(); render();
   }
   function hostStart() {
     const n = NET.seats.length; if (n < M.MIN || n > M.MAX) return;
     S = deal(NET.seats.map((s) => s.name));
-    const avs = Art.deal(n);
-    S.players.forEach((p, i) => { p.av = avs[i]; NET.seats[i].av = avs[i]; if (NET.seats[i].bot) p.bot = true; });
+    S.players.forEach((p, i) => { p.av = NET.seats[i].av; if (NET.seats[i].bot) p.bot = true; });
     screen = 'game'; hostSync(); render();
   }
   function hostAct(seat, name, arg, quiet) {
