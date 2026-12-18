@@ -233,9 +233,11 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
 .home .btns{margin-top:4px}
 .home .fine{margin:4px 0;color:#d0c9db}
 .home .links button{font-size:14px;padding:8px}
-.editions{margin:auto;display:grid;grid-template-columns:1.45fr 1fr;max-width:370px;padding:4px;border-radius:16px;border:1px solid #ffffff29;background:#08091770}
-.editions button{color:#e2dce9;background:none;min-height:40px;font-size:15px;padding:5px;border-radius:12px}
+.editions{margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;max-width:370px;padding:4px;border-radius:16px;border:1px solid #ffffff29;background:#08091770}
+.editions button{color:#e2dce9;background:none;min-height:46px;font-size:15px;padding:5px 3px;border-radius:12px;line-height:1.15}
+.editions button small{display:block;font-size:11px;font-weight:700;opacity:.8}
 .editions b{font-size:12px;background:#34182f;color:#fff;padding:2px 5px;border-radius:7px;margin-left:3px}
+.editions [data-edition=starter][aria-pressed=true]{background:#bff3c8;color:#0d4a1c}
 .editions [aria-pressed=true]{background:#bdeaff;color:#072d43}
 .editions [data-edition=night][aria-pressed=true]{background:#ff93b7;color:#381429}
 .modeLabel{font-size:14px;text-align:center;font-weight:800;color:#ffb5cd}
@@ -266,6 +268,25 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
 @media (max-height:740px){.home .hero{width:110px}.home h1{font-size:30px}.home .big{padding:7px}.home .tag{font-size:14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .ms em.ok{color:#1f7a4d}.ms em.no{color:#b3264a}
+
+.coach{margin-top:14px;background:#e6f4ff;color:#14364d;border-radius:16px;padding:10px 12px;font-size:15px;line-height:1.4;text-align:left}
+.coach b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#1f6fb2;margin-bottom:2px}
+.coach.warn{background:#fff1c9;color:#4a3500}.coach.warn b{color:#9a6400}
+.learn .dots{display:flex;justify-content:center;gap:6px;margin:4px 0 8px}
+.learn .dots i{width:8px;height:8px;border-radius:50%;background:#ffffff40}.learn .dots i.on{background:#fff;width:20px;border-radius:5px}
+.learn .stage p{margin:8px 0}
+.learn .say .rArt{width:min(140px,40vw)}
+.learn .pk.sel{background:#d7f0ff;box-shadow:inset 0 0 0 3px var(--sky)}
+.learn .big+.big{margin-top:8px}
+.bub{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
+.bub>svg,.bub>img{width:36px;height:36px;flex:none}
+.bub p{margin:0!important;background:#f0ebe0;border-radius:4px 16px 16px 16px;padding:6px 10px;font-size:15px}
+.bub p b{display:block;font-size:12px;color:var(--soft)}
+.bub.me{justify-content:flex-end}.bub.me p{background:#d7f0ff;border-radius:16px 4px 16px 16px}
+.stmts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.stmts div{background:var(--badL);border-radius:14px;padding:8px;text-align:center;font-weight:800}
+.stmts b{display:block;font-size:12px;font-weight:700;color:#8a1631}
+.learnSum{padding-left:22px;font-size:16px;line-height:1.45}.learnSum li{margin:6px 0}
 </style>
 </head>
 <body>
@@ -431,7 +452,7 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
       hand: null, plays: {}, ship: null, inq: {}, inqShown: null,
       power: null, privateSeen: {}, peeked: null, checks: [],
       log: [], winner: null, why: '', headline: '',
-      used: {}, stmt: null, stmtShown: null, scandal: null, awards: null, missionsOn: opts.missions !== false,
+      used: {}, stmt: null, stmtShown: null, scandal: null, awards: null, missionsOn: opts.missions !== false && !opts.starter, starter: !!opts.starter,
     };
     const [e, m] = ROLE_COUNTS[n];
     const roles = [];
@@ -446,7 +467,7 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
     S.lead = Math.floor(rand(S) * n);
     if (S.missionsOn) { const ms = shuffle(S, MISSIONS.map((m, i) => i)); S.players.forEach((p, i) => { p.mission = ms[i % ms.length]; }); }
     S.log.push('The board meets. Somebody in this room is selling chip secrets to China.');
-    if (opts.afterHours) {
+    if (opts.afterHours && !opts.starter) {
       // Deal relationships separately from allegiance, including for the Fixer.
       const [date, ex] = shuffle(S, S.players.map((_, i) => i));
       const available = stories.threads.map((_, i) => i).filter(i => i !== opts.lastStory);
@@ -720,7 +741,7 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
       const [dex, reply] = stories.threads[S.night.story][chapter];
       S.night.feed.push({ round: S.nom, dex, reply });
     }
-    if (!S.night && S.nom >= 3 && S.nom % 3 === 0) {
+    if (!S.night && !S.starter && S.nom >= 3 && S.nom % 3 === 0) {
       const k = fresh(S, 'scandal', SCANDALS);
       const al = alive(S);
       const x = al[Math.floor(rand(S) * al.length)];
@@ -890,7 +911,7 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
           S.grid = 0;
           S.lastTeam = [S.lead, S.partner];
           S.hand = { four: draw(S, 4), give: null, keep: null };
-          startMail(S);
+          if (S.starter) S.phase = 'give'; else startMail(S);
         } else {
           S.grid++;
           if (S.grid >= DEADLOCK) {
@@ -1106,6 +1127,7 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
       checksPublic: S.checks.map((c) => ({ by: c.by, target: c.target })),
       scandal: S.scandal,
       night: S.night ? nightView(S, over) : null,
+      starter: !!S.starter,
       stmtDone: S.stmt ? { lead: S.stmt.lead != null, partner: S.stmt.partner != null } : null,
       stmtShown: S.stmtShown,
       mail: S.mail ? { clerks: S.mail.clerks.slice(), seen: S.mail.seen.slice() } : null,
@@ -1339,19 +1361,23 @@ var Art = (() => {
   const CEO = 'Dex Marlow', CO = 'Quarkwell Chips';
 
   // Mode is fixed when a game is dealt. Old saved games keep their original rules.
-  const afterHours = () => prefs.night !== false;
-  const edition = night => night ? 'After Hours · 18+' : 'Classic';
+  // Starter rules are the default until someone picks another edition.
+  const edMode = () => prefs.ed || (prefs.night === true ? 'night' : prefs.night === false ? 'classic' : 'starter');
+  const afterHours = () => edMode() === 'night';
+  const starterOn = () => edMode() === 'starter';
+  const edition = (night, starter) => starter ? 'Starter rules' : night ? 'After Hours · 18+' : 'Classic';
   function deal(names) {
-    const game = M.newGame(names, undefined, { afterHours: afterHours(), lastStory: prefs.lastStory });
+    const game = M.newGame(names, undefined, { afterHours: afterHours(), starter: starterOn(), lastStory: prefs.lastStory });
     if (game.night) { prefs.lastStory = game.night.story; savePrefs(); }
     return game;
   }
   const bubbleIcon = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h18q5 0 5 5v12q0 5-5 5H14l-8 5v-5q-4 0-4-5V8q0-5 5-5" fill="#ff81ab"/><path d="M16 21C4 13 12 6 16 11c4-5 12 2 0 10" fill="#351c40"/></svg>`;
   function modeHtml() {
-    const night = afterHours();
+    const ed = edMode();
     return `<div class="editions" role="group" aria-label="Game edition">
-      <button data-edition="night" aria-pressed="${night}">After Hours <b>18+</b></button>
-      <button data-edition="classic" aria-pressed="${!night}">Classic</button>
+      <button data-edition="starter" aria-pressed="${ed === 'starter'}">Starter<small>First game</small></button>
+      <button data-edition="classic" aria-pressed="${ed === 'classic'}">Classic<small>All extras</small></button>
+      <button data-edition="night" aria-pressed="${ed === 'night'}">After Hours<small>18+</small></button>
     </div>`;
   }
   function sms(record, title) {
@@ -1484,6 +1510,7 @@ var Art = (() => {
     <p><b>Engineers</b> win with 5 clean launches, or by firing the Fixer.</p>
     <p><b>Spies</b> win with 5 secrets in China. From the 4th leak on, if the Fixer is on the team when a leak ships, the spies win at once.</p>
     <h3>Extras</h3>
+    <p><b>Starter rules.</b> The core game only: no Mailroom, no side missions, no ${CEO} scandals. Best for a first game. Pick Classic or After Hours on the home screen once everyone knows the basics.</p>
     <p><b>After Hours · 18+</b> All stories involve fictional adults. Night Shift and the Ex are secret parts independent of your spy or Engineer card. At the first HR inquiry, vote privately to publish the true two-file handoff and reveal Night Shift. Night Shift has three votes, everyone else has one. A tie buries it. The Ex sees the files either way and can lie. This changes the evidence, never the win conditions.</p>
     <p><b>Classic.</b> Every few rounds ${CEO} does something silly and one player gets a small job, like a public apology.</p>
     <p><b>Side missions.</b> Everyone gets a secret silly mission, like saying "synergy" three times. It's just for laughs and never changes who wins. Results show at the end with the performance review.</p>
@@ -1491,6 +1518,8 @@ var Art = (() => {
   function howSheet(onDone) {
     const night = screen === 'game' ? Boolean(curView()?.night) : afterHours();
     const pages = HOW.slice();
+    const starter = screen === 'game' ? Boolean(curView()?.starter) : starterOn();
+    if (starter) pages[2] = { ...HOW[2], t: HOW[2].t.replace(/ Players not on the team take turns in the mailroom.*$/, '') };
     if (night) {
       pages[0] = { ...HOW[0], h: 'After Hours · 18+', t: 'Dex is sleeping with a chip engineer. His wife is reading his messages. Somebody is selling the blueprints to China. Your job is to catch the spies.' };
       pages.push({ art: HOW[0].art, h: 'One very bad attachment', t: 'At the first HR inquiry, vote to expose the two files passed and whoever plays Night Shift, Dex’s lover. Night Shift gets three votes. Ties bury the chat. The Ex keeps a copy and can bluff. Both can be on either team.' });
@@ -1523,6 +1552,7 @@ var Art = (() => {
     else if (screen === 'setup') a.innerHTML = setupHtml();
     else if (screen === 'lobby') a.innerHTML = lobbyHtml();
     else if (screen === 'game') a.innerHTML = gameHtml();
+    else if (screen === 'learn') a.innerHTML = learnHtml();
     bindScreen();
     if (!keepScroll) window.scrollTo && window.scrollTo(0, 0);
     keepScroll = false;
@@ -1538,16 +1568,17 @@ var Art = (() => {
       <div class="hero">${Art.role('ceo')}<div class="heroSide">${Art.role('mole')}${Art.role('fixer')}</div></div>
       <h1>HR Has Entered<br>the Chat</h1>
       ${modeHtml()}
-      ${night ? `<p class="tag">The CEO is sleeping with an engineer.<br>Someone’s selling chip secrets. <b>Who’s lying?</b></p>
+      ${starterOn() ? `<p class="tag">Spies are smuggling chip secrets to China. Ship chips, spot the leaks and suspend the liar. <b>Starter rules</b> leave out the extras, so a first game is easy to follow.</p>` : night ? `<p class="tag">The CEO is sleeping with an engineer.<br>Someone’s selling chip secrets. <b>Who’s lying?</b></p>
       <button class="teaser" id="preview"><span>${bubbleIcon}</span><span><b>Dex Marlow <small>11:48 PM</small></b>My wife’s away. Come over?<em>Sent to All Engineering · Read replies →</em></span></button>` : `
       <p class="tag">Spies are smuggling chip secrets to China, and ${CEO} is no help at all. Find the spies before he ends up in front of Congress.</p>`}
       <div class="btns">
-        ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Resume saved game<small>${edition(saved.night)}</small></button>` : ''}
+        ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Resume saved game<small>${edition(saved.night, saved.starter)}</small></button>` : ''}
         ${sess && sess.code && !NET ? `<button class="go big" id="rejoin">Rejoin room ${esc(sess.code)}</button>` : ''}
-        <button class="${saved && saved.phase !== 'over' ? 'ghost' : 'go'} big" id="local">Play on one phone<small>Pass the phone around the table</small></button>
+        ${!prefs.learned ? `<button class="${saved && saved.phase !== 'over' ? 'ghost' : 'go'} big" id="learn">New here? Learn in 3 minutes<small>A guided practice round that shows you why each move matters</small></button>` : ''}
+        <button class="${(saved && saved.phase !== 'over') || !prefs.learned ? 'ghost' : 'go'} big" id="local">Play on one phone<small>Pass the phone around the table</small></button>
         <button class="ghost big" id="online">Play online<small>Everyone on their own phone, with a room code</small></button>
         <button class="ghost big" id="bots">Practice with bots<small>Play alone against bot players to learn or test</small></button>
-        <div class="row links"><button class="link" id="how">How to play</button><button class="link" id="cast">Edit cast</button></div>
+        <div class="row links">${prefs.learned ? '<button class="link" id="learn">Tutorial</button>' : ''}<button class="link" id="how">How to play</button><button class="link" id="cast">Edit cast</button></div>
       </div>
       <p class="fine">5–10 players · 20–30 min · Fictional ${night ? 'adults' : 'cast'}</p>
     </main>`;
@@ -1664,7 +1695,7 @@ var Art = (() => {
     const P = localSetup;
     const n = P.length;
     return `<main class="setup"><header class="bar"><button class="ghost sm" id="back">Back</button><h2>Who's playing?</h2><span></span></header>
-      <p class="modeLabel">${edition(afterHours())}</p>
+      <p class="modeLabel">${edition(afterHours(), starterOn())}</p>
       <p class="hint">Sit in a circle in this order. ${n < M.MIN ? `Add ${M.MIN - n} more.` : `${n} players: ${M.ROLE_COUNTS[n][0]} Engineers, ${M.ROLE_COUNTS[n][1]} Mole${M.ROLE_COUNTS[n][1] > 1 ? 's' : ''}, 1 Fixer.`}</p>
       <ol class="seats">${P.map((p, i) => `<li><span class="avBtn mys">${Art.mystery()}</span><input data-nm="${i}" maxlength="14" value="${esc(p.name)}" placeholder="Name" aria-label="Player ${i + 1} name">${n > M.MIN ? `<button class="rm" data-rm="${i}" aria-label="Remove">×</button>` : '<span></span>'}</li>`).join('')}</ol>
       <div class="row">${n < M.MAX ? '<button class="ghost" id="add">+ Add player</button>' : ''}</div>
@@ -1680,7 +1711,7 @@ var Art = (() => {
     const n = L.players.length;
     const link = `${location.origin}${location.pathname}?join=${NET.code}`;
     return `<main class="lobby"><header class="bar"><button class="ghost sm" id="leave">Leave</button><h2>Room</h2><span></span></header>
-      <p class="modeLabel">${edition(L.night)}${L.night ? ' · Fictional adult affairs' : ''}</p>
+      <p class="modeLabel">${edition(L.night, L.starter)}${L.night ? ' · Fictional adult affairs' : ''}</p>
       <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><button class="ghost sm" id="copy">Copy invite link</button></div>
       <p class="hint">Friends tap Play online, then type this code.${n < M.MIN ? ` Need ${M.MIN - n} more to start.` : ''}</p>
       <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${Art.mystery()}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
@@ -1939,16 +1970,161 @@ var Art = (() => {
     const last = v.log.slice(-1)[0] || '';
     return `<main class="game"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>Round ${Math.max(1, v.nom)}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : 'My role'}</button></header>
       ${tracksHtml(v)}${tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Dex’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
-      <section class="stage" id="stage">${newMessage(v)}${stageHtml(v)}</section><p class="logline">${esc(last)}</p></main>`;
+      <section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section><p class="logline">${esc(last)}</p></main>`;
+  }
+
+  // ---------- "Why it matters" tips during a real game ----------
+  function tipText(v) {
+    const bots = MODE === 'local' && S && S.botMode;
+    const seat = bots ? 0 : MODE === 'local' ? holder : (NET ? NET.seat : null);
+    const me = v.me && seat != null && v.me.seat === seat ? v.me : null;
+    const spy = !!(me && me.role && me.role !== 'eng');
+    const onTeam = seat != null && (seat === v.lead || seat === v.partner);
+    const sh = v.ship || {};
+    const shipper = seat != null && (seat === sh.lead || seat === sh.partner);
+    switch (v.phase) {
+      case 'roles': return me ? (spy ? 'Act like an Engineer. Back teams that look safe, and when a leak happens, help the table blame someone else.' : 'You know nobody, so watch closely: who blocks safe teams, and whose stories stop adding up after a leak.') : '';
+      case 'nominate': return seat === v.lead ? 'Pick a Partner you trust. If this shipment leaks, the table looks at the two of you first.' : 'Ask the Lead out loud why they picked that Partner. A shaky answer is worth remembering.';
+      case 'vote': return 'Back the team if you trust both people. Every block passes the Lead on, and 3 blocks in a row ships a random file, so blocking everything helps the spies too.';
+      case 'voted': return 'Look at who blocked and who backed. Spies often back teams with another spy on them.';
+      case 'mail': return 'The Mailroom sees how many of the 4 files are leaky, but not which. You can share that number with the table, or lie about it.';
+      case 'give': if (seat === v.lead) return spy ? 'Pass 2 leaky files and your Partner is forced to leak. But if they are an Engineer, they will tell HR you did it.' : 'Keep 1 clean and pass 1 clean. Then you can both ship clean, and if it still leaks, you know your Partner chose to.';
+        return 'The Lead is splitting the files now. Think about what each of them will tell HR if it leaks.';
+      case 'play': if (onTeam && me) return spy ? 'Spies may ship either file. A leak puts suspicion on you and your teammate, so pick your moment.' : 'Engineers must ship a clean file when they have one. If you only have leaky files, say so loudly.';
+        return 'If this leaks, at least one of the two chose to ship leaky, or was handed only leaky files.';
+      case 'result': return v.ship && v.ship.kind === 'leak' ? 'A leak means at least one of the two shipped a leaky file. Next, HR asks both what changed hands.' : 'A clean launch is good news, but a spy can ship clean to earn trust.';
+      case 'hr': return shipper && v.stmtDone && !(seat === sh.lead ? v.stmtDone.lead : v.stmtDone.partner) ? 'Tell HR which 2 files changed hands. Lying is allowed, but if your story clashes with your teammate’s, the table must pick who is lying.' : 'Compare the two stories. If they match, nobody can tell. If they clash, one of them is lying.';
+      case 'inquiry': return 'Suspend whoever’s story makes less sense. A suspended player sits out of teams for 2 rounds.';
+      case 'inquired': return 'Remember this vote. People who protected a liar may be spies too.';
+      case 'power': return 'Powers give one person secret information. They can share it truthfully, or lie.';
+      default: return '';
+    }
+  }
+  function withTip(v, html) {
+    if (prefs.tips === false || /^\s*<div class="pass/.test(html)) return html;
+    const t = tipText(v);
+    return t ? `${html}<div class="coach"><b>Why it matters</b>${esc(t)}</div>` : html;
+  }
+
+  // ---------- guided first game ("Learn in 3 minutes") ----------
+  let T = null;
+  const L_STEPS = 10;
+  const tBots = () => [1, 2, 3, 4].map((a) => ({ av: a, name: (Art.CHARS[a] || {}).name || ('Player ' + a) }));
+  const tName = (i) => esc(tBots()[i].name);
+  const coach = (t) => `<div class="coach"><b>Why it matters</b>${t}</div>`;
+  const bub = (i, t) => `<div class="bub">${av(tBots()[i].av)}<p><b>${tName(i)}</b>${t}</p></div>`;
+  const meBub = (t) => `<div class="bub me"><p><b>You</b>${t}</p>${av(0)}</div>`;
+  const STMT = { CL: '1 clean + 1 leaky', CC: '2 clean', LL: '2 leaky' };
+  function learnHtml() {
+    const k = T.k, P = T.p, others = [0, 1, 2, 3].filter((i) => i !== P);
+    const pn = P != null ? tName(P) : '';
+    let body = '';
+    if (k === 0) body = `<div class="say goodT"><div class="rArt">${Art.role('eng')}</div><h2>You’re an Engineer</h2></div>
+      <p>This practice table has 5 players: <b>3 Engineers, 1 Mole and 1 Fixer</b> (the spies’ hidden boss). You don’t know who the spies are.</p>
+      <p><b>Engineers</b> win with 5 clean chip launches. <b>Spies</b> win when 5 secrets leak to China.</p>
+      ${coach('Everything in this game is about one question: who is lying? You find out by watching votes and comparing stories after a leak.')}
+      <button class="go big" id="lnext">Start the round</button>`;
+    else if (k === 1) body = `<div class="say"><h2>You’re the Lead</h2><p>Pick one Partner to ship a chip with you.</p></div>
+      <div class="pickGrid">${tBots().map((b, i) => `<button class="pk${P === i ? ' sel' : ''}" data-tp="${i}">${av(b.av)}<b>${esc(b.name)}</b></button>`).join('')}</div>
+      ${coach('In a real game you’d pick someone you trust. If the shipment leaks, the table looks at you and your Partner first.')}`;
+    else if (k === 2) body = `<div class="say"><h2>Everyone votes</h2><p>Back or Block, all at once.</p></div>
+      <div class="votes"><span class="yes">${av(0)}You <em>Back</em></span>${tBots().map((b, i) => `<span class="${i === others[2] ? 'no' : 'yes'}">${av(b.av)}${esc(b.name)} <em>${i === others[2] ? 'Block' : 'Back'}</em></span>`).join('')}</div>
+      ${bub(others[2], `I don’t trust ${pn}. Just a feeling.`)}${bub(P, 'I’m clean, I promise!')}
+      <p class="say"><b>Approved 4 to 1.</b></p>
+      ${coach('A blocked team passes the Lead to the next player, and 3 blocks in a row ships a random file. Remember who blocked: votes are clues later.')}
+      <button class="go big" id="lnext">Next: the files</button>`;
+    else if (k === 3) {
+      const sel = T.sel || [];
+      const four = ['C', 'L', 'C', 'L'];
+      body = `<div class="say"><h2>Split the files</h2><p>You drew 4 files. Tap 2 to pass to ${pn}. You keep the other 2.</p></div>
+        <div class="files">${four.map((c, i) => `<button class="fileB ${sel.includes(i) ? 'sel' : ''}" data-tf="${i}">${Art.file(c)}<b>${c === 'C' ? 'Clean' : 'Leaky'}</b>${sel.includes(i) ? `<em>To ${pn}</em>` : ''}</button>`).join('')}</div>
+        ${T.warn ? `<div class="coach warn"><b>Think again</b>${T.warn}</div>` : coach(`Each of you will ship 1 of your 2 files. Any leaky file shipped means a leak. Think about what you and ${pn} can each ship after this.`)}
+        <button class="go big" id="tpass" ${sel.length === 2 ? '' : 'disabled'}>Pass 2 files to ${pn}</button>`;
+    } else if (k === 4) body = `<div class="say"><h2>Ship your file</h2><p>You kept 1 clean and 1 leaky file. Pick the one you ship.</p></div>
+      <div class="files two"><button class="fileB" id="tship">${Art.file('C')}<b>Ship clean</b></button><button class="fileB locked" disabled>${Art.file('L')}<b>Not allowed</b></button></div>
+      ${coach('Engineers must ship clean when they hold a clean file. Spies may ship either one. That rule is what makes a leak a clue.')}`;
+    else if (k === 5) body = `<div class="reveal badT"><div class="files show"><div class="fileB flip">${Art.file('C')}</div><div class="fileB flip" style="animation-delay:.35s">${Art.file('L')}</div></div>
+      <h2>Leak! A secret went to China.</h2></div>
+      ${coach(`You shipped the clean file, so you know ${pn} shipped the leaky one. Only you know that. Everyone else sees one leak and two suspects: you and ${pn}.`)}
+      <button class="go big" id="lnext">Next: HR has entered the chat</button>`;
+    else if (k === 6 && !T.st) body = `<div class="say"><h2>HR wants your statement</h2><p>Which 2 files did you pass to ${pn}?</p></div>
+      <div class="voteBtns three">${Object.keys(STMT).map((x) => `<button data-ts="${x}">${STMT[x]}</button>`).join('')}</div>
+      ${T.warn ? `<div class="coach warn"><b>Think again</b>${T.warn}</div>` : coach(`${pn} is answering at the same time. Both stories are shown side by side, so lying only works if your stories match.`)}`;
+    else if (k === 6) body = `<div class="say"><h2>The stories clash</h2></div>
+      <div class="stmts"><div><b>You passed</b>${STMT.CL}</div><div><b>${pn} got</b>${STMT.LL}</div></div>
+      ${bub(others[0], `${pn}, if you got 2 leaky files you had no choice. Is that true?`)}${bub(P, 'Yes! The Lead set me up. They’re the Mole!')}${bub(others[1], 'Or the Lead is telling the truth and you shipped leaky on purpose.')}
+      ${meBub('I kept a clean file and shipped it. The leak came from your hand.')}
+      ${coach(`One of you is lying, and the table has to decide who. Out loud, this is the best part of the game: ask questions, defend yourself, point out what doesn’t add up.`)}
+      <button class="go big" id="lnext">Next: the inquiry</button>`;
+    else if (k === 7) body = `<div class="say"><h2>Inquiry vote</h2><p>Suspend someone for 2 rounds?</p></div>
+      <div class="voteBtns three"><button data-ti="p">Suspend ${pn}</button><button data-ti="me">Suspend me</button><button data-ti="no">Nobody</button></div>
+      ${T.warn ? `<div class="coach warn"><b>Think again</b>${T.warn}</div>` : coach('A suspended player can’t be picked for a team for 2 rounds, so they can’t leak again soon.')}`;
+    else if (k === 8) body = `<div class="say badT"><div class="rArt">${Art.role('mole')}</div><h2>${pn} was the Mole</h2></div>
+      <div class="votes">${others.map((i) => `<span class="yes">${av(tBots()[i].av)}${tName(i)} <em>Suspend ${pn}</em></span>`).join('')}<span class="yes">${av(0)}You <em>Suspend ${pn}</em></span></div>
+      <p>${pn} is suspended for 2 rounds. This practice made your Partner the Mole so you could see it happen.</p>
+      ${coach('In a real game, nobody’s role is shown until the end. You’d keep watching votes and stories, round after round, to find the spies and their hidden boss, the Fixer.')}
+      <button class="go big" id="lnext">Finish</button>`;
+    else body = `<div class="say goodT"><h2>That’s the whole game</h2></div>
+      <ol class="learnSum"><li>The Lead picks a Partner. Everyone votes Back or Block.</li><li>The Lead passes 2 of 4 files. Each of you ships 1.</li><li>Any leaky file shipped means a leak.</li><li>After a leak, compare the HR stories and suspend the liar.</li></ol>
+      <p class="small">Starter rules play exactly this, with powers after some launches and leaks. The Mailroom, side missions and ${CEO}’s scandals come in Classic and After Hours, once your group knows the basics.</p>
+      <button class="go big" id="lbots">Practice with bots (Starter rules)</button><button class="ghost big" id="lhome">Back to home</button>`;
+    return `<main class="learn"><header class="bar"><button class="ghost sm" id="lback">${k ? '‹ Back' : '‹ Home'}</button><h2>Learn the game</h2><button class="ghost sm" id="lexit">Exit</button></header>
+      <div class="dots">${Array.from({ length: L_STEPS }, (_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
+      <section class="stage">${body}</section></main>`;
+  }
+  function bindLearn(a) {
+    const go = (k) => { T.k = k; T.warn = ''; if (k <= 6) T.st = null; if (k <= 3) T.sel = []; render(); };
+    const home = () => { prefs.learned = true; savePrefs(); T = null; screen = 'home'; render(); };
+    const on = (sel, f) => { const el = $(sel, a); if (el) el.onclick = f; };
+    on('#lexit', home);
+    on('#lback', () => { if (T.k === 0) home(); else go(T.k === 4 ? 3 : T.k - 1); });
+    on('#lnext', () => go(T.k + 1));
+    on('#lhome', home);
+    on('#lbots', () => { prefs.learned = true; prefs.ed = 'starter'; prefs.night = false; savePrefs(); T = null; screen = 'home'; render(); botSheet(); });
+    a.querySelectorAll('[data-tp]').forEach((b) => { b.onclick = () => { T.p = +b.dataset.tp; go(2); }; });
+    a.querySelectorAll('[data-tf]').forEach((b) => {
+      b.onclick = () => {
+        const i = +b.dataset.tf; const sel = T.sel || (T.sel = []);
+        if (sel.includes(i)) sel.splice(sel.indexOf(i), 1); else { if (sel.length === 2) sel.shift(); sel.push(i); }
+        T.warn = ''; keepScroll = true; render();
+      };
+    });
+    on('#tpass', () => {
+      const four = ['C', 'L', 'C', 'L']; const passed = T.sel.map((i) => four[i]).sort().join('');
+      const pn = tName(T.p);
+      if (passed === 'CL') { go(4); return; }
+      T.warn = passed === 'CC' ? `You’d keep 2 leaky files, so you’d be forced to ship a leak, and the table would blame you. Try keeping 1 clean file.`
+        : `${pn} would hold 2 leaky files and be forced to leak. As an Engineer you want both of you able to ship clean. Try passing 1 clean and 1 leaky.`;
+      T.sel = []; keepScroll = true; render();
+    });
+    on('#tship', () => go(5));
+    a.querySelectorAll('[data-ts]').forEach((b) => {
+      b.onclick = () => {
+        const x = b.dataset.ts; const pn = tName(T.p);
+        if (x === 'CL') { T.st = x; T.warn = ''; render(); return; }
+        T.warn = x === 'LL' ? `That would match ${pn}’s story, so nobody could tell. But it isn’t true, and it covers for a spy. Engineers want the truth out.`
+          : `That isn’t what happened. If ${pn} got 2 clean files, nobody could have leaked, so the table would know you were lying.`;
+        keepScroll = true; render();
+      };
+    });
+    a.querySelectorAll('[data-ti]').forEach((b) => {
+      b.onclick = () => {
+        const x = b.dataset.ti;
+        if (x === 'p') { go(8); return; }
+        T.warn = x === 'me' ? 'You know you told the truth. Suspending yourself leaves the real liar free to leak again.' : `Then ${tName(T.p)} can be picked again next round and leak another secret. Who has the story that doesn’t add up?`;
+        keepScroll = true; render();
+      };
+    });
   }
 
   // ---------- binding ----------
   function bindScreen() {
     const a = app();
     const on = (sel, f) => { const el = $(sel, a); if (el) el.onclick = f; };
+    if (screen === 'learn') { bindLearn(a); return; }
     if (screen === 'home') {
       a.querySelectorAll('[data-edition]').forEach(b => b.onclick = () => {
-        prefs.night = b.dataset.edition === 'night'; savePrefs(); render();
+        prefs.ed = b.dataset.edition; prefs.night = prefs.ed === 'night'; savePrefs(); render();
       });
       on('#preview', () => openSheet(`<h2>All Engineering</h2>
         <div class="dm"><div class="dmTop">${bubbleIcon}<b>46 members · 11:48 PM</b></div>
@@ -1961,6 +2137,7 @@ var Art = (() => {
         $('#tryBots', m).onclick = () => { close(); botSheet(); };
       }));
       on('#local', () => startSetup());
+      on('#learn', () => { T = { k: 0 }; screen = 'learn'; render(); });
       on('#online', () => onlineSheet());
       on('#bots', () => botSheet());
       on('#how', () => howSheet());
@@ -2114,7 +2291,7 @@ var Art = (() => {
   const BOT_NAMES = ['Bot Ada', 'Bot Ben', 'Bot Cai', 'Bot Dee', 'Bot Eli', 'Bot Fay', 'Bot Gus', 'Bot Hui', 'Bot Ivy'];
   function botSheet() {
     let n = prefs.botN || 6;
-    const draw = () => openSheet(`<h2>Practice with bots</h2><p class="modeLabel">${edition(afterHours())}</p><p class="small">You play one seat. Bots play the rest and move on their own, so you can learn the game or test it alone. They can't talk, so it's quieter than the real thing.</p>
+    const draw = () => openSheet(`<h2>Practice with bots</h2><p class="modeLabel">${edition(afterHours(), starterOn())}</p><p class="small">You play one seat. Bots play the rest and move on their own, so you can learn the game or test it alone. They can't talk, so it's quieter than the real thing.</p>
       <div class="me"><span class="avBtn mys">${Art.mystery()}</span><input id="bnm" maxlength="14" placeholder="Your name" value="${esc(prefs.botName || '')}" aria-label="Your name"></div>
       <p><b>Players at the table</b></p><div class="row nums">${[5, 6, 7, 8, 9, 10].map((k) => `<button class="${k === n ? 'go' : 'ghost'}" data-bn="${k}">${k}</button>`).join('')}</div>
       <p class="err" id="berr"></p>
@@ -2237,10 +2414,12 @@ var Art = (() => {
     openSheet(`<h2>Menu</h2><div class="col">
       <button class="ghost" id="mh">How to play</button>
       <button class="ghost" id="ml">What happened so far</button>
+      <button class="ghost" id="mt">${prefs.tips === false ? 'Turn on “Why it matters” tips' : 'Turn off “Why it matters” tips'}</button>
       ${NET && NET.host ? '<button class="ghost" id="mp">Players and connections</button>' : ''}
       <button class="bad" id="mq">${MODE === 'local' ? 'Quit this game' : NET && NET.host ? 'End the room' : 'Leave the room'}</button>
       <button class="go" id="mc">Back to the game</button></div>`, (m, close) => {
       $('#mh', m).onclick = () => howSheet();
+      $('#mt', m).onclick = () => { prefs.tips = prefs.tips === false; savePrefs(); close(); keepScroll = true; render(); };
       $('#ml', m).onclick = () => openSheet(`<h2>What happened</h2><ol class="log">${v.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>`);
       const mp = $('#mp', m); if (mp) mp.onclick = () => hostPlayersSheet();
       $('#mc', m).onclick = close;
@@ -2363,7 +2542,7 @@ var Art = (() => {
     const st = { name: prefs.netName || '', av: prefs.netAv != null ? prefs.netAv : Math.floor(Math.random() * Art.CHARS.length) };
     const draw = (note) => openSheet(`<h2>Play online</h2><p class="small">Each person uses their own phone. One person hosts and shares the room code.</p>
       <div class="me"><span class="avBtn mys">${Art.mystery()}</span><input id="onm" maxlength="14" placeholder="Your name" value="${esc(st.name)}" aria-label="Your name"></div>
-      <button class="go big" id="hostB">Host a room<small>${edition(afterHours())}</small></button>
+      <button class="go big" id="hostB">Host a room<small>${edition(afterHours(), starterOn())}</small></button>
       <div class="or">or join a friend's room</div>
       <div class="joinRow"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" value="${esc(code || '')}" aria-label="Room code"><button class="go" id="joinB">Join</button></div>
       <p class="err" id="oerr" aria-live="polite">${esc(note || '')}</p>`, (m, close) => {
@@ -2453,7 +2632,7 @@ var Art = (() => {
   }
   function hostSync() {
     if (!NET || !NET.host) return;
-    const lobby = { night: afterHours(), players: NET.seats.map((s) => ({ name: s.name, av: s.av, online: !!s.online })) };
+    const lobby = { night: afterHours(), starter: starterOn(), players: NET.seats.map((s) => ({ name: s.name, av: s.av, online: !!s.online })) };
     NET.lobby = lobby;
     NET.seats.forEach((s, i) => {
       if (!s.c) return;

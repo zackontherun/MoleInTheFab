@@ -1,11 +1,13 @@
 // Random-play simulation: every game must end, no illegal states, no secret leaks in views.
 const M = require('../src/engine.js');
 const afterHours = process.argv.includes('--night');
+const starter = process.argv.includes('--starter');
 const N = +process.argv[2] || 3000;
 let wins = { eng: 0, spy: 0, none: 0 }, reasons = {}, rounds = 0, maxSteps = 0; let maxH = 0; const mailN = {}, idle = {}, idleNoJob = {}, games = {};
 for (let g = 0; g < N; g++) {
   const n = 5 + (g % 6);
-  const S = M.newGame(Array.from({ length: n }, (_, i) => 'P' + i), g + 1, { afterHours });
+  const S = M.newGame(Array.from({ length: n }, (_, i) => 'P' + i), g + 1, { afterHours, starter });
+  if (starter && (S.night || S.missionsOn || S.players.some((p) => p.mission != null))) throw new Error('starter game has extras');
   let r = (g * 9301 + 49297) % 233280; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
   let steps = 0; const seenH = []; let lastH = '';
   // role counts
@@ -14,6 +16,7 @@ for (let g = 0; g < N; g++) {
   while (S.phase !== 'over') {
     if (++steps > 5000) throw new Error('stuck in ' + S.phase + ' game ' + g);
     if (S.headline && S.headline !== lastH) { if (seenH.includes(S.headline)) throw new Error('headline repeated in game ' + g); seenH.push(S.headline); lastH = S.headline; maxH = Math.max(maxH, seenH.length); }
+    if (starter && S.scandal) throw new Error('scandal in starter game');
     const al = M.alive(S);
     const spy = (i) => M.isSpy(S.players[i].role);
     let e = null;
@@ -23,6 +26,7 @@ for (let g = 0; g < N; g++) {
       case 'vote': for (const i of al) e = e || M.act(S, i, 'vote', rnd() < 0.62); break;
       case 'voted': case 'result': case 'inquired': case 'fired': e = M.act(S, al[0], 'cont'); break;
       case 'mail': {
+        if (starter) throw new Error('mailroom in starter game');
         const pub = M.viewFor(S, -1);
         if (JSON.stringify(pub).includes('mailCount') || JSON.stringify(pub.mail).includes('count')) throw new Error('mail count leaked');
         const c0 = S.mail.clerks[0];

@@ -10,6 +10,11 @@ Play on one phone (pass it around) or online, each friend on their own phone wit
 
 All characters, companies and places in the game are made up.
 
+## First game
+- **Learn in 3 minutes:** a guided practice round on the home screen. You play the Lead, split the files, ship, see a leak, give an HR statement and vote in the inquiry. Wrong moves get a short explanation and a retry.
+- **Starter rules** (the default edition until you pick another): the core game only, with no Mailroom, side missions or scandals.
+- **Why it matters tips:** a short tip under each step of a real game. Turn them off in the Menu.
+
 ## Mailroom and fired players
 
 Each shipment, one player who isn't on the team (two with 8 or more players) works the mailroom and secretly sees how many of the 4 files are leaky. Fired players still vote in HR inquiries.

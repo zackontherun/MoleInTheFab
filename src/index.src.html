@@ -233,9 +233,11 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
 .home .btns{margin-top:4px}
 .home .fine{margin:4px 0;color:#d0c9db}
 .home .links button{font-size:14px;padding:8px}
-.editions{margin:auto;display:grid;grid-template-columns:1.45fr 1fr;max-width:370px;padding:4px;border-radius:16px;border:1px solid #ffffff29;background:#08091770}
-.editions button{color:#e2dce9;background:none;min-height:40px;font-size:15px;padding:5px;border-radius:12px}
+.editions{margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;max-width:370px;padding:4px;border-radius:16px;border:1px solid #ffffff29;background:#08091770}
+.editions button{color:#e2dce9;background:none;min-height:46px;font-size:15px;padding:5px 3px;border-radius:12px;line-height:1.15}
+.editions button small{display:block;font-size:11px;font-weight:700;opacity:.8}
 .editions b{font-size:12px;background:#34182f;color:#fff;padding:2px 5px;border-radius:7px;margin-left:3px}
+.editions [data-edition=starter][aria-pressed=true]{background:#bff3c8;color:#0d4a1c}
 .editions [aria-pressed=true]{background:#bdeaff;color:#072d43}
 .editions [data-edition=night][aria-pressed=true]{background:#ff93b7;color:#381429}
 .modeLabel{font-size:14px;text-align:center;font-weight:800;color:#ffb5cd}
@@ -266,6 +268,25 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
 @media (max-height:740px){.home .hero{width:110px}.home h1{font-size:30px}.home .big{padding:7px}.home .tag{font-size:14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .ms em.ok{color:#1f7a4d}.ms em.no{color:#b3264a}
+
+.coach{margin-top:14px;background:#e6f4ff;color:#14364d;border-radius:16px;padding:10px 12px;font-size:15px;line-height:1.4;text-align:left}
+.coach b{display:block;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#1f6fb2;margin-bottom:2px}
+.coach.warn{background:#fff1c9;color:#4a3500}.coach.warn b{color:#9a6400}
+.learn .dots{display:flex;justify-content:center;gap:6px;margin:4px 0 8px}
+.learn .dots i{width:8px;height:8px;border-radius:50%;background:#ffffff40}.learn .dots i.on{background:#fff;width:20px;border-radius:5px}
+.learn .stage p{margin:8px 0}
+.learn .say .rArt{width:min(140px,40vw)}
+.learn .pk.sel{background:#d7f0ff;box-shadow:inset 0 0 0 3px var(--sky)}
+.learn .big+.big{margin-top:8px}
+.bub{display:flex;gap:8px;align-items:flex-start;margin:8px 0}
+.bub>svg,.bub>img{width:36px;height:36px;flex:none}
+.bub p{margin:0!important;background:#f0ebe0;border-radius:4px 16px 16px 16px;padding:6px 10px;font-size:15px}
+.bub p b{display:block;font-size:12px;color:var(--soft)}
+.bub.me{justify-content:flex-end}.bub.me p{background:#d7f0ff;border-radius:16px 4px 16px 16px}
+.stmts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.stmts div{background:var(--badL);border-radius:14px;padding:8px;text-align:center;font-weight:800}
+.stmts b{display:block;font-size:12px;font-weight:700;color:#8a1631}
+.learnSum{padding-left:22px;font-size:16px;line-height:1.45}.learnSum li{margin:6px 0}
 </style>
 </head>
 <body>

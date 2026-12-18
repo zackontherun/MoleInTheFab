@@ -52,7 +52,7 @@
       hand: null, plays: {}, ship: null, inq: {}, inqShown: null,
       power: null, privateSeen: {}, peeked: null, checks: [],
       log: [], winner: null, why: '', headline: '',
-      used: {}, stmt: null, stmtShown: null, scandal: null, awards: null, missionsOn: opts.missions !== false,
+      used: {}, stmt: null, stmtShown: null, scandal: null, awards: null, missionsOn: opts.missions !== false && !opts.starter, starter: !!opts.starter,
     };
     const [e, m] = ROLE_COUNTS[n];
     const roles = [];
@@ -67,7 +67,7 @@
     S.lead = Math.floor(rand(S) * n);
     if (S.missionsOn) { const ms = shuffle(S, MISSIONS.map((m, i) => i)); S.players.forEach((p, i) => { p.mission = ms[i % ms.length]; }); }
     S.log.push('The board meets. Somebody in this room is selling chip secrets to China.');
-    if (opts.afterHours) {
+    if (opts.afterHours && !opts.starter) {
       // Deal relationships separately from allegiance, including for the Fixer.
       const [date, ex] = shuffle(S, S.players.map((_, i) => i));
       const available = stories.threads.map((_, i) => i).filter(i => i !== opts.lastStory);
@@ -341,7 +341,7 @@
       const [dex, reply] = stories.threads[S.night.story][chapter];
       S.night.feed.push({ round: S.nom, dex, reply });
     }
-    if (!S.night && S.nom >= 3 && S.nom % 3 === 0) {
+    if (!S.night && !S.starter && S.nom >= 3 && S.nom % 3 === 0) {
       const k = fresh(S, 'scandal', SCANDALS);
       const al = alive(S);
       const x = al[Math.floor(rand(S) * al.length)];
@@ -511,7 +511,7 @@
           S.grid = 0;
           S.lastTeam = [S.lead, S.partner];
           S.hand = { four: draw(S, 4), give: null, keep: null };
-          startMail(S);
+          if (S.starter) S.phase = 'give'; else startMail(S);
         } else {
           S.grid++;
           if (S.grid >= DEADLOCK) {
@@ -727,6 +727,7 @@
       checksPublic: S.checks.map((c) => ({ by: c.by, target: c.target })),
       scandal: S.scandal,
       night: S.night ? nightView(S, over) : null,
+      starter: !!S.starter,
       stmtDone: S.stmt ? { lead: S.stmt.lead != null, partner: S.stmt.partner != null } : null,
       stmtShown: S.stmtShown,
       mail: S.mail ? { clerks: S.mail.clerks.slice(), seen: S.mail.seen.slice() } : null,
