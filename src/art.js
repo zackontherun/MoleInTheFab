@@ -109,7 +109,22 @@ var Art = (() => {
     { name: 'Lumi Lim', line: 'Full of bright ideas. Some of them legal.', bg: '#fff3b0', p: { hair: 'curly', hc: '#3d2b1f', skin: SKIN[2], top: 'lab', tc: '#ffd166', gear: ['phones'], mouth: 'grin' } },
     { name: 'Rocket Rina', line: 'Ships on Fridays. Brave or reckless?', bg: '#d8f3a6', p: { back: 'long', hair: 'side', hc: '#a0522d', skin: SKIN[5], top: 'zip', tc: '#7b2cbf', gear: ['earring'], eyes: 'lash' } },
   ];
-  const avatar = (i) => { const c = CHARS[((i % CHARS.length) + CHARS.length) % CHARS.length]; return svg(`<circle cx="20" cy="20" r="19.5" fill="${c.bg}"/><g clip-path="url(#avc)">${person(c.p)}</g>`); };
+  // custom cast: names, lines and photos the owner set on their phone (or the host's, in an online room)
+  const BASE = CHARS.map((c) => ({ name: c.name, line: c.line }));
+  const IMG_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+  const clean = (x, i) => {
+    const o = x && typeof x === 'object' ? x : {};
+    const name = typeof o.name === 'string' && o.name.trim() ? o.name.trim().slice(0, 18) : BASE[i].name;
+    const line = typeof o.line === 'string' ? o.line.trim().slice(0, 60) : BASE[i].line;
+    const img = typeof o.img === 'string' && o.img.length < 250000 && IMG_OK.test(o.img) ? o.img : null;
+    return { name, line, img };
+  };
+  const setOne = (i, x) => { if (i < 0 || i >= CHARS.length) return; const v = clean(x, i); CHARS[i].name = v.name; CHARS[i].line = v.line; CHARS[i].img = v.img; };
+  const setCast = (list) => { CHARS.forEach((_, i) => setOne(i, Array.isArray(list) ? list[i] : null)); };
+  const castOf = () => CHARS.map((c, i) => ({ name: c.name, line: c.line, img: c.img || null }));
+  const isEdited = (i) => { const c = CHARS[i]; return !!c.img || c.name !== BASE[i].name || c.line !== BASE[i].line; };
+  const avatar = (i) => { const c = CHARS[((i % CHARS.length) + CHARS.length) % CHARS.length];
+    return svg(`<circle cx="20" cy="20" r="19.5" fill="${c.bg}"/>${c.img ? `<image href="${c.img}" x="0.5" y="0.5" width="39" height="39" preserveAspectRatio="xMidYMid slice" clip-path="url(#avc)"/>` : `<g clip-path="url(#avc)">${person(c.p)}</g>`}`); };
 
   // Big role portraits (80x80): the same chibi people at double size, with props
   const big = (bg, p, extra = '') => `<circle cx="40" cy="40" r="39" fill="${bg}"/><g clip-path="url(#pcc)"><g transform="translate(0 2) scale(2)">${person(p)}</g>${extra}</g>`;
@@ -135,5 +150,5 @@ var Art = (() => {
   const back = () => svg(`<rect x="6" y="3" width="28" height="34" rx="3" fill="#2f3b48" stroke="#8aa0b6" stroke-width="1.4"/><path d="M12 12h16M12 17h16M12 22h10" stroke="#8aa0b6" stroke-width="2" stroke-linecap="round"/><circle cx="27" cy="29" r="3.5" fill="#ffd166"/>`);
   const ship = () => svg(`<rect x="3" y="17" width="34" height="13" rx="2" fill="#ef476f"/><path d="M9 17v13M15 17v13M21 17v13M27 17v13" stroke="#c22f55" stroke-width="1.4"/><path d="M2 31h36l-4 6H6z" fill="#264653"/>`);
   const rocket = () => svg(`<path d="M20 3q9 7 8 20l-8 5-8-5q-1-13 8-20z" fill="#fff" stroke="#1f9d61" stroke-width="1.5"/><circle cx="20" cy="15" r="3.5" fill="#7fd3ff" stroke="#1f9d61" stroke-width="1.3"/><path d="M12 23l-5 6 6-1M28 23l5 6-6-1" fill="#1f9d61"/><path d="M17 29q3 9 3 9t3-9" fill="#ffb703"/>`);
-  return { CHARS, DEFS, avatar, role, file, back, ship, rocket, svg };
+  return { CHARS, BASE, setCast, setOne, castOf, isEdited, DEFS, avatar, role, file, back, ship, rocket, svg };
 })();

@@ -55,6 +55,13 @@ input{font:inherit;font-size:17px;padding:11px 12px;border-radius:12px;border:2p
 .seats li.off{opacity:.55}
 .seats em{font-style:normal;font-size:12px;background:#ffffff1f;border-radius:8px;padding:1px 6px;margin-left:4px}
 .avBtn{padding:0;min-height:0;width:52px;height:52px;border-radius:50%;background:none}
+.avBtn.big{width:64px;height:64px}.avBtn svg{width:100%;height:100%}
+.links{justify-content:center;gap:4px}.links>button{flex:0 1 auto}
+.castList{list-style:none;padding:0;margin:10px 0;display:grid;gap:10px}
+.castList li{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:start;background:#ffffff0d;border-radius:16px;padding:10px}
+.castF{display:grid;gap:6px;min-width:0}.castF input{width:100%;min-width:0}
+.castB{display:flex;gap:6px;flex-wrap:wrap}.castB button{flex:0 1 auto}
+.cast>.ghost{width:100%;margin-bottom:10px}
 .rm{padding:0;min-height:0;width:40px;height:40px;border-radius:50%;background:#ffffff14;color:var(--txt);font-size:22px}
 .hint{color:var(--mut);margin:4px 2px}
 .code{text-align:center;background:var(--card);color:var(--ink);border-radius:22px;padding:12px;margin:8px 0}
@@ -696,7 +703,22 @@ var Art = (() => {
     { name: 'Lumi Lim', line: 'Full of bright ideas. Some of them legal.', bg: '#fff3b0', p: { hair: 'curly', hc: '#3d2b1f', skin: SKIN[2], top: 'lab', tc: '#ffd166', gear: ['phones'], mouth: 'grin' } },
     { name: 'Rocket Rina', line: 'Ships on Fridays. Brave or reckless?', bg: '#d8f3a6', p: { back: 'long', hair: 'side', hc: '#a0522d', skin: SKIN[5], top: 'zip', tc: '#7b2cbf', gear: ['earring'], eyes: 'lash' } },
   ];
-  const avatar = (i) => { const c = CHARS[((i % CHARS.length) + CHARS.length) % CHARS.length]; return svg(`<circle cx="20" cy="20" r="19.5" fill="${c.bg}"/><g clip-path="url(#avc)">${person(c.p)}</g>`); };
+  // custom cast: names, lines and photos the owner set on their phone (or the host's, in an online room)
+  const BASE = CHARS.map((c) => ({ name: c.name, line: c.line }));
+  const IMG_OK = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+  const clean = (x, i) => {
+    const o = x && typeof x === 'object' ? x : {};
+    const name = typeof o.name === 'string' && o.name.trim() ? o.name.trim().slice(0, 18) : BASE[i].name;
+    const line = typeof o.line === 'string' ? o.line.trim().slice(0, 60) : BASE[i].line;
+    const img = typeof o.img === 'string' && o.img.length < 250000 && IMG_OK.test(o.img) ? o.img : null;
+    return { name, line, img };
+  };
+  const setOne = (i, x) => { if (i < 0 || i >= CHARS.length) return; const v = clean(x, i); CHARS[i].name = v.name; CHARS[i].line = v.line; CHARS[i].img = v.img; };
+  const setCast = (list) => { CHARS.forEach((_, i) => setOne(i, Array.isArray(list) ? list[i] : null)); };
+  const castOf = () => CHARS.map((c, i) => ({ name: c.name, line: c.line, img: c.img || null }));
+  const isEdited = (i) => { const c = CHARS[i]; return !!c.img || c.name !== BASE[i].name || c.line !== BASE[i].line; };
+  const avatar = (i) => { const c = CHARS[((i % CHARS.length) + CHARS.length) % CHARS.length];
+    return svg(`<circle cx="20" cy="20" r="19.5" fill="${c.bg}"/>${c.img ? `<image href="${c.img}" x="0.5" y="0.5" width="39" height="39" preserveAspectRatio="xMidYMid slice" clip-path="url(#avc)"/>` : `<g clip-path="url(#avc)">${person(c.p)}</g>`}`); };
 
   // Big role portraits (80x80): the same chibi people at double size, with props
   const big = (bg, p, extra = '') => `<circle cx="40" cy="40" r="39" fill="${bg}"/><g clip-path="url(#pcc)"><g transform="translate(0 2) scale(2)">${person(p)}</g>${extra}</g>`;
@@ -722,7 +744,7 @@ var Art = (() => {
   const back = () => svg(`<rect x="6" y="3" width="28" height="34" rx="3" fill="#2f3b48" stroke="#8aa0b6" stroke-width="1.4"/><path d="M12 12h16M12 17h16M12 22h10" stroke="#8aa0b6" stroke-width="2" stroke-linecap="round"/><circle cx="27" cy="29" r="3.5" fill="#ffd166"/>`);
   const ship = () => svg(`<rect x="3" y="17" width="34" height="13" rx="2" fill="#ef476f"/><path d="M9 17v13M15 17v13M21 17v13M27 17v13" stroke="#c22f55" stroke-width="1.4"/><path d="M2 31h36l-4 6H6z" fill="#264653"/>`);
   const rocket = () => svg(`<path d="M20 3q9 7 8 20l-8 5-8-5q-1-13 8-20z" fill="#fff" stroke="#1f9d61" stroke-width="1.5"/><circle cx="20" cy="15" r="3.5" fill="#7fd3ff" stroke="#1f9d61" stroke-width="1.3"/><path d="M12 23l-5 6 6-1M28 23l5 6-6-1" fill="#1f9d61"/><path d="M17 29q3 9 3 9t3-9" fill="#ffb703"/>`);
-  return { CHARS, DEFS, avatar, role, file, back, ship, rocket, svg };
+  return { CHARS, BASE, setCast, setOne, castOf, isEdited, DEFS, avatar, role, file, back, ship, rocket, svg };
 })();
 </script>
 <script>/* Chip Empire: screens, pass-and-play, online rooms. */
@@ -736,7 +758,10 @@ var Art = (() => {
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
   };
-  const PREFS = 'mole.prefs.v1', SAVE = 'mole.game.v1', SESS = 'mole.online.v1';
+  const PREFS = 'mole.prefs.v1', SAVE = 'mole.game.v1', SESS = 'mole.online.v1', CAST = 'mole.cast.v1';
+  let castFromHost = false;
+  const ownCast = () => { Art.setCast(store.get(CAST, [])); castFromHost = false; };
+  const saveCast = () => { const c = Art.castOf(); try { localStorage.setItem(CAST, JSON.stringify(c)); return true; } catch (e) { return false; } };
   const prefs = store.get(PREFS, {});
   const savePrefs = () => store.set(PREFS, prefs);
   const CEO = 'Dex Marlow', CO = 'Quarkwell Chips';
@@ -834,7 +859,9 @@ var Art = (() => {
   const app = () => $('#app');
   function render() {
     const a = app();
+    if (castFromHost && (!NET || NET.host)) ownCast();
     if (screen === 'home') a.innerHTML = homeHtml();
+    else if (screen === 'cast') a.innerHTML = castHtml();
     else if (screen === 'setup') a.innerHTML = setupHtml();
     else if (screen === 'lobby') a.innerHTML = lobbyHtml();
     else if (screen === 'game') a.innerHTML = gameHtml();
@@ -854,11 +881,45 @@ var Art = (() => {
         ${sess && sess.code && !NET ? `<button class="go big" id="rejoin">Rejoin room ${esc(sess.code)}</button>` : ''}
         <button class="${saved && saved.phase !== 'over' ? 'ghost' : 'go'} big" id="local">Play on one phone<small>Pass the phone around the table</small></button>
         <button class="ghost big" id="online">Play online<small>Everyone on their own phone, with a room code</small></button>
-        <button class="link" id="how">How to play</button>
+        <div class="row links"><button class="link" id="how">How to play</button><button class="link" id="cast">Edit characters</button></div>
       </div>
       <p class="fine">5 to 10 players. About 20 to 30 minutes. Made-up company, made-up people.</p>
     </main>`;
   }
+
+  function castHtml() {
+    return `<main class="cast"><header class="bar"><button class="ghost sm" id="back">Done</button><h2>Edit characters</h2><span></span></header>
+      <p class="hint">Change any character's name, line or picture. It saves on this phone. When you host an online room, everyone in it sees your versions.</p>
+      <ol class="castList">${Art.CHARS.map((c, i) => `<li>
+        <button class="avBtn big" data-pic="${i}" aria-label="Change picture">${av(i)}</button>
+        <div class="castF"><input data-cn="${i}" maxlength="18" value="${esc(c.name)}" placeholder="${esc(Art.BASE[i].name)}" aria-label="Character ${i + 1} name">
+        <input data-cl="${i}" maxlength="60" value="${esc(c.line)}" placeholder="A short line about them" aria-label="Character ${i + 1} line">
+        <div class="castB"><button class="ghost sm" data-pic="${i}">${c.img ? 'Change picture' : 'Add picture'}</button>${c.img ? `<button class="ghost sm" data-nopic="${i}">Drawn picture</button>` : ''}${Art.isEdited(i) ? `<button class="ghost sm" data-reset="${i}">Reset</button>` : ''}</div></div>
+      </li>`).join('')}</ol>
+      <p class="err" id="err"></p>
+      <button class="ghost" id="resetAll">Reset all characters</button>
+      <button class="go big" id="done2">Done</button>
+      <input type="file" id="picIn" accept="image/*" hidden>
+    </main>`;
+  }
+  // shrink a chosen photo to a small square so it saves and sends quickly
+  function picToData(file) {
+    return new Promise((ok, no) => {
+      const url = URL.createObjectURL(file); const im = new Image();
+      im.onload = () => { try { const N = 128, cv = document.createElement('canvas'); cv.width = N; cv.height = N; const x = cv.getContext('2d'); const sz = Math.min(im.naturalWidth, im.naturalHeight); x.fillStyle = '#fff'; x.fillRect(0, 0, N, N); x.drawImage(im, (im.naturalWidth - sz) / 2, (im.naturalHeight - sz) / 2, sz, sz, 0, 0, N, N); URL.revokeObjectURL(url); ok(cv.toDataURL('image/jpeg', 0.82)); } catch (e) { no(e); } };
+      im.onerror = () => { URL.revokeObjectURL(url); no(new Error('img')); };
+      im.src = url;
+    });
+  }
+  function castChanged(rerender) {
+    const err = $('#err');
+    if (!saveCast()) { if (err) err.textContent = 'This phone is out of space for pictures. Try fewer or smaller ones.'; }
+    else if (err) err.textContent = '';
+    if (NET && NET.host) castToAll();
+    if (rerender) { const y = window.scrollY; render(); window.scrollTo && window.scrollTo(0, y); }
+  }
+  function castMsgs(send) { send({ t: 'castReset' }); Art.castOf().forEach((c, i) => { if (Art.isEdited(i)) send({ t: 'castOne', i, c }); }); }
+  function castToAll() { if (!NET || !NET.host) return; NET.seats.forEach((s) => { if (s.c) castMsgs((m) => s.c.send(m)); }); hostSync(); }
 
   function setupHtml() {
     const P = localSetup;
@@ -1080,8 +1141,26 @@ var Art = (() => {
       on('#local', () => startSetup());
       on('#online', () => onlineSheet());
       on('#how', () => howSheet());
+      on('#cast', () => { screen = 'cast'; render(); });
       on('#resume', () => { const s = store.get(SAVE, null); if (s) { S = s; MODE = 'local'; holder = null; tallies = {}; screen = 'game'; render(); } });
       on('#rejoin', () => { const ss = store.get(SESS, null); if (ss) joinRoom(ss.code, ss.name, ss.av, ss.token); });
+      return;
+    }
+    if (screen === 'cast') {
+      const done = () => { screen = 'home'; render(); };
+      on('#back', done); on('#done2', done);
+      const pic = $('#picIn', a); let picFor = -1;
+      a.querySelectorAll('[data-pic]').forEach((el) => { el.onclick = () => { picFor = +el.dataset.pic; pic.value = ''; pic.click(); }; });
+      pic.onchange = async () => {
+        const f = pic.files && pic.files[0]; if (!f || picFor < 0) return;
+        try { const d = await picToData(f); const c = Art.CHARS[picFor]; Art.setOne(picFor, { name: c.name, line: c.line, img: d }); castChanged(true); }
+        catch (e) { const err = $('#err'); if (err) err.textContent = 'That picture could not be opened. Try a JPG or PNG photo.'; }
+      };
+      a.querySelectorAll('[data-cn]').forEach((el) => { el.onchange = () => { const i = +el.dataset.cn, c = Art.CHARS[i]; Art.setOne(i, { name: el.value, line: c.line, img: c.img }); el.value = Art.CHARS[i].name; castChanged(false); }; });
+      a.querySelectorAll('[data-cl]').forEach((el) => { el.onchange = () => { const i = +el.dataset.cl, c = Art.CHARS[i]; Art.setOne(i, { name: c.name, line: el.value, img: c.img }); castChanged(false); }; });
+      a.querySelectorAll('[data-nopic]').forEach((el) => { el.onclick = () => { const i = +el.dataset.nopic, c = Art.CHARS[i]; Art.setOne(i, { name: c.name, line: c.line, img: null }); castChanged(true); }; });
+      a.querySelectorAll('[data-reset]').forEach((el) => { el.onclick = () => { Art.setOne(+el.dataset.reset, null); castChanged(true); }; });
+      on('#resetAll', () => confirmSheet('Reset all characters?', 'Every name, line and picture goes back to the original cast.', 'Reset all', () => { Art.setCast([]); castChanged(true); }));
       return;
     }
     if (screen === 'setup') {
@@ -1386,6 +1465,7 @@ var Art = (() => {
           i = NET.seats.length - 1;
         } else { const s = NET.seats[i]; if (s.c && s.c !== c) try { s.c.close(); } catch (e) { /* ignore */ } s.c = c; s.online = true; }
         seatIdx = i;
+        castMsgs((x) => c.send(x));
         hostSync(); render0();
         return;
       }
@@ -1445,6 +1525,8 @@ var Art = (() => {
     store.set(SESS, { code, name, av: avi, token: tok });
     c.on('data', (m) => {
       if (!m || !NET) return;
+      if (m.t === 'castReset') { Art.setCast([]); castFromHost = true; return; }
+      if (m.t === 'castOne') { if (castFromHost) { Art.setOne(m.i | 0, m.c); if (screen === 'lobby' || screen === 'game') render0(); } return; }
       if (m.t === 'lobby') { NET.seat = m.seat; NET.lobby = m.lobby; if (screen !== 'lobby') { closeSheet(); screen = 'lobby'; } render(); }
       else if (m.t === 'view') { const was = V && V.phase; NET.seat = m.seat; V = m.V; if (screen !== 'game') { closeSheet(); screen = 'game'; render(); } else render0(); if (was !== V.phase && V.me && isMyTurn(V)) buzz(40); }
       else if (m.t === 'err') { if (m.soft) toast(m.msg); else { store.del(SESS); NET = null; MODE = null; screen = 'home'; render(); openSheet(`<h2>Can't join</h2><p>${esc(m.msg)}</p>`); } }
@@ -1482,6 +1564,7 @@ var Art = (() => {
   // ---------- boot ----------
   function boot() {
     document.body.insertAdjacentHTML('afterbegin', Art.DEFS);
+    ownCast();
     const q = new URLSearchParams(location.search);
     render();
     const j = (q.get('join') || '').toUpperCase();

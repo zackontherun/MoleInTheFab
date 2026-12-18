@@ -9,7 +9,10 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
   };
-  const PREFS = 'mole.prefs.v1', SAVE = 'mole.game.v1', SESS = 'mole.online.v1';
+  const PREFS = 'mole.prefs.v1', SAVE = 'mole.game.v1', SESS = 'mole.online.v1', CAST = 'mole.cast.v1';
+  let castFromHost = false;
+  const ownCast = () => { Art.setCast(store.get(CAST, [])); castFromHost = false; };
+  const saveCast = () => { const c = Art.castOf(); try { localStorage.setItem(CAST, JSON.stringify(c)); return true; } catch (e) { return false; } };
   const prefs = store.get(PREFS, {});
   const savePrefs = () => store.set(PREFS, prefs);
   const CEO = 'Dex Marlow', CO = 'Quarkwell Chips';
@@ -107,7 +110,9 @@
   const app = () => $('#app');
   function render() {
     const a = app();
+    if (castFromHost && (!NET || NET.host)) ownCast();
     if (screen === 'home') a.innerHTML = homeHtml();
+    else if (screen === 'cast') a.innerHTML = castHtml();
     else if (screen === 'setup') a.innerHTML = setupHtml();
     else if (screen === 'lobby') a.innerHTML = lobbyHtml();
     else if (screen === 'game') a.innerHTML = gameHtml();
@@ -127,11 +132,45 @@
         ${sess && sess.code && !NET ? `<button class="go big" id="rejoin">Rejoin room ${esc(sess.code)}</button>` : ''}
         <button class="${saved && saved.phase !== 'over' ? 'ghost' : 'go'} big" id="local">Play on one phone<small>Pass the phone around the table</small></button>
         <button class="ghost big" id="online">Play online<small>Everyone on their own phone, with a room code</small></button>
-        <button class="link" id="how">How to play</button>
+        <div class="row links"><button class="link" id="how">How to play</button><button class="link" id="cast">Edit characters</button></div>
       </div>
       <p class="fine">5 to 10 players. About 20 to 30 minutes. Made-up company, made-up people.</p>
     </main>`;
   }
+
+  function castHtml() {
+    return `<main class="cast"><header class="bar"><button class="ghost sm" id="back">Done</button><h2>Edit characters</h2><span></span></header>
+      <p class="hint">Change any character's name, line or picture. It saves on this phone. When you host an online room, everyone in it sees your versions.</p>
+      <ol class="castList">${Art.CHARS.map((c, i) => `<li>
+        <button class="avBtn big" data-pic="${i}" aria-label="Change picture">${av(i)}</button>
+        <div class="castF"><input data-cn="${i}" maxlength="18" value="${esc(c.name)}" placeholder="${esc(Art.BASE[i].name)}" aria-label="Character ${i + 1} name">
+        <input data-cl="${i}" maxlength="60" value="${esc(c.line)}" placeholder="A short line about them" aria-label="Character ${i + 1} line">
+        <div class="castB"><button class="ghost sm" data-pic="${i}">${c.img ? 'Change picture' : 'Add picture'}</button>${c.img ? `<button class="ghost sm" data-nopic="${i}">Drawn picture</button>` : ''}${Art.isEdited(i) ? `<button class="ghost sm" data-reset="${i}">Reset</button>` : ''}</div></div>
+      </li>`).join('')}</ol>
+      <p class="err" id="err"></p>
+      <button class="ghost" id="resetAll">Reset all characters</button>
+      <button class="go big" id="done2">Done</button>
+      <input type="file" id="picIn" accept="image/*" hidden>
+    </main>`;
+  }
+  // shrink a chosen photo to a small square so it saves and sends quickly
+  function picToData(file) {
+    return new Promise((ok, no) => {
+      const url = URL.createObjectURL(file); const im = new Image();
+      im.onload = () => { try { const N = 128, cv = document.createElement('canvas'); cv.width = N; cv.height = N; const x = cv.getContext('2d'); const sz = Math.min(im.naturalWidth, im.naturalHeight); x.fillStyle = '#fff'; x.fillRect(0, 0, N, N); x.drawImage(im, (im.naturalWidth - sz) / 2, (im.naturalHeight - sz) / 2, sz, sz, 0, 0, N, N); URL.revokeObjectURL(url); ok(cv.toDataURL('image/jpeg', 0.82)); } catch (e) { no(e); } };
+      im.onerror = () => { URL.revokeObjectURL(url); no(new Error('img')); };
+      im.src = url;
+    });
+  }
+  function castChanged(rerender) {
+    const err = $('#err');
+    if (!saveCast()) { if (err) err.textContent = 'This phone is out of space for pictures. Try fewer or smaller ones.'; }
+    else if (err) err.textContent = '';
+    if (NET && NET.host) castToAll();
+    if (rerender) { const y = window.scrollY; render(); window.scrollTo && window.scrollTo(0, y); }
+  }
+  function castMsgs(send) { send({ t: 'castReset' }); Art.castOf().forEach((c, i) => { if (Art.isEdited(i)) send({ t: 'castOne', i, c }); }); }
+  function castToAll() { if (!NET || !NET.host) return; NET.seats.forEach((s) => { if (s.c) castMsgs((m) => s.c.send(m)); }); hostSync(); }
 
   function setupHtml() {
     const P = localSetup;
@@ -353,8 +392,26 @@
       on('#local', () => startSetup());
       on('#online', () => onlineSheet());
       on('#how', () => howSheet());
+      on('#cast', () => { screen = 'cast'; render(); });
       on('#resume', () => { const s = store.get(SAVE, null); if (s) { S = s; MODE = 'local'; holder = null; tallies = {}; screen = 'game'; render(); } });
       on('#rejoin', () => { const ss = store.get(SESS, null); if (ss) joinRoom(ss.code, ss.name, ss.av, ss.token); });
+      return;
+    }
+    if (screen === 'cast') {
+      const done = () => { screen = 'home'; render(); };
+      on('#back', done); on('#done2', done);
+      const pic = $('#picIn', a); let picFor = -1;
+      a.querySelectorAll('[data-pic]').forEach((el) => { el.onclick = () => { picFor = +el.dataset.pic; pic.value = ''; pic.click(); }; });
+      pic.onchange = async () => {
+        const f = pic.files && pic.files[0]; if (!f || picFor < 0) return;
+        try { const d = await picToData(f); const c = Art.CHARS[picFor]; Art.setOne(picFor, { name: c.name, line: c.line, img: d }); castChanged(true); }
+        catch (e) { const err = $('#err'); if (err) err.textContent = 'That picture could not be opened. Try a JPG or PNG photo.'; }
+      };
+      a.querySelectorAll('[data-cn]').forEach((el) => { el.onchange = () => { const i = +el.dataset.cn, c = Art.CHARS[i]; Art.setOne(i, { name: el.value, line: c.line, img: c.img }); el.value = Art.CHARS[i].name; castChanged(false); }; });
+      a.querySelectorAll('[data-cl]').forEach((el) => { el.onchange = () => { const i = +el.dataset.cl, c = Art.CHARS[i]; Art.setOne(i, { name: c.name, line: el.value, img: c.img }); castChanged(false); }; });
+      a.querySelectorAll('[data-nopic]').forEach((el) => { el.onclick = () => { const i = +el.dataset.nopic, c = Art.CHARS[i]; Art.setOne(i, { name: c.name, line: c.line, img: null }); castChanged(true); }; });
+      a.querySelectorAll('[data-reset]').forEach((el) => { el.onclick = () => { Art.setOne(+el.dataset.reset, null); castChanged(true); }; });
+      on('#resetAll', () => confirmSheet('Reset all characters?', 'Every name, line and picture goes back to the original cast.', 'Reset all', () => { Art.setCast([]); castChanged(true); }));
       return;
     }
     if (screen === 'setup') {
@@ -659,6 +716,7 @@
           i = NET.seats.length - 1;
         } else { const s = NET.seats[i]; if (s.c && s.c !== c) try { s.c.close(); } catch (e) { /* ignore */ } s.c = c; s.online = true; }
         seatIdx = i;
+        castMsgs((x) => c.send(x));
         hostSync(); render0();
         return;
       }
@@ -718,6 +776,8 @@
     store.set(SESS, { code, name, av: avi, token: tok });
     c.on('data', (m) => {
       if (!m || !NET) return;
+      if (m.t === 'castReset') { Art.setCast([]); castFromHost = true; return; }
+      if (m.t === 'castOne') { if (castFromHost) { Art.setOne(m.i | 0, m.c); if (screen === 'lobby' || screen === 'game') render0(); } return; }
       if (m.t === 'lobby') { NET.seat = m.seat; NET.lobby = m.lobby; if (screen !== 'lobby') { closeSheet(); screen = 'lobby'; } render(); }
       else if (m.t === 'view') { const was = V && V.phase; NET.seat = m.seat; V = m.V; if (screen !== 'game') { closeSheet(); screen = 'game'; render(); } else render0(); if (was !== V.phase && V.me && isMyTurn(V)) buzz(40); }
       else if (m.t === 'err') { if (m.soft) toast(m.msg); else { store.del(SESS); NET = null; MODE = null; screen = 'home'; render(); openSheet(`<h2>Can't join</h2><p>${esc(m.msg)}</p>`); } }
@@ -755,6 +815,7 @@
   // ---------- boot ----------
   function boot() {
     document.body.insertAdjacentHTML('afterbegin', Art.DEFS);
+    ownCast();
     const q = new URLSearchParams(location.search);
     render();
     const j = (q.get('join') || '').toUpperCase();
