@@ -9,3 +9,7 @@ Play on one phone (pass it around) or online, each friend on their own phone wit
 - Online play uses PeerJS (MIT, vendored as `peerjs.min.js`, licence in `peerjs.LICENSE.txt`).
 
 All characters, companies and places in the game are made up.
+
+## Mailroom and fired players
+
+Each shipment, one player who isn't on the team (two with 8 or more players) works the mailroom and secretly sees how many of the 4 files are leaky. Fired players still vote in HR inquiries.

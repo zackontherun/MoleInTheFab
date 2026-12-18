@@ -43,7 +43,7 @@
     const S = {
       v: 1, seed: (seed == null ? Math.floor(Math.random() * 2 ** 31) : seed) >>> 0, ticks: 0,
       players: names.map((name) => ({ name: String(name).slice(0, 14), role: 'eng', out: false, why: '', mission: null,
-        st: { backs: 0, blocks: 0, teams: 0, leakTeams: 0, cleanTeams: 0, leakBacked: 0, inq: 0, susp: 0, leadsOk: 0 } })),
+        st: { backs: 0, blocks: 0, teams: 0, leakTeams: 0, cleanTeams: 0, leakBacked: 0, inq: 0, susp: 0, leadsOk: 0, clerk: 0 } })),
       deck: [], discard: [],
       launches: 0, leaks: 0, grid: 0,
       nom: 0, lead: 0, partner: null, lastTeam: [], susp: {},
@@ -274,7 +274,7 @@
   function startRound(S) {
     S.nom++;
     S.partner = null; S.votes = {}; S.voteShown = null; S.hand = null; S.plays = {}; S.inq = {}; S.inqShown = null;
-    S.power = null; S.privateSeen = {}; S.peeked = null; S.stmt = null; S.stmtShown = null; S.scandal = null;
+    S.power = null; S.privateSeen = {}; S.peeked = null; S.stmt = null; S.stmtShown = null; S.scandal = null; S.mail = null;
     if (S.nom >= 3 && S.nom % 3 === 0) {
       const k = fresh(S, 'scandal', SCANDALS);
       const al = alive(S);
@@ -351,6 +351,27 @@
     }
   }
 
+  // Mailroom: idle players who saw the 4 files arrive and know how many were leaky.
+  function startMail(S) {
+    const team = [S.lead, S.partner];
+    const pool = alive(S).filter((i) => !team.includes(i));
+    const want = S.players.length >= 8 ? 2 : 1;
+    const ranked = pool.map((i) => ({ i, k: S.players[i].st.teams + S.players[i].st.clerk + rand(S) * 0.9 })).sort((a, b) => a.k - b.k);
+    const clerks = ranked.slice(0, want).map((x) => x.i).sort((a, b) => a - b);
+    if (!clerks.length) { S.phase = 'give'; return; }
+    clerks.forEach((i) => { S.players[i].st.clerk++; });
+    S.mail = { clerks, count: S.hand.four.filter((c) => c === 'L').length, seen: [] };
+    S.log.push(`Mailroom: ${clerks.map((i) => S.players[i].name).join(' and ')} saw the 4 files arrive.`);
+    S.phase = 'mail';
+  }
+  function mailCheck(S) {
+    if (S.phase !== 'mail') return null;
+    if (S.mail.clerks.every((i) => S.mail.seen.includes(i) || S.players[i].out)) S.phase = 'give';
+    return null;
+  }
+  // Fired players still vote in HR inquiries. Only players who left are skipped.
+  function inquirers(S) { return S.players.map((p, i) => i).filter((i) => S.players[i].why !== 'left'); }
+
   const ACTIONS = {
     seen(S, seat) {
       if (S.phase !== 'roles') return 'Not now';
@@ -395,7 +416,7 @@
           S.grid = 0;
           S.lastTeam = [S.lead, S.partner];
           S.hand = { four: draw(S, 4), give: null, keep: null };
-          S.phase = 'give';
+          startMail(S);
         } else {
           S.grid++;
           if (S.grid >= DEADLOCK) {
@@ -412,6 +433,12 @@
       if (S.phase === 'inquired') { afterInquiry(S); return null; }
       if (S.phase === 'fired') { nextRound(S); return null; }
       return 'Not now';
+    },
+    mailSeen(S, seat) {
+      if (S.phase !== 'mail') return 'Not now';
+      if (!S.mail.clerks.includes(seat)) return 'Only the mailroom';
+      if (!S.mail.seen.includes(seat)) S.mail.seen.push(seat);
+      return mailCheck(S);
     },
     give(S, seat, idx) {
       if (S.phase !== 'give') return 'Not now';
@@ -452,10 +479,10 @@
     },
     inq(S, seat, choice) {
       if (S.phase !== 'inquiry') return 'Not now';
-      if (S.players[seat].out) return 'Out of the game';
+      if (S.players[seat].why === 'left') return 'Out of the game';
       if (!['lead', 'partner', 'none'].includes(choice)) return 'Pick one';
       S.inq[seat] = choice;
-      const need = alive(S);
+      const need = inquirers(S);
       if (need.every((i) => S.inq[i] != null)) {
         const c = { lead: 0, partner: 0, none: 0 };
         need.forEach((i) => { c[S.inq[i]]++; });
@@ -503,19 +530,27 @@
     },
     remove(S, seat, p) {
       // host removes a player who left an online game
-      if (S.phase === 'over' || !S.players[p] || S.players[p].out) return 'Not now';
+      if (S.phase === 'over' || !S.players[p] || S.players[p].why === 'left') return 'Not now';
+      if (S.players[p].out) {
+        // a fired player leaves: they only had an inquiry vote
+        S.players[p].why = 'left';
+        S.log.push(`${S.players[p].name} left the game.`);
+        if (S.phase === 'inquiry') { delete S.inq[p]; return recountInq(S); }
+        return null;
+      }
       S.players[p].out = true; S.players[p].why = 'left';
       S.log.push(`${S.players[p].name} left the game.`);
       if (S.players[p].role === 'fixer') { endGame(S, 'eng', `${S.players[p].name} left, and they were the Fixer. Engineers win by default.`); return null; }
       if (alive(S).length < 3) { endGame(S, 'none', 'Too few players are left to carry on.'); return null; }
       // unblock whatever was waiting on them
       if (S.phase === 'roles') { if (!S.seen.includes(p)) S.seen.push(p); if (S.seen.length >= S.players.length) startRound(S); return null; }
-      if ((S.phase === 'give' || S.phase === 'play' || S.phase === 'vote') && (S.lead === p || S.partner === p)) {
+      if ((S.phase === 'mail' || S.phase === 'give' || S.phase === 'play' || S.phase === 'vote') && (S.lead === p || S.partner === p)) {
         if (S.hand && S.phase !== 'vote') S.discard.push(...S.hand.four);
         S.log.push('The shipment is called off.');
         nextRound(S); return null;
       }
       if (S.phase === 'vote') { delete S.votes[p]; return recount(S); }
+      if (S.phase === 'mail') return mailCheck(S);
       if (S.phase === 'inquiry') { delete S.inq[p]; return recountInq(S); }
       if (S.phase === 'hr') return stmtCheck(S);
       if ((S.phase === 'nominate' && S.lead === p) || (S.phase === 'power' && S.power.by === p)) { nextRound(S); return null; }
@@ -543,7 +578,7 @@
     return null;
   }
   function recountInq(S) {
-    const need = alive(S);
+    const need = inquirers(S);
     if (need.length && need.every((i) => S.inq[i] != null)) {
       const i = need[0], v = S.inq[i]; delete S.inq[i]; return ACTIONS.inq(S, i, v);
     }
@@ -584,6 +619,7 @@
       scandal: S.scandal,
       stmtDone: S.stmt ? { lead: S.stmt.lead != null, partner: S.stmt.partner != null } : null,
       stmtShown: S.stmtShown,
+      mail: S.mail ? { clerks: S.mail.clerks.slice(), seen: S.mail.seen.slice() } : null,
       fresh: S.players.map((p) => p.st.teams === 0),
       awards: over ? S.awards : null,
       missions: over ? S.players.map((p) => (p.mission != null ? { ...MISSIONS[p.mission], done: missionDone(S, p) } : null)) : null,
@@ -597,6 +633,7 @@
       if (S.phase === 'play' && seat === S.partner) { me.two = S.hand.give.slice(); me.played = S.plays.partner; }
       if (S.phase === 'power' && seat === S.power.by) { me.power = { ...S.power }; }
       if (S.phase === 'hr' && S.stmt) { if (seat === S.ship.lead) me.myStmt = S.stmt.lead; if (seat === S.ship.partner) me.myStmt = S.stmt.partner; }
+      if (S.mail && S.mail.clerks.includes(seat)) me.mailCount = S.mail.count;
       if (p.mission != null) me.mission = MISSIONS[p.mission];
       V.me = me;
     }
