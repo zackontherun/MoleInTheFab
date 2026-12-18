@@ -54,6 +54,8 @@
   let sheetOpen = false;
   let localSetup = null;
   let tallies = {}; // local show-of-hands entry
+  let hrClock = null; // { key, end, skip } 30-second defence clock after HR statements
+  const CLOCK = 30;
 
   // ---------- small helpers ----------
   const av = (i) => Art.avatar(i == null ? 0 : i);
@@ -89,7 +91,7 @@
     { art: () => `<div class="trio">${Art.role('ceo')}${Art.role('congress')}</div>`, h: `Welcome to ${CO}`, t: `A trillion-dollar chip company run by ${CEO}, a man who should never have been given company-wide email. Spies are smuggling chip secrets to China. If 5 get out, he gets dragged in front of Senator Hoot\'s Congress committee and loses everything.` },
     { art: () => `<div class="trio">${Art.role('eng')}${Art.role('mole')}${Art.role('fixer')}</div>`, h: 'Secret teams', t: 'Most players are loyal Engineers. A few are Moles, and one is the Fixer, their hidden boss. Moles know each other and the Fixer. Engineers know nothing.' },
     { art: () => `<div class="trio files">${Art.file('C')}${Art.file('L')}${Art.file('C')}${Art.file('L')}</div>`, h: 'Ship a chip', t: 'Each round a Lead picks a Partner and everyone votes. If approved, the Lead draws 4 files, passes 2 to the Partner, and each secretly ships 1. Two clean files = a launch. Any leaky file = a secret goes to China. Players not on the team take turns in the mailroom, secretly counting the leaky files in the 4.' },
-    { art: () => `<div class="trio">${Art.rocket()}${Art.ship()}</div>`, h: 'HR has entered the chat', t: 'After a leak, the Lead and Partner each tell HR in secret which files changed hands. The stories are shown side by side. Then argue, suspend a suspect, run checks and fire people. Engineers win with 5 launches or by firing the Fixer. Spies win with 5 leaks.' },
+    { art: () => `<div class="trio">${Art.rocket()}${Art.ship()}</div>`, h: 'HR has entered the chat', t: 'After a leak, the Lead and Partner each tell HR in secret which files changed hands. The stories are shown side by side, then a 30-second HR clock gives them time to explain. Then argue, suspend a suspect, run checks and fire people. Engineers win with 5 launches or by firing the Fixer. Spies win with 5 leaks.' },
   ];
   const RULES = `
     <h3>Players and roles</h3>
@@ -101,7 +103,7 @@
     <li><b>Mailroom.</b> One player who isn't on the team (two players with 8 or more) secretly sees how many of the 4 files are leaky, but not which ones. It goes to whoever has had the fewest turns on a team or in the mailroom. They can share the number or lie about it.</li>
     <li><b>Split the files.</b> The Lead draws 4 files, keeps 2 and passes 2 to the Partner without showing anyone.</li>
     <li><b>Ship.</b> The Lead and the Partner each secretly ship 1 of their 2. The 2 shipped files are shuffled and shown. Both clean: a launch. Any leaky file: a secret goes to China. Engineers must ship a clean file if they have one. Spies can ship either.</li>
-    <li><b>HR statements.</b> After a leak, the Lead says in secret which 2 files they passed, and the Partner says which 2 they got. Lying is allowed. Both statements are shown at once.</li>
+    <li><b>HR statements.</b> After a leak, the Lead says in secret which 2 files they passed, and the Partner says which 2 they got. Lying is allowed. Both statements are shown at once. Then a 30-second HR clock runs while they explain themselves and everyone grills them.</li>
     <li><b>Inquiry.</b> The table, fired players included, then votes to suspend the Lead, the Partner or nobody. A suspended player sits out of teams for the next 2 rounds.</li></ol>
     <h3>Powers for the Lead</h3>
     <p>If the Lead is suspended in the inquiry, the power goes to the Partner. If both are suspended, it's lost. Launch 2: background check (secretly see one player's team). Launch 4: fire one player. Leak 2: background check. Leak 3: peek at the next 3 files. Leak 4: fire one player. A fired player can't be on a team or vote on teams, but still votes in HR inquiries. Nobody learns their role, unless it was the Fixer.</p>
@@ -459,7 +461,7 @@
         const lN = esc(nm(v, sh.lead)), pN = esc(nm(v, sh.partner));
         if (v.phase === 'hr') {
           const amLead = mySeat === sh.lead, amPart = mySeat === sh.partner;
-          const head = `<div class="say hr"><h2>🚨 HR has entered the chat</h2><p>${lN} and ${pN} each tell HR, in secret, which files changed hands. Both statements are shown at the same time.</p></div>`;
+          const head = `<div class="say hr"><h2>🚨 HR has entered the chat</h2><p>${lN} and ${pN} each tell HR, in secret, which files changed hands. Both statements are shown at the same time, then they get 30 seconds to explain.</p></div>`;
           if ((amLead || amPart) && me && me.myStmt == null) {
             const q = amLead ? `Which 2 files did you pass to ${pN}?` : `Which 2 files did ${lN} pass you?`;
             return `${head}<div class="say"><h2>Your statement</h2><p>${q} You can tell the truth or lie.</p></div>
@@ -475,7 +477,7 @@
         if (v.phase === 'inquiry') {
           const mailNames = v.mail ? v.mail.clerks.map((i) => esc(nm(v, i))).join(' and ') : '';
           const myMail = !local && me && me.mailCount != null ? `<p class="mailNote">📦 You saw <b>${me.mailCount}</b> leaky file${me.mailCount === 1 ? '' : 's'} in the 4 that arrived.</p>` : '';
-          const head = `${stHtml}${myMail}<div class="say"><h2>Inquiry</h2><p>Argue it out, then vote: suspend ${esc(nm(v, sh.lead))} (Lead), ${esc(nm(v, sh.partner))} (Partner), or nobody? Suspended players sit out of teams for 2 rounds.${mailNames ? ` Ask the mailroom: ${mailNames} saw how many leaky files came in.` : ''}</p></div>`;
+          const head = `${stHtml}${st ? clockHtml(v) : ''}${myMail}<div class="say"><h2>Inquiry</h2><p>Argue it out, then vote: suspend ${esc(nm(v, sh.lead))} (Lead), ${esc(nm(v, sh.partner))} (Partner), or nobody? Suspended players sit out of teams for 2 rounds.${mailNames ? ` Ask the mailroom: ${mailNames} saw how many leaky files came in.` : ''}</p></div>`;
           if (local) return `${head}<p class="small">Show of hands. Tap what most people voted for.</p><div class="voteBtns three"><button data-iq="lead">Suspend ${esc(nm(v, sh.lead))}</button><button data-iq="partner">Suspend ${esc(nm(v, sh.partner))}</button><button class="ghost" data-iq="none">Nobody (or a tie)</button></div>`;
           if (v.players[mySeat] && v.players[mySeat].why === 'left') return `${head}<p class="wait">You left, so you can't vote.</p>`;
           return `${head}${v.players[mySeat] && v.players[mySeat].out ? '<p class="small">You were fired, but ex-staff still get a vote in HR inquiries.</p>' : ''}<div class="voteBtns three"><button class="${me.myInq === 'lead' ? 'on' : ''}" data-iq="lead">Suspend ${esc(nm(v, sh.lead))}</button><button class="${me.myInq === 'partner' ? 'on' : ''}" data-iq="partner">Suspend ${esc(nm(v, sh.partner))}</button><button class="ghost ${me.myInq === 'none' ? 'on' : ''}" data-iq="none">Nobody</button></div><p class="wait">${v.inqd.length}/${v.players.filter((p) => p.why !== 'left').length} voted</p>`;
@@ -520,6 +522,27 @@
       default: return '';
     }
   }
+
+  function clockHtml(v) {
+    const sh = v.ship;
+    if (!hrClock || hrClock.round !== `${v.nom}:${v.leaks}:${sh.lead}:${sh.partner}`) hrClock = { round: `${v.nom}:${v.leaks}:${sh.lead}:${sh.partner}`, end: Date.now() + CLOCK * 1000, buzzed: false, skip: false };
+    const left = clockLeft();
+    const lN = esc(nm(v, sh.lead)), pN = esc(nm(v, sh.partner));
+    return `<div class="hrClock ${left <= 0 ? 'done' : left <= 10 ? 'low' : ''}" id="hrClock"><div class="ring"><b id="clkN">${left > 0 ? left : '0'}</b><small>sec</small></div><div class="ct"><h3 id="clkH">${left > 0 ? 'HR clock is running' : 'Time\'s up!'}</h3><p id="clkP">${left > 0 ? `${lN} and ${pN}, explain yourselves. Everyone else, grill them.` : 'Talk is over. Vote now.'}</p><div class="clkBtns"><button class="link" id="clkAgain">Restart</button><button class="link" id="clkSkip">Skip</button></div></div></div>`;
+  }
+  function clockLeft() { if (!hrClock || hrClock.skip) return 0; return Math.max(0, Math.ceil((hrClock.end - Date.now()) / 1000)); }
+  function tickClock() {
+    const el = document.getElementById('hrClock'); if (!el || !hrClock) return;
+    const left = clockLeft();
+    const n = document.getElementById('clkN'); if (n && n.textContent !== String(left)) n.textContent = String(left);
+    el.classList.toggle('low', left > 0 && left <= 10); el.classList.toggle('done', left <= 0);
+    if (left <= 0) {
+      const h = document.getElementById('clkH'), p = document.getElementById('clkP');
+      if (h && h.textContent !== 'Time\'s up!') { h.textContent = 'Time\'s up!'; if (p) p.textContent = 'Talk is over. Vote now.'; }
+      if (!hrClock.buzzed) { hrClock.buzzed = true; if (!hrClock.skip) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { /* no vibrate */ } } }
+    }
+  }
+  setInterval(tickClock, 250);
 
   function gameHtml() {
     const v = curView();
@@ -607,6 +630,8 @@
       afterLocal();
     });
     on('#cont', () => doAct('cont'));
+    on('#clkSkip', () => { if (hrClock) { hrClock.skip = true; hrClock.buzzed = true; } tickClock(); });
+    on('#clkAgain', () => { if (hrClock) { hrClock.skip = false; hrClock.buzzed = false; hrClock.end = Date.now() + CLOCK * 1000; } const h = document.getElementById('clkH'), p = document.getElementById('clkP'); if (h) h.textContent = 'HR clock is running'; if (p && curView()) { const v = curView(); p.textContent = `${nm(v, v.ship.lead)} and ${nm(v, v.ship.partner)}, explain yourselves. Everyone else, grill them.`; } tickClock(); });
     on('#mailok', () => { buzz(15); doAct('mailSeen'); });
     a.querySelectorAll('[data-f]').forEach((b) => {
       b.onclick = () => {

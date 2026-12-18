@@ -13,3 +13,6 @@ All characters, companies and places in the game are made up.
 ## Mailroom and fired players
 
 Each shipment, one player who isn't on the team (two with 8 or more players) works the mailroom and secretly sees how many of the 4 files are leaky. Fired players still vote in HR inquiries.
+
+## HR clock
+After a leak, once both HR statements are shown, a 30-second clock runs on every phone while the Lead and Partner explain themselves. Anyone can tap Skip or Restart on their own phone. Voting is open the whole time.

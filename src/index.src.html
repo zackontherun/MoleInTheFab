@@ -200,6 +200,14 @@ details{margin-top:14px;text-align:left}summary{font-weight:800;cursor:pointer;p
 .mailCount .fileB.mini{width:54px;padding:4px;pointer-events:none}
 .mailCount b{font-size:22px}.mailCount span{font-size:14px;opacity:.8}
 .mailNote{background:#fff7e0;color:#3a2a00;border-radius:14px;padding:8px 12px;margin:0 0 10px;font-size:15px;text-align:center}
+.hrClock{display:flex;gap:12px;align-items:center;background:#fff8e6;border:2px solid #f2c94c;border-radius:18px;padding:10px 12px;margin:0 0 12px;text-align:left;transition:background .3s,border-color .3s}
+.hrClock .ring{flex:0 0 64px;height:64px;border-radius:50%;background:#f2c94c;display:grid;place-items:center;align-content:center;color:#3a2a00}
+.hrClock .ring b{font-size:28px;line-height:1;font-variant-numeric:tabular-nums}.hrClock .ring small{font-size:11px;font-weight:700}
+.hrClock .ct{flex:1;min-width:0}.hrClock h3{margin:0 0 2px;font-size:16px}.hrClock p{margin:0;font-size:14px}
+.hrClock .clkBtns{display:flex;gap:16px;margin-top:4px}.hrClock .clkBtns .link{padding:6px 0;min-height:36px}
+.hrClock.low{border-color:#eb5757;background:#ffecec}.hrClock.low .ring{background:#eb5757;color:#fff;animation:clkPulse 1s infinite}
+.hrClock.done{border-color:#bbb;background:#f1f1f1}.hrClock.done .ring{background:#9aa0a6;color:#fff;animation:none}
+@keyframes clkPulse{50%{transform:scale(1.07)}}
 .stmts{border-radius:18px;padding:10px;margin-bottom:12px;display:grid;gap:6px;text-align:left}
 .stmts.ok{background:var(--goodL)}.stmts.clash{background:var(--badL)}
 .stmts div{display:grid;background:#ffffffaa;border-radius:12px;padding:6px 10px}
