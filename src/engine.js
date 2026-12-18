@@ -793,7 +793,7 @@
     const V = {
       n: S.players.length,
       players: S.players.map((p, i) => ({
-        name: p.name, av: p.av, out: p.out, why: p.why,
+        name: p.name, av: p.av, out: p.out, why: p.why, bot: !!p.bot,
         susp: suspended(S, i) && !p.out,
         role: over ? p.role : null,
       })),

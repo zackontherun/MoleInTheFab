@@ -421,8 +421,9 @@
       <p class="modeLabel">${edition(L.night, L.starter)}${L.night ? ' · Adult comedy' : ''}</p>
       <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><button class="ghost sm" id="copy">Copy invite link</button></div>
       ${host && NET.room && NET.room.relays != null ? `<p class="fine netStat">v${APP_VER} · ${NET.room.relays ? 'online relays ready: ' + NET.room.relays + ' of 2' : 'relays not reachable, direct link only'}</p>` : ''}
-      <p class="hint">Friends tap Play online, then type this code.${n < M.MIN ? ` Need ${M.MIN - n} more to start.` : ''}</p>
-      <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${Art.mystery()}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
+      <p class="hint">Friends tap Play online, then type this code.${n < M.MIN ? ` Need ${M.MIN - n} more to start${host ? ', or add bots' : ''}.` : ''}</p>
+      <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${Art.mystery()}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.bot ? ' <em>bot</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
+      ${host && n < M.MAX ? `<button class="ghost big" id="addbot">+ Add a bot<small>${n < M.MIN ? 'Fill empty seats. Bots play on your phone.' : 'Bots play on your phone.'}</small></button>` : ''}
       ${host ? `<button class="go big" id="ostart" ${n < M.MIN || n > M.MAX ? 'disabled' : ''}>Start with ${n} players</button>` : '<p class="wait">Waiting for the host to start…</p>'}
       <p class="fine">Take turns leading in the order shown above. Everyone gets a random character when the game starts.</p>
       <input type="hidden" id="link" value="${esc(link)}">
@@ -1039,6 +1040,7 @@
       on('#leave', () => confirmSheet('Leave the room?', NET && NET.host ? 'Everyone in the room will be sent home.' : 'You can rejoin with the same code.', 'Leave', () => { netLeave(true); screen = 'home'; render(); }));
       on('#copy', () => copyText($('#link').value, 'Invite link copied'));
       on('#ostart', () => hostStart());
+      on('#addbot', () => hostAddBot());
       a.querySelectorAll('[data-kick]').forEach((b) => { b.onclick = () => hostKickLobby(+b.dataset.kick); });
       return;
     }
@@ -1207,13 +1209,22 @@
     render();
   }
   let botTimer = null;
+  // bots run in practice mode, and in an online room where the host added bot seats
+  const botsOn = () => !!S && (MODE === 'local' ? !!S.botMode : (MODE === 'online' && !!NET && !!NET.host && S.players.some((p) => p.bot)));
   function scheduleBots() {
-    if (botTimer || !S || !S.botMode || MODE !== 'local' || screen !== 'game') return;
-    botTimer = setTimeout(() => { botTimer = null; if (document.querySelector('#veil')) { scheduleBots(); return; } if (S && S.botMode && screen === 'game' && botStep()) { keepScroll = true; afterLocal(true); } }, 900);
+    if (botTimer || !botsOn() || screen !== 'game') return;
+    botTimer = setTimeout(() => {
+      botTimer = null;
+      if (!botsOn() || screen !== 'game') return;
+      if (MODE === 'local') { if (document.querySelector('#veil')) { scheduleBots(); return; } if (botStep()) { keepScroll = true; afterLocal(true); } return; }
+      // online: the host's phone plays the bot seats and sends the result to everyone
+      if (botStep()) { keepScroll = true; hostSync(); render0(); }
+    }, MODE === 'local' ? 900 : 1100);
   }
   // one round of bot moves; returns true if any bot acted
   function botStep() {
-    const isBot = (i) => i !== 0 && !S.players[i].out;
+    const botSeat = (i) => (S.botMode ? i !== 0 : !!S.players[i].bot);
+    const isBot = (i) => botSeat(i) && !S.players[i].out;
     const spy = (i) => S.players[i].role !== 'eng';
     const R = Math.random;
     const pickR = (a) => a[Math.floor(R() * a.length)];
@@ -1281,12 +1292,12 @@
         A(seat, 'stmt', say);
       }); break;
       case 'receipt': S.players.forEach((p, i) => {
-        if (i === 0 || p.why === 'left' || S.night.receipt.ballots[i] != null) return;
+        if (!botSeat(i) || p.why === 'left' || S.night.receipt.ballots[i] != null) return;
         const odds = i === S.night.date ? 0.12 : i === S.night.ex ? 0.92 : spy(i) ? 0.3 : 0.77;
         A(i, 'release', R() < odds);
       }); break;
       case 'inquiry': S.players.forEach((p, i) => {
-        if (i === 0 || p.why === 'left' || S.inq[i] != null) return;
+        if (!botSeat(i) || p.why === 'left' || S.inq[i] != null) return;
         const L = S.ship.lead, P = S.ship.partner;
         let c;
         if (S.direct && !spy(i) && [L, P].includes(i)) c = i === L ? 'partner' : 'lead';
@@ -1409,7 +1420,7 @@
   // Online relay: phones on 4G often can't link directly, so moves go through a free public
   // MQTT relay (like a normal game server). Two relays at once, so one being down doesn't stop a game.
   // The direct PeerJS link is only the last backup. Anyone who knows the room code could read the moves and names.
-  const APP_VER = '2.1.0';
+  const APP_VER = '2.2.0';
   const RELAY_URL = 'wss://public.cloud.shiftr.io';
   const RELAY_URL2 = 'wss://broker.emqx.io:8084/mqtt';
   const RELAY_STALE = 120000;
@@ -1714,11 +1725,19 @@
     if (s.c) { s.c.send({ t: 'kicked' }); setTimeout(() => s.c && s.c.close(), 300); }
     NET.seats.splice(i, 1); hostSync(); render();
   }
+  const BOT_NAMES = ['Byte', 'Widget', 'Pixel', 'Sprocket', 'Gizmo', 'Bolt', 'Chip', 'Ratchet', 'Cog', 'Servo'];
+  function hostAddBot() {
+    if (!NET || !NET.host || S || NET.seats.length >= M.MAX) return;
+    const nm = BOT_NAMES.map((b) => 'Bot ' + b).find((b) => !NET.seats.some((s) => s.name.toLowerCase() === b.toLowerCase())) || 'Bot ' + NET.seats.length;
+    const fr = Art.CHARS.map((_, k) => k).filter((k) => !NET.seats.some((s) => s.av === k));
+    NET.seats.push({ name: nm, av: fr.length ? fr[Math.floor(Math.random() * fr.length)] : 0, token: 'bot-' + Math.random().toString(36).slice(2, 10), online: true, c: null, bot: true });
+    hostSync(); render();
+  }
   function hostStart() {
     const n = NET.seats.length; if (n < M.MIN || n > M.MAX) return;
     S = deal(NET.seats.map((s) => s.name));
     const avs = Art.deal(n);
-    S.players.forEach((p, i) => { p.av = avs[i]; NET.seats[i].av = avs[i]; });
+    S.players.forEach((p, i) => { p.av = avs[i]; NET.seats[i].av = avs[i]; if (NET.seats[i].bot) p.bot = true; });
     screen = 'game'; hostSync(); render();
   }
   function hostAct(seat, name, arg, quiet) {
@@ -1726,11 +1745,11 @@
     if (name === 'remove' && seat !== 0) return;
     const err = M.act(S, seat, name, arg);
     if (err) { if (seat === 0) toast(err); else { const s = NET.seats[seat]; if (s && s.c) s.c.send({ t: 'err', msg: err, soft: true }); } return; }
-    hostSync(); closeSheetIfStale(); render0();
+    hostSync(); closeSheetIfStale(); render0(); scheduleBots();
   }
   function hostSync() {
     if (!NET || !NET.host) return;
-    const lobby = { night: afterHours(), starter: starterOn(), players: NET.seats.map((s) => ({ name: s.name, av: s.av, online: !!s.online })) };
+    const lobby = { night: afterHours(), starter: starterOn(), players: NET.seats.map((s) => ({ name: s.name, av: s.av, online: !!s.online, bot: !!s.bot })) };
     NET.lobby = lobby;
     NET.seats.forEach((s, i) => {
       if (!s.c) return;
