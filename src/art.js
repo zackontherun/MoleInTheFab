@@ -1,4 +1,4 @@
-/* Chip Empire art: small inline SVG chibi drawings. All original. */
+/* HR Has Entered the Chat art: small inline SVG chibi drawings. All original. */
 var Art = (() => {
   const svg = (inner, vb = '0 0 40 40', cls = '') => `<svg viewBox="${vb}" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${inner}</svg>`;
   // big shiny chibi eyes, blush and a small smile

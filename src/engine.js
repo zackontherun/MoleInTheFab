@@ -1,4 +1,4 @@
-// Chip Empire: game rules. Pure state + actions, no DOM.
+// HR Has Entered the Chat: game rules. Pure state + actions, no DOM.
 // The host (or the one shared phone) keeps the full state; each phone only sees viewFor(S, seat).
 (function (root) {
   'use strict';
@@ -36,12 +36,14 @@
     return arr;
   }
 
-  function newGame(names, seed) {
+  function newGame(names, seed, opts) {
+    opts = opts || {};
     const n = names.length;
     if (n < MIN || n > MAX) throw new Error('Need 5 to 10 players');
     const S = {
       v: 1, seed: (seed == null ? Math.floor(Math.random() * 2 ** 31) : seed) >>> 0, ticks: 0,
-      players: names.map((name) => ({ name: String(name).slice(0, 14), role: 'eng', out: false, why: '' })),
+      players: names.map((name) => ({ name: String(name).slice(0, 14), role: 'eng', out: false, why: '', mission: null,
+        st: { backs: 0, blocks: 0, teams: 0, leakTeams: 0, cleanTeams: 0, leakBacked: 0, inq: 0, susp: 0, leadsOk: 0 } })),
       deck: [], discard: [],
       launches: 0, leaks: 0, grid: 0,
       nom: 0, lead: 0, partner: null, lastTeam: [], susp: {},
@@ -49,6 +51,7 @@
       hand: null, plays: {}, ship: null, inq: {}, inqShown: null,
       power: null, privateSeen: {}, peeked: null, checks: [],
       log: [], winner: null, why: '', headline: '',
+      used: {}, stmt: null, stmtShown: null, scandal: null, awards: null, missionsOn: opts.missions !== false,
     };
     const [e, m] = ROLE_COUNTS[n];
     const roles = [];
@@ -61,6 +64,7 @@
     for (let i = 0; i < DECK_LEAK; i++) S.deck.push('L');
     shuffle(S, S.deck);
     S.lead = Math.floor(rand(S) * n);
+    if (S.missionsOn) { const ms = shuffle(S, MISSIONS.map((m, i) => i)); S.players.forEach((p, i) => { p.mission = ms[i % ms.length]; }); }
     S.log.push('The board meets. Somebody in this room is selling chip secrets to China.');
     return S;
   }
@@ -112,11 +116,38 @@
   }
 
   const CLEAN_LINES = [
-    'The new chip ships on time. The stock jumps 6%.',
-    'A clean launch. Reviewers call it "suspiciously good".',
-    'Benchmarks crushed. The CEO does a victory lap in the canteen.',
-    'Factory yields are up. Nobody touched the secret sauce.',
-    'Launch party! The free bubble tea is actually free.',
+    'The new chip ships on time. The stock jumps 6%. Dex takes full credit on stage.',
+    'A clean launch. Reviewers call it "suspiciously good". Dex calls it "my vision".',
+    'Benchmarks crushed. Dex does a victory lap around the canteen in socks.',
+    'Factory yields are up. Nobody touched the secret sauce, not even Dex.',
+    'Launch party! The free bubble tea is actually free this time.',
+    '{L} and {P} ship a flawless chip. Dex renames it after himself.',
+    'The chip passes every test. Dex announces a sequel before lunch.',
+    'Clean launch. Dex sends a company-wide email that just says "LEGENDS".',
+    'A spotless shipment. Dex tries to ring the stock exchange bell. It is a Saturday.',
+    'The new chip runs so cool that Dex uses it to chill his kopi.',
+    'Clean launch. Analysts upgrade the stock. Dex upgrades his office chair to a throne.',
+    '{L} and {P} deliver early. Dex asks if they can deliver yesterday next time.',
+    'A perfect chip. Dex calls it "a moonshot". It is a phone chip.',
+    'Clean launch. Dex gives everyone a bonus of one free parking hour.',
+    'The chip ships with zero bugs. QA is suspicious and runs the tests again.',
+    'Clean launch. Dex films a victory video. It has 14 views, all from Dex.',
+    'Shipment clean. Dex promises the board "infinite growth". Finance quietly sighs.',
+    'Clean files only. Dex is so proud he tries to hug the server rack.',
+    'A smooth launch. Dex announces a company song. Nobody asked for a company song.',
+    '{L} and {P} ship clean. Dex forgets their names in the thank-you speech.',
+    'The chip is a hit. Dex orders a gold-plated wafer for his desk.',
+    'Clean launch. The canteen celebrates with extra chilli. Auntie Mei approves.',
+    'Clean shipment. Dex declares a public holiday. HR says he can\'t do that.',
+    'The launch goes perfectly. Dex insists it was his idea in the shower.',
+    'Clean chip, happy customers. Dex releases a limited-edition company hoodie at S$400.',
+    'A clean launch. The stock rises. Dex buys a second, smaller yacht.',
+    'Clean launch. Dex gives a 90-minute speech. The chip took 40 minutes to explain.',
+    'Shipment clean. Dex high-fives the intern so hard the intern files a report.',
+    'A clean launch. Dex calls it "disruptive". It just works normally.',
+    'Clean launch. Dex starts a podcast about leadership. Episode 1 is 4 hours long.',
+    'Clean files. Dex celebrates by updating his LinkedIn headline to "Visionary".',
+    'A clean chip ships. Dex tries to take the whole team out for dinner and forgets his wallet.',
   ];
   const LEAK_LINES = [
     'Chip blueprints turn up on a USB stick bound for China.',
@@ -124,12 +155,114 @@
     'Design files are found inside a shipment of mooncakes headed to China.',
     'A copy of the chip plans is emailed to China as "holiday photos".',
     'Someone faxed the whole roadmap to China. Who still owns a fax?',
+    'The chip design leaks to China. Dex blames the office plant.',
+    'Secret files reach China in a bubble tea delivery bag. The pearls were a cover.',
+    'A leak! The blueprints were hidden in Dex\'s "World\'s Best CEO" mug, which he left at the airport.',
+    'Chip plans reach China. Dex holds a press conference to say he is "deeply unbothered".',
+    'Designs leak to China via a very long WhatsApp voice note.',
+    'A leak to China. The files were zipped, password "password123". Dex picked it.',
+    'The roadmap reaches China inside a karaoke song list. Track 7 is the wafer recipe.',
+    '{L} and {P} ship a leak. Dex asks whether China at least said thank you.',
+    'Leak! The chip plans were printed on the back of the canteen menu.',
+    'Chip secrets reach China. Dex tells investors it is "free marketing".',
+    'Blueprints leak via a drone disguised as a durian. Security did not check the durian.',
+    'A leak to China. Dex responds by changing his own laptop wallpaper. Problem solved, he says.',
+    'Secrets leak inside a stack of Dex\'s autographed headshots. Nobody wanted the headshots.',
+    'The chip design reaches China on a shared Google Drive link set to "anyone with the link".',
+    'Leak! The files were taped under a table at the company dinner and dance.',
+    'Chip plans reach China. Dex announces a task force made up entirely of himself.',
+    '{L} and {P} ship a leaky file. The board demands answers. Dex demands lunch.',
+    'A leak to China. The files went out in an "out of office" auto-reply.',
+    'Designs leak to China in a box of pineapple tarts. Auntie Mei is furious about the tarts.',
+    'Secrets reach China. Dex tells the press the leak was "a beta test of transparency".',
+    'A leak! Someone screen-shared the chip plans on a public livestream. It had 3 viewers. One was China.',
+    'Chip secrets go to China. Dex hires a crisis consultant, who is also his cousin.',
+    'Leak! The wafer recipe was hidden in a crossword in the company newsletter.',
+    'A leak to China. Dex says it is fine because he "never reads emails anyway".',
+    'Blueprints reach China in the claw of a claw machine. Somebody won big.',
+    'Leak! The chip plans were in the "Lost and Found" box for three weeks.',
+    'Chip designs leak to China. Dex changes the company motto to "Trust Nobody (Except Dex)".',
   ];
+  const SCANDALS = [
+    ['Dex replied-all to 40,000 staff with a voice note of himself singing karaoke.', '{X}, give a heartfelt 15-second apology on Dex\'s behalf.'],
+    ['Dex tried to expense a superyacht as a "floating team-building venue".', '{X}, explain to the board why the yacht was essential to the business.'],
+    ['Dex announced a chip that doesn\'t exist yet, live on TV, with a price.', 'This round, the Lead must explain out loud why their Partner pick is "aligned with the vision".'],
+    ['Dex gave his personal hairstylist a company badge and stock options.', '{X}, name who you\'d trust least with the company credit card, and say why.'],
+    ['A group chat leaks: Dex called the board "my unpaid interns".', '{X}, become Dex\'s spokesperson and answer one question from the table in character.'],
+    ['Dex fired the security team for "negative energy", then rehired them as consultants at double pay.', 'On three, everyone points at their top spy suspect. {X} explains the result.'],
+    ['Dex posted the factory wifi password on social media "for transparency".', '{X}, accuse someone dramatically. They get 10 seconds to reply.'],
+    ['Dex skipped the earnings call to judge a durian-eating contest.', '{X}, give a 15-second earnings update using only buzzwords.'],
+    ['Dex gave the annual keynote entirely in Comic Sans.', '{X}, defend the person you trust most, then decide if you really mean it.'],
+    ['Dex made the company mascot a board director with full voting rights.', 'Before the vote, {X} must say which player is "most likely to be the mascot\'s puppet".'],
+    ['Dex spent the R&D budget on a statue of himself for the lobby.', '{X}, propose a new company rule. The table votes on it for fun.'],
+    ['Dex locked himself out of his office and told the press the moles did it.', '{X}, name two players you\'d never put on a team together, and say why.'],
+    ['Dex launched a coin named DexCoin. It is already worth less than a kopi.', '{X}, pitch DexCoin to the table in 15 seconds. Zero laughing allowed.'],
+    ['Dex hired a life coach for his golden retriever and billed it to HR.', '{X}, reveal one thing you noticed this game that nobody has mentioned yet.'],
+  ];
+  const MISSIONS = [
+    { id: 'boot', name: 'Corporate Bootlicker', text: 'Defend Dex out loud three times during the game.' },
+    { id: 'linked', name: 'LinkedIn Influencer', text: 'Say "synergy", "alignment" and "thought leadership" in the discussion.' },
+    { id: 'manager', name: 'Useless Middle Manager', text: 'Get the table to "take it offline" or delay a decision.' },
+    { id: 'taichi', name: 'Taichi Master', text: 'Push a suspicion off yourself and onto someone else.' },
+    { id: 'politician', name: 'Office Politician', text: 'Defend someone publicly, then vote against them later.' },
+    { id: 'consultant', name: 'Management Consultant', text: 'Explain something obvious using a made-up framework.' },
+    { id: 'future', name: 'Future CEO', text: 'Be Lead on 2 teams that get approved.', track: true },
+    { id: 'yes', name: 'Yes Man', text: 'Back every team you vote on (at least 3 votes).', track: true },
+    { id: 'hr', name: 'HR Nightmare', text: 'End up on 2 teams that face an inquiry.', track: true },
+    { id: 'gate', name: 'Gatekeeper', text: 'Block at least 4 teams.', track: true },
+  ];
+  const STMTS = ['CC', 'CL', 'LL'];
+  const STMT_TXT = { CC: '2 clean files', CL: '1 clean and 1 leaky file', LL: '2 leaky files' };
   const pick = (S, arr) => arr[Math.floor(rand(S) * arr.length)];
+  // pick without repeating within one game
+  function fresh(S, key, arr) {
+    const used = S.used[key] || (S.used[key] = []);
+    let free = arr.map((x, i) => i).filter((i) => !used.includes(i));
+    if (!free.length) { used.length = 0; free = arr.map((x, i) => i); }
+    const i = free[Math.floor(rand(S) * free.length)];
+    used.push(i);
+    return i;
+  }
+  const fill = (S, t, L, P, X) => t.replace(/\{L\}/g, L != null ? S.players[L].name : 'The team').replace(/\{P\}/g, P != null ? S.players[P].name : 'friend').replace(/\{X\}/g, X != null ? S.players[X].name : 'Someone');
 
   function endGame(S, winner, why) {
     S.winner = winner; S.why = why; S.phase = 'over';
     S.log.push(why);
+    S.awards = review(S);
+  }
+  function missionDone(S, p) {
+    const m = MISSIONS[p.mission]; if (!m || !m.track) return null;
+    const st = p.st;
+    if (m.id === 'future') return st.leadsOk >= 2;
+    if (m.id === 'yes') return st.backs >= 3 && st.blocks === 0;
+    if (m.id === 'hr') return st.inq >= 2;
+    if (m.id === 'gate') return st.blocks >= 4;
+    return null;
+  }
+  // The end-of-game performance review: funny awards from what people actually did.
+  function review(S) {
+    const P = S.players.map((p, i) => ({ i, p, st: p.st }));
+    const out = [], used = new Set();
+    const best = (score, min) => {
+      const c = shuffle(S, P.filter((x) => !used.has(x.i))).map((x) => ({ x, s: score(x) })).filter((y) => y.s >= min);
+      c.sort((u, w) => w.s - u.s);
+      return c.length ? c[0].x : null;
+    };
+    const add = (x, title, line) => { if (!x) return; used.add(x.i); out.push({ p: x.i, title, line }); };
+    const spyTeams = best((x) => (isSpy(x.p.role) ? x.st.leakTeams : -1), 1);
+    add(spyTeams, 'Outstanding Achievement in Betrayal', `On ${spyTeams && spyTeams.st.leakTeams} leaky shipment${spyTeams && spyTeams.st.leakTeams > 1 ? 's' : ''} while demanding "more transparency".`);
+    const eom = best((x) => x.st.leakBacked, 2);
+    add(eom, 'Employee of the Month', `Backed ${eom && eom.st.leakBacked} teams that went on to leak to China. Very supportive.`);
+    const blocker = best((x) => x.st.blocks, 3);
+    add(blocker, 'Most Politically Dangerous', `Blocked ${blocker && blocker.st.blocks} teams. Somehow still employed.`);
+    const hr = best((x) => x.st.susp * 2 + x.st.inq, 2);
+    add(hr, 'HR\'s Most Frequent Visitor', `Faced ${hr && hr.st.inq} inquir${hr && hr.st.inq === 1 ? 'y' : 'ies'}. HR has a chair with their name on it.`);
+    const work = best((x) => (x.p.role === 'eng' ? x.st.cleanTeams : -1), 2);
+    add(work, 'Actually Did Their Job', `Shipped ${work && work.st.cleanTeams} clean chips. Dex took credit for all of them.`);
+    const ghost = P.filter((x) => !used.has(x.i) && x.st.teams === 0 && !x.p.out);
+    if (ghost.length) add(ghost[Math.floor(rand(S) * ghost.length)], 'Corporate Survivor', 'Never shipped a single file. Kept full salary and benefits.');
+    out.push({ p: -1, title: 'Dex Marlow, CEO', line: S.winner === 'spy' ? 'Now "on sabbatical". Has asked HR if the yacht counts as a home office.' : 'Gave himself a bonus for "personally stopping the spies". Was at a durian contest.' });
+    return out;
   }
 
   function checkTracks(S) {
@@ -141,14 +274,25 @@
   function startRound(S) {
     S.nom++;
     S.partner = null; S.votes = {}; S.voteShown = null; S.hand = null; S.plays = {}; S.inq = {}; S.inqShown = null;
-    S.power = null; S.privateSeen = {}; S.peeked = null;
+    S.power = null; S.privateSeen = {}; S.peeked = null; S.stmt = null; S.stmtShown = null; S.scandal = null;
+    if (S.nom >= 3 && S.nom % 3 === 0) {
+      const k = fresh(S, 'scandal', SCANDALS);
+      const al = alive(S);
+      const x = al[Math.floor(rand(S) * al.length)];
+      S.scandal = { text: SCANDALS[k][0], prompt: fill(S, SCANDALS[k][1], null, null, x), who: x };
+      S.log.push('Dex scandal: ' + SCANDALS[k][0]);
+    }
     S.phase = 'nominate';
   }
 
   function afterShipment(S) {
     // called when the result screen is dismissed
     const sh = S.ship;
-    if (sh.kind === 'leak' && !sh.deadline) { S.phase = 'inquiry'; S.inq = {}; S.inqShown = null; return; }
+    if (sh.kind === 'leak' && !sh.deadline) {
+      S.stmt = {}; S.stmtShown = null; S.inq = {}; S.inqShown = null; S.phase = 'hr';
+      [sh.lead, sh.partner].forEach((i) => { S.players[i].st.inq++; });
+      return;
+    }
     afterInquiry(S);
   }
   function afterInquiry(S) {
@@ -157,8 +301,16 @@
       const track = sh.kind === 'clean' ? 'launch' : 'leak';
       const mark = sh.kind === 'clean' ? S.launches : S.leaks;
       const pw = POWERS[track][mark];
-      if (pw && !S.players[sh.lead].out) {
-        S.power = { kind: pw, by: sh.lead, target: null, result: null };
+      let by = null;
+      if (pw) {
+        if (!S.players[sh.lead].out && !suspended(S, sh.lead)) by = sh.lead;
+        else if (sh.partner != null && !S.players[sh.partner].out && !suspended(S, sh.partner)) {
+          by = sh.partner;
+          S.log.push(`${S.players[sh.lead].name} is suspended, so ${S.players[by].name} takes the power instead.`);
+        } else S.log.push('Both of the team are suspended, so the power is lost in the scandal.');
+      }
+      if (pw && by != null) {
+        S.power = { kind: pw, by, target: null, result: null };
         if (pw === 'peek') {
           if (S.deck.length < 3) { S.deck = S.deck.concat(shuffle(S, S.discard)); S.discard = []; }
           S.power.result = S.deck.slice(0, 3);
@@ -179,7 +331,13 @@
     const kind = leaky ? 'leak' : 'clean';
     const before = S.leaks;
     S.ship = { cards: cards.slice(), kind, leaky, deadline: !!deadline, lead: S.lead, partner: S.partner };
-    if (kind === 'clean') { S.launches++; S.headline = pick(S, CLEAN_LINES); } else { S.leaks++; S.headline = pick(S, LEAK_LINES); }
+    const L = deadline ? null : S.lead, P = deadline ? null : S.partner;
+    if (kind === 'clean') { S.launches++; S.headline = fill(S, CLEAN_LINES[fresh(S, 'c', CLEAN_LINES)], L, P); }
+    else { S.leaks++; S.headline = fill(S, LEAK_LINES[fresh(S, 'l', LEAK_LINES)], L, P); }
+    if (!deadline) {
+      [S.lead, S.partner].forEach((i) => { const st = S.players[i].st; st.teams++; if (kind === 'leak') st.leakTeams++; else st.cleanTeams++; });
+      if (kind === 'leak' && S.voteShown) Object.keys(S.voteShown.votes).forEach((i) => { if (S.voteShown.votes[i]) S.players[i].st.leakBacked++; });
+    }
     S.log.push(deadline
       ? `Deadline! A file shipped with no team: ${kind === 'clean' ? 'clean launch' : 'a leak to China'}.`
       : `${S.players[S.lead].name} and ${S.players[S.partner].name} shipped ${kind === 'clean' ? 'a clean launch' : (leaky === 2 ? 'TWO leaky files' : 'a leaky file')}.`);
@@ -216,7 +374,10 @@
         const backs = need.filter((i) => S.votes[i]).length;
         const ok = backs > need.length - backs;
         S.voteShown = { votes: { ...S.votes }, ok, backs, blocks: need.length - backs, lead: S.lead, partner: S.partner };
-        S.log.push(`Vote on ${S.players[S.lead].name} + ${S.players[S.partner].name}: ${backs} back, ${need.length - backs} block. ${ok ? 'Approved.' : 'Blocked.'}`);
+        need.forEach((i) => { if (S.votes[i]) S.players[i].st.backs++; else S.players[i].st.blocks++; });
+        if (ok) S.players[S.lead].st.leadsOk++;
+        const who = (yes) => need.filter((i) => !!S.votes[i] === yes).map((i) => S.players[i].name).join(', ') || 'nobody';
+        S.log.push(`Vote on ${S.players[S.lead].name} + ${S.players[S.partner].name}: ${ok ? 'approved' : 'blocked'}. Back: ${who(true)}. Block: ${who(false)}.`);
         S.phase = 'voted';
       }
       return null;
@@ -268,6 +429,8 @@
       if (!who) return 'Not on the team';
       if (S.plays[who] != null) return 'Already played';
       if (!(i === 0 || i === 1)) return 'Pick a file';
+      const two = who === 'lead' ? S.hand.keep : S.hand.give;
+      if (S.players[seat].role === 'eng' && two[i] === 'L' && two.includes('C')) return 'Engineers must ship a clean file when they have one';
       S.plays[who] = i;
       if (S.plays.lead != null && S.plays.partner != null) {
         const a = S.hand.keep[S.plays.lead], b = S.hand.give[S.plays.partner];
@@ -276,6 +439,16 @@
         resolveShipment(S, shipped, false);
       }
       return null;
+    },
+    stmt(S, seat, c) {
+      if (S.phase !== 'hr') return 'Not now';
+      const sh = S.ship;
+      const who = seat === sh.lead ? 'lead' : seat === sh.partner ? 'partner' : null;
+      if (!who) return 'Only the team gives a statement';
+      if (S.stmt[who] != null) return 'Already given';
+      if (!STMTS.includes(c)) return 'Pick one';
+      S.stmt[who] = c;
+      return stmtCheck(S);
     },
     inq(S, seat, choice) {
       if (S.phase !== 'inquiry') return 'Not now';
@@ -291,7 +464,7 @@
         else if (c.partner > c.lead && c.partner > c.none) out = 'partner';
         const who = out === 'none' ? null : (out === 'lead' ? S.ship.lead : S.ship.partner);
         if (who != null && !S.players[who].out) {
-          S.susp[who] = S.nom + 1 + SUSPEND_FOR;
+          S.susp[who] = S.nom + 1 + SUSPEND_FOR; S.players[who].st.susp++;
           S.log.push(`Inquiry: ${S.players[who].name} is suspended for 2 rounds.`);
         } else S.log.push('Inquiry: nobody is suspended.');
         S.inqShown = { counts: c, out, who, votes: { ...S.inq } };
@@ -344,11 +517,24 @@
       }
       if (S.phase === 'vote') { delete S.votes[p]; return recount(S); }
       if (S.phase === 'inquiry') { delete S.inq[p]; return recountInq(S); }
+      if (S.phase === 'hr') return stmtCheck(S);
       if ((S.phase === 'nominate' && S.lead === p) || (S.phase === 'power' && S.power.by === p)) { nextRound(S); return null; }
       if (S.phase === 'nominate' && S.partner === p) S.partner = null;
       return null;
     },
   };
+  function stmtCheck(S) {
+    const sh = S.ship;
+    const gone = (i) => S.players[i].out;
+    if ((S.stmt.lead != null || gone(sh.lead)) && (S.stmt.partner != null || gone(sh.partner))) {
+      const a = S.stmt.lead, b = S.stmt.partner;
+      S.stmtShown = { lead: a || null, partner: b || null, match: a != null && a === b };
+      const say = (c) => STMT_TXT[c] || 'no statement';
+      S.log.push(`HR statements: ${S.players[sh.lead].name} says they passed ${say(a)}; ${S.players[sh.partner].name} says they got ${say(b)}.`);
+      S.phase = 'inquiry'; S.inq = {}; S.inqShown = null;
+    }
+    return null;
+  }
   function recount(S) {
     const need = alive(S);
     if (need.length && need.every((i) => S.votes[i] != null)) {
@@ -387,7 +573,7 @@
       phase: S.phase, seen: S.seen.slice(),
       voted: Object.keys(S.votes).map(Number), voteShown: S.voteShown,
       inqd: Object.keys(S.inq).map(Number), inqShown: S.inqShown,
-      ship: S.ship && (S.phase === 'result' || S.phase === 'inquiry' || S.phase === 'inquired' || over) ? S.ship : (S.ship ? { ...S.ship, cards: null } : null),
+      ship: S.ship && (S.phase === 'result' || S.phase === 'hr' || S.phase === 'inquiry' || S.phase === 'inquired' || over) ? S.ship : (S.ship ? { ...S.ship, cards: null } : null),
       headline: S.headline,
       power: S.power ? { kind: S.power.kind, by: S.power.by, target: S.power.kind === 'fire' ? S.power.target : (S.power.target != null ? S.power.target : null) } : null,
       played: { lead: S.plays.lead != null, partner: S.plays.partner != null },
@@ -395,6 +581,12 @@
       log: S.log.slice(-30),
       winner: S.winner, why: S.why,
       checksPublic: S.checks.map((c) => ({ by: c.by, target: c.target })),
+      scandal: S.scandal,
+      stmtDone: S.stmt ? { lead: S.stmt.lead != null, partner: S.stmt.partner != null } : null,
+      stmtShown: S.stmtShown,
+      fresh: S.players.map((p) => p.st.teams === 0),
+      awards: over ? S.awards : null,
+      missions: over ? S.players.map((p) => (p.mission != null ? { ...MISSIONS[p.mission], done: missionDone(S, p) } : null)) : null,
       me: null,
     };
     if (seat >= 0 && S.players[seat]) {
@@ -404,12 +596,14 @@
       if (S.phase === 'play' && seat === S.lead) { me.two = S.hand.keep.slice(); me.played = S.plays.lead; }
       if (S.phase === 'play' && seat === S.partner) { me.two = S.hand.give.slice(); me.played = S.plays.partner; }
       if (S.phase === 'power' && seat === S.power.by) { me.power = { ...S.power }; }
+      if (S.phase === 'hr' && S.stmt) { if (seat === S.ship.lead) me.myStmt = S.stmt.lead; if (seat === S.ship.partner) me.myStmt = S.stmt.partner; }
+      if (p.mission != null) me.mission = MISSIONS[p.mission];
       V.me = me;
     }
     return V;
   }
 
-  const api = { newGame, act, viewFor, alive, partnerChoices, knows, isSpy, ROLE_COUNTS, MIN, MAX, WIN, POWERS, DEADLOCK };
+  const api = { STMTS, STMT_TXT, MISSIONS, newGame, act, viewFor, alive, partnerChoices, knows, isSpy, ROLE_COUNTS, MIN, MAX, WIN, POWERS, DEADLOCK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Mole = api;
 })(typeof window !== 'undefined' ? window : globalThis);
