@@ -150,5 +150,8 @@ var Art = (() => {
   const back = () => svg(`<rect x="6" y="3" width="28" height="34" rx="3" fill="#2f3b48" stroke="#8aa0b6" stroke-width="1.4"/><path d="M12 12h16M12 17h16M12 22h10" stroke="#8aa0b6" stroke-width="2" stroke-linecap="round"/><circle cx="27" cy="29" r="3.5" fill="#ffd166"/>`);
   const ship = () => svg(`<rect x="3" y="17" width="34" height="13" rx="2" fill="#ef476f"/><path d="M9 17v13M15 17v13M21 17v13M27 17v13" stroke="#c22f55" stroke-width="1.4"/><path d="M2 31h36l-4 6H6z" fill="#264653"/>`);
   const rocket = () => svg(`<path d="M20 3q9 7 8 20l-8 5-8-5q-1-13 8-20z" fill="#fff" stroke="#1f9d61" stroke-width="1.5"/><circle cx="20" cy="15" r="3.5" fill="#7fd3ff" stroke="#1f9d61" stroke-width="1.3"/><path d="M12 23l-5 6 6-1M28 23l5 6-6-1" fill="#1f9d61"/><path d="M17 29q3 9 3 9t3-9" fill="#ffb703"/>`);
-  return { CHARS, BASE, setCast, setOne, castOf, isEdited, DEFS, avatar, role, file, back, ship, rocket, svg };
+  const mystery = () => svg(`<circle cx="20" cy="20" r="19.5" fill="#ffffff22"/><text x="20" y="27.5" text-anchor="middle" font-size="21" font-weight="800" fill="#ffffffcc" font-family="system-ui,sans-serif">?</text>`);
+  // deal n different characters at random
+  const deal = (n) => { const a = CHARS.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
+  return { mystery, deal, CHARS, BASE, setCast, setOne, castOf, isEdited, DEFS, avatar, role, file, back, ship, rocket, svg };
 })();

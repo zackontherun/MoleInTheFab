@@ -9,10 +9,30 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
   };
-  const PREFS = 'mole.prefs.v1', SAVE = 'mole.game.v1', SESS = 'mole.online.v1', CAST = 'mole.cast.v1';
+  const PREFS = 'mole.prefs.v1', SAVE = 'mole.game.v1', SESS = 'mole.online.v1', PUBC = 'mole.pubcast.v1', DRAFT = 'mole.castdraft.v1', GHT = 'mole.ghtoken.v1';
+  // the cast everyone plays with lives in cast.json on the site; the admin edits a draft on their own phone, then publishes it
+  const GH = { owner: 'Zackontherun', repo: 'MoleInTheFab', path: 'cast.json', branch: 'main' };
+  let PUB = store.get(PUBC, []);
+  if (!Array.isArray(PUB)) PUB = [];
   let castFromHost = false;
-  const ownCast = () => { Art.setCast(store.get(CAST, [])); castFromHost = false; };
-  const saveCast = () => { const c = Art.castOf(); try { localStorage.setItem(CAST, JSON.stringify(c)); return true; } catch (e) { return false; } };
+  const ownCast = () => { Art.setCast(screen === 'cast' ? draftNow() : PUB); castFromHost = false; };
+  const draftNow = () => { const d = store.get(DRAFT, null); return Array.isArray(d) ? d : PUB; };
+  const saveDraft = () => { try { localStorage.setItem(DRAFT, JSON.stringify(Art.castOf())); return true; } catch (e) { return false; } };
+  const sameCast = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  async function loadPub() {
+    try {
+      const r = await fetch(`cast.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const j = await r.json(); const list = j && Array.isArray(j.cast) ? j.cast : null;
+      if (!list) return;
+      Art.setCast(list); const clean = Art.castOf(); Art.setCast(screen === 'cast' ? draftNow() : PUB);
+      if (sameCast(clean, PUB)) return;
+      PUB = clean; try { localStorage.setItem(PUBC, JSON.stringify(PUB)); } catch (e) { /* full: still used this visit */ }
+      if (castFromHost || screen === 'cast') return;
+      Art.setCast(PUB);
+      if (screen === 'home' || screen === 'setup' || screen === 'lobby') render(); else if (screen === 'game') render0();
+    } catch (e) { /* offline or no file: keep what we have */ }
+  }
   const prefs = store.get(PREFS, {});
   const savePrefs = () => store.set(PREFS, prefs);
   const CEO = 'Dex Marlow', CO = 'Quarkwell Chips';
@@ -132,26 +152,99 @@
         ${sess && sess.code && !NET ? `<button class="go big" id="rejoin">Rejoin room ${esc(sess.code)}</button>` : ''}
         <button class="${saved && saved.phase !== 'over' ? 'ghost' : 'go'} big" id="local">Play on one phone<small>Pass the phone around the table</small></button>
         <button class="ghost big" id="online">Play online<small>Everyone on their own phone, with a room code</small></button>
-        <div class="row links"><button class="link" id="how">How to play</button><button class="link" id="cast">Edit characters</button></div>
+        <div class="row links"><button class="link" id="how">How to play</button><button class="link" id="cast">Characters (admin)</button></div>
       </div>
       <p class="fine">5 to 10 players. About 20 to 30 minutes. Made-up company, made-up people.</p>
     </main>`;
   }
 
+  function pubBoxHtml() {
+    const draft = !sameCast(Art.castOf(), PUB);
+    const tok = !!store.get(GHT, '');
+    return `<div class="pubBox ${draft ? 'dirty' : ''}"><b>${draft ? 'You have changes nobody else sees yet.' : 'Everyone has this cast.'}</b>
+        <button class="go" id="publish" ${draft ? '' : 'disabled'}>Publish to everyone</button>
+        ${draft ? '<button class="ghost sm" id="discard">Undo my changes</button>' : ''}
+        <button class="ghost sm" id="tokB">${tok ? 'Publishing key: saved' : 'Set up publishing key'}</button></div>`;
+  }
+  function bindPubBox() {
+    const on = (sel, f) => { const el = $(sel); if (el) el.onclick = f; };
+    on('#tokB', () => keySheet());
+    on('#discard', () => confirmSheet('Undo your changes?', 'The cast goes back to what everyone has now.', 'Undo changes', () => { store.del(DRAFT); Art.setCast(PUB); render(); }));
+    on('#publish', () => {
+      if (!store.get(GHT, '')) { keySheet(); return; }
+      confirmSheet('Publish to everyone?', 'Every phone that opens Chip Empire gets this cast within a minute or two.', 'Publish', async () => {
+        const b = $('#publish'); if (b) { b.disabled = true; b.textContent = 'Publishing…'; }
+        const r = await publishCast();
+        if (r.ok) { render(); toast('Published. Other phones get it within a minute or two.'); return; }
+        render(); const err = $('#err'); if (err) { err.textContent = PUB_ERR[r.err] || PUB_ERR.net; err.scrollIntoView && err.scrollIntoView({ block: 'center' }); }
+        if (r.err === 'auth' || r.err === 'nokey') keySheet();
+      });
+    });
+  }
   function castHtml() {
-    return `<main class="cast"><header class="bar"><button class="ghost sm" id="back">Done</button><h2>Edit characters</h2><span></span></header>
-      <p class="hint">Change any character's name, line or picture. It saves on this phone. When you host an online room, everyone in it sees your versions.</p>
+    return `<main class="cast"><header class="bar"><button class="ghost sm" id="back">Close</button><h2>Characters</h2><span></span></header>
+      <p class="hint">Players are dealt these characters at random each game. Edit names, lines and pictures here, then tap Publish so every phone gets them. Until you publish, changes stay on this phone only.</p>
+      ${pubBoxHtml()}
       <ol class="castList">${Art.CHARS.map((c, i) => `<li>
         <button class="avBtn big" data-pic="${i}" aria-label="Change picture">${av(i)}</button>
         <div class="castF"><input data-cn="${i}" maxlength="18" value="${esc(c.name)}" placeholder="${esc(Art.BASE[i].name)}" aria-label="Character ${i + 1} name">
         <input data-cl="${i}" maxlength="60" value="${esc(c.line)}" placeholder="A short line about them" aria-label="Character ${i + 1} line">
-        <div class="castB"><button class="ghost sm" data-pic="${i}">${c.img ? 'Change picture' : 'Add picture'}</button>${c.img ? `<button class="ghost sm" data-nopic="${i}">Drawn picture</button>` : ''}${Art.isEdited(i) ? `<button class="ghost sm" data-reset="${i}">Reset</button>` : ''}</div></div>
+        <div class="castB"><button class="ghost sm" data-pic="${i}">${c.img ? 'Change picture' : 'Add picture'}</button>${c.img ? `<button class="ghost sm" data-nopic="${i}">Drawn picture</button>` : ''}${Art.isEdited(i) ? `<button class="ghost sm" data-reset="${i}">Original</button>` : ''}</div></div>
       </li>`).join('')}</ol>
-      <p class="err" id="err"></p>
-      <button class="ghost" id="resetAll">Reset all characters</button>
-      <button class="go big" id="done2">Done</button>
+      <p class="err" id="err" aria-live="polite"></p>
+      <button class="ghost" id="resetAll">Back to the original cast</button>
+      <button class="go big" id="done2">Close</button>
       <input type="file" id="picIn" accept="image/*" hidden>
     </main>`;
+  }
+  // ---- publishing cast.json to the repo with the admin's own GitHub key ----
+  const b64 = (str) => { const by = new TextEncoder().encode(str); let bin = ''; for (let i = 0; i < by.length; i += 0x8000) bin += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000)); return btoa(bin); };
+  async function publishCast() {
+    const tok = store.get(GHT, '');
+    if (!tok) return { err: 'nokey' };
+    const list = Art.castOf();
+    const body = JSON.stringify({ v: 1, cast: list });
+    if (body.length > 900000) return { err: 'big' };
+    const url = `https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${GH.path}`;
+    const hd = { Accept: 'application/vnd.github+json', Authorization: `Bearer ${tok}`, 'X-GitHub-Api-Version': '2022-11-28' };
+    try {
+      let sha;
+      const g = await fetch(`${url}?ref=${GH.branch}&t=${Date.now()}`, { headers: hd, cache: 'no-store' });
+      if (g.status === 401) return { err: 'auth' };
+      if (g.ok) { const j = await g.json(); sha = j.sha; } else if (g.status !== 404) return { err: g.status === 403 ? 'perm' : 'net' };
+      const put = await fetch(url, { method: 'PUT', headers: { ...hd, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'Update the Chip Empire cast', content: b64(body + '\n'), branch: GH.branch, ...(sha ? { sha } : {}) }) });
+      if (put.status === 401) return { err: 'auth' };
+      if (put.status === 403 || put.status === 404) return { err: 'perm' };
+      if (put.status === 409 || put.status === 422) return { err: 'clash' };
+      if (!put.ok) return { err: 'net' };
+      PUB = list; try { localStorage.setItem(PUBC, JSON.stringify(PUB)); } catch (e) { /* ignore */ }
+      store.del(DRAFT);
+      return { ok: true };
+    } catch (e) { return { err: 'net' }; }
+  }
+  const PUB_ERR = {
+    nokey: 'Set up the publishing key first.',
+    auth: 'GitHub did not accept the publishing key. It may be mistyped or expired. Tap the key button to paste a new one.',
+    perm: 'The key works but cannot change MoleInTheFab. Give it Contents: Read and write on that repo.',
+    clash: 'Someone published at the same moment. Tap Publish again.',
+    big: 'The pictures are too big together. Use the drawn picture for a few characters and try again.',
+    net: 'Could not reach GitHub. Check your connection and try again.',
+  };
+  function keySheet() {
+    const has = !!store.get(GHT, '');
+    openSheet(`<h2>Publishing key</h2><p class="small">Only you need this. It's a GitHub key that lets this phone update the cast file on your site. It stays on this phone.</p>
+      <ol class="steps"><li>On GitHub, open Settings, then Developer settings, then Personal access tokens, then <b>Fine-grained tokens</b>.</li><li>Tap <b>Generate new token</b>. Under Repository access pick <b>Only select repositories</b> and choose <b>MoleInTheFab</b>.</li><li>Under Permissions, set <b>Contents</b> to <b>Read and write</b>. Leave everything else alone.</li><li>Generate it, copy it and paste it below.</li></ol>
+      <input id="tokIn" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${has ? 'Key saved. Paste a new one to replace it' : 'Paste the key here'}" aria-label="Publishing key">
+      <p class="err" id="kerr"></p>
+      <button class="go big" id="tokSave">Save key</button>${has ? '<button class="ghost" id="tokDel">Forget the key on this phone</button>' : ''}<button class="ghost" id="tokX">Close</button>`, (m, close) => {
+      $('#tokX', m).onclick = close;
+      $('#tokSave', m).onclick = () => {
+        const v = ($('#tokIn', m).value || '').trim();
+        if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) { $('#kerr', m).textContent = 'That does not look like a GitHub key. It starts with github_pat_.'; return; }
+        store.set(GHT, v); close(); render(); toast('Key saved on this phone');
+      };
+      const d = $('#tokDel', m); if (d) d.onclick = () => { store.del(GHT); close(); render(); toast('Key removed from this phone'); };
+    });
   }
   // shrink a chosen photo to a small square so it saves and sends quickly
   function picToData(file) {
@@ -164,9 +257,9 @@
   }
   function castChanged(rerender) {
     const err = $('#err');
-    if (!saveCast()) { if (err) err.textContent = 'This phone is out of space for pictures. Try fewer or smaller ones.'; }
+    if (!saveDraft()) { if (err) err.textContent = 'This phone is out of space for pictures. Try fewer or smaller ones.'; }
     else if (err) err.textContent = '';
-    if (NET && NET.host) castToAll();
+    const pb = $('.pubBox'); if (pb && !rerender) { pb.outerHTML = pubBoxHtml(); bindPubBox(); }
     if (rerender) { const y = window.scrollY; render(); window.scrollTo && window.scrollTo(0, y); }
   }
   function castMsgs(send) { send({ t: 'castReset' }); Art.castOf().forEach((c, i) => { if (Art.isEdited(i)) send({ t: 'castOne', i, c }); }); }
@@ -177,8 +270,9 @@
     const n = P.length;
     return `<main class="setup"><header class="bar"><button class="ghost sm" id="back">Back</button><h2>Who's playing?</h2><span></span></header>
       <p class="hint">Sit in a circle in this order. ${n < M.MIN ? `Add ${M.MIN - n} more.` : `${n} players: ${M.ROLE_COUNTS[n][0]} Engineers, ${M.ROLE_COUNTS[n][1]} Mole${M.ROLE_COUNTS[n][1] > 1 ? 's' : ''}, 1 Fixer.`}</p>
-      <ol class="seats">${P.map((p, i) => `<li><button class="avBtn" data-av="${i}" aria-label="Change character">${av(p.av)}</button><input data-nm="${i}" maxlength="14" value="${esc(p.name)}" placeholder="Name" aria-label="Player ${i + 1} name">${n > M.MIN ? `<button class="rm" data-rm="${i}" aria-label="Remove">×</button>` : '<span></span>'}</li>`).join('')}</ol>
+      <ol class="seats">${P.map((p, i) => `<li><span class="avBtn mys">${Art.mystery()}</span><input data-nm="${i}" maxlength="14" value="${esc(p.name)}" placeholder="Name" aria-label="Player ${i + 1} name">${n > M.MIN ? `<button class="rm" data-rm="${i}" aria-label="Remove">×</button>` : '<span></span>'}</li>`).join('')}</ol>
       <div class="row">${n < M.MAX ? '<button class="ghost" id="add">+ Add player</button>' : ''}</div>
+      <p class="fine">Everyone gets a random character when the cards are dealt.</p>
       <p class="err" id="err"></p>
       <button class="go big" id="start">Deal secret roles</button>
     </main>`;
@@ -192,9 +286,9 @@
     return `<main class="lobby"><header class="bar"><button class="ghost sm" id="leave">Leave</button><h2>Room</h2><span></span></header>
       <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><button class="ghost sm" id="copy">Copy invite link</button></div>
       <p class="hint">Friends tap Play online, then type this code.${n < M.MIN ? ` Need ${M.MIN - n} more to start.` : ''}</p>
-      <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${av(p.av)}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
+      <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${Art.mystery()}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
       ${host ? `<button class="go big" id="ostart" ${n < M.MIN || n > M.MAX ? 'disabled' : ''}>Start with ${n} players</button>` : '<p class="wait">Waiting for the host to start…</p>'}
-      <p class="fine">Sit in the same order as this list so the Lead goes round the table.</p>
+      <p class="fine">Sit in the same order as this list so the Lead goes round the table. Everyone gets a random character when the game starts.</p>
       <input type="hidden" id="link" value="${esc(link)}">
     </main>`;
   }
@@ -252,7 +346,7 @@
       : me.role === 'eng' ? '<p class="small">You don\'t know who anyone is. Watch the votes and the leaks.</p>'
         : '<p class="small">With this many players you don\'t know who your Moles are. They know you.</p>';
     const ck = me.checks && me.checks.length ? `<div class="knows"><b>Your background checks</b>${me.checks.map((c) => `<span>${av(v.players[c.target].av)}${esc(nm(v, c.target))} <em class="${c.side}">${c.side === 'spy' ? 'Spy' : 'Engineer'}</em></span>`).join('')}</div>` : '';
-    return `<div class="roleCard ${me.role === 'eng' ? 'good' : 'bad'}"><div class="rArt">${Art.role(R.art)}</div><small>${esc(nm(v, me.seat))}, you are</small><h2>${esc(R.name)}</h2><p class="team">${esc(R.team)}</p><p>${esc(R.goal)}</p>${kn}${ck}</div>`;
+    return `<div class="roleCard ${me.role === 'eng' ? 'good' : 'bad'}"><div class="rArt">${Art.role(R.art)}</div><div class="meChar">${av(v.players[me.seat].av)}<span>You're playing as <b>${esc((Art.CHARS[v.players[me.seat].av] || {}).name || '')}</b></span></div><small>${esc(nm(v, me.seat))}, you are</small><h2>${esc(R.name)}</h2><p class="team">${esc(R.team)}</p><p>${esc(R.goal)}</p>${kn}${ck}</div>`;
   }
 
   function passHtml(v, seat, why) {
@@ -392,14 +486,15 @@
       on('#local', () => startSetup());
       on('#online', () => onlineSheet());
       on('#how', () => howSheet());
-      on('#cast', () => { screen = 'cast'; render(); });
+      on('#cast', () => { screen = 'cast'; Art.setCast(draftNow()); render(); });
       on('#resume', () => { const s = store.get(SAVE, null); if (s) { S = s; MODE = 'local'; holder = null; tallies = {}; screen = 'game'; render(); } });
       on('#rejoin', () => { const ss = store.get(SESS, null); if (ss) joinRoom(ss.code, ss.name, ss.av, ss.token); });
       return;
     }
     if (screen === 'cast') {
-      const done = () => { screen = 'home'; render(); };
+      const done = () => { screen = 'home'; Art.setCast(PUB); render(); };
       on('#back', done); on('#done2', done);
+      bindPubBox();
       const pic = $('#picIn', a); let picFor = -1;
       a.querySelectorAll('[data-pic]').forEach((el) => { el.onclick = () => { picFor = +el.dataset.pic; pic.value = ''; pic.click(); }; });
       pic.onchange = async () => {
@@ -411,22 +506,21 @@
       a.querySelectorAll('[data-cl]').forEach((el) => { el.onchange = () => { const i = +el.dataset.cl, c = Art.CHARS[i]; Art.setOne(i, { name: c.name, line: el.value, img: c.img }); castChanged(false); }; });
       a.querySelectorAll('[data-nopic]').forEach((el) => { el.onclick = () => { const i = +el.dataset.nopic, c = Art.CHARS[i]; Art.setOne(i, { name: c.name, line: c.line, img: null }); castChanged(true); }; });
       a.querySelectorAll('[data-reset]').forEach((el) => { el.onclick = () => { Art.setOne(+el.dataset.reset, null); castChanged(true); }; });
-      on('#resetAll', () => confirmSheet('Reset all characters?', 'Every name, line and picture goes back to the original cast.', 'Reset all', () => { Art.setCast([]); castChanged(true); }));
+      on('#resetAll', () => confirmSheet('Go back to the original cast?', 'Every name, line and picture goes back to how the game came. Nobody else sees it until you publish.', 'Use original cast', () => { Art.setCast([]); castChanged(true); }));
       return;
     }
     if (screen === 'setup') {
       on('#back', () => { screen = 'home'; render(); });
       a.querySelectorAll('[data-nm]').forEach((el) => { el.oninput = () => { localSetup[+el.dataset.nm].name = el.value; }; });
       a.querySelectorAll('[data-rm]').forEach((el) => { el.onclick = () => { localSetup.splice(+el.dataset.rm, 1); render(); }; });
-      a.querySelectorAll('[data-av]').forEach((el) => { el.onclick = () => { const i = +el.dataset.av; avatarSheet(localSetup[i].av, localSetup.map((p) => p.av), (k) => { localSetup[i].av = k; render(); }); }; });
-      on('#add', () => { const used = localSetup.map((p) => p.av); let k = 0; while (used.includes(k) && k < Art.CHARS.length - 1) k++; localSetup.push({ name: '', av: k }); render(); const ins = a.querySelectorAll('[data-nm]'); const last = $('[data-nm="' + (localSetup.length - 1) + '"]'); if (last) last.focus(); });
+      on('#add', () => { localSetup.push({ name: '' }); render(); const ins = a.querySelectorAll('[data-nm]'); const last = $('[data-nm="' + (localSetup.length - 1) + '"]'); if (last) last.focus(); });
       on('#start', () => {
         const names = localSetup.map((p) => p.name.trim());
         const err = $('#err', a);
         if (names.some((x) => !x)) { err.textContent = 'Every player needs a name.'; return; }
         if (new Set(names.map((x) => x.toLowerCase())).size !== names.length) { err.textContent = 'Two players have the same name. Make them different.'; return; }
-        prefs.local = localSetup.map((p) => ({ name: p.name.trim(), av: p.av })); savePrefs();
-        startLocal(names, localSetup.map((p) => p.av));
+        prefs.local = localSetup.map((p) => ({ name: p.name.trim() })); savePrefs();
+        startLocal(names);
       });
       return;
     }
@@ -485,7 +579,7 @@
     });
     on('#pdone', () => doAct('powerDone', null, v.power.by));
     on('#again', () => {
-      if (MODE === 'local') { const names = S.players.map((p) => p.name); const avs = S.players.map((p) => p.av); startLocal(names, avs); }
+      if (MODE === 'local') { const names = S.players.map((p) => p.name); startLocal(names); }
       else if (NET && NET.host) { S = null; screen = 'lobby'; hostSync(); render(); }
     });
     on('#home', () => { if (MODE === 'local') store.del(SAVE); netLeave(true); MODE = null; S = null; screen = 'home'; render(); });
@@ -518,11 +612,12 @@
 
   function startSetup() {
     const saved = prefs.local && prefs.local.length >= M.MIN ? prefs.local.map((p) => ({ ...p })) : null;
-    localSetup = saved || [0, 1, 2, 3, 4].map((i) => ({ name: '', av: i }));
+    localSetup = saved || [0, 1, 2, 3, 4].map(() => ({ name: '' }));
     screen = 'setup'; render();
   }
-  function startLocal(names, avs) {
+  function startLocal(names) {
     S = M.newGame(names);
+    const avs = Art.deal(names.length);
     S.players.forEach((p, i) => { p.av = avs[i]; });
     MODE = 'local'; holder = null; tallies = {}; screen = 'game';
     store.set(SAVE, S);
@@ -661,14 +756,13 @@
   function onlineSheet(code, err) {
     const st = { name: prefs.netName || '', av: prefs.netAv != null ? prefs.netAv : Math.floor(Math.random() * Art.CHARS.length) };
     const draw = (note) => openSheet(`<h2>Play online</h2><p class="small">Each person uses their own phone. One person hosts and shares the room code.</p>
-      <div class="me"><button class="avBtn" id="oav" aria-label="Change character">${av(st.av)}</button><input id="onm" maxlength="14" placeholder="Your name" value="${esc(st.name)}" aria-label="Your name"></div>
+      <div class="me"><span class="avBtn mys">${Art.mystery()}</span><input id="onm" maxlength="14" placeholder="Your name" value="${esc(st.name)}" aria-label="Your name"></div>
       <button class="go big" id="hostB">Host a room</button>
       <div class="or">or join a friend's room</div>
       <div class="joinRow"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" value="${esc(code || '')}" aria-label="Room code"><button class="go" id="joinB">Join</button></div>
       <p class="err" id="oerr" aria-live="polite">${esc(note || '')}</p>`, (m, close) => {
       const nameNow = () => ($('#onm', m).value || '').trim().slice(0, 14);
       $('#onm', m).oninput = () => { st.name = $('#onm', m).value; };
-      $('#oav', m).onclick = () => { st.name = nameNow(); avatarSheet(st.av, [], (k) => { st.av = k; draw(); }); };
       const save = () => { prefs.netName = nameNow(); prefs.netAv = st.av; savePrefs(); };
       $('#hostB', m).onclick = () => {
         const name = nameNow(); if (!name) { $('#oerr', m).textContent = 'Type your name first.'; return; }
@@ -740,7 +834,8 @@
   function hostStart() {
     const n = NET.seats.length; if (n < M.MIN || n > M.MAX) return;
     S = M.newGame(NET.seats.map((s) => s.name));
-    S.players.forEach((p, i) => { p.av = NET.seats[i].av; });
+    const avs = Art.deal(n);
+    S.players.forEach((p, i) => { p.av = avs[i]; NET.seats[i].av = avs[i]; });
     screen = 'game'; hostSync(); render();
   }
   function hostAct(seat, name, arg, quiet) {
@@ -816,6 +911,8 @@
   function boot() {
     document.body.insertAdjacentHTML('afterbegin', Art.DEFS);
     ownCast();
+    loadPub();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadPub(); });
     const q = new URLSearchParams(location.search);
     render();
     const j = (q.get('join') || '').toUpperCase();
