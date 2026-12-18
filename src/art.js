@@ -100,7 +100,7 @@ var Art = (() => {
     { name: 'Chio Bu', line: 'Alice said “Can help?” Six guys cancelled their leave.' },
     { name: 'Cleaner Aunty', line: '“I mop floor only. Why you two under the table?”' },
     { name: 'Ah Lian', line: '“You CC my boss? I CC your mother.”' },
-    { name: 'Tiong Bu', line: '“Hensen said he’s single. I asked his wife.”' },
+    { name: 'Tiong Bu', line: '“Dex said he’s single. I asked his wife.”' },
     { name: 'Dinobu', line: '“Laugh what? Your boyfriend liked my story.”' },
     { name: 'Ah Beng', line: '“Where got rude? I put ‘kind regards’ what.”' },
     { name: 'MC King', line: 'On MC for back pain. Tagged at a foam party in Bali.' },
@@ -145,10 +145,12 @@ var Art = (() => {
       `<g transform="translate(58 56)"><rect x="0" y="0" width="14" height="10" rx="2" fill="#2b2d42"/><path d="M4 0v-2.4h6V0" stroke="#2b2d42" stroke-width="1.6" fill="none"/><rect x="5.6" y="3.6" width="2.8" height="2.4" rx=".6" fill="#ffd166"/></g>`),
     congress: big('#c7e8d5', { hair: 'white', hc: '#f1f1f1', skin: SKIN[1], top: 'bowtie', tc: '#1d3557', gear: ['bigglasses', 'mustache'], mouth: 'o' },
       `<rect x="6" y="64" width="68" height="16" rx="3" fill="#8d5a3b"/><rect x="6" y="64" width="68" height="4.5" rx="2" fill="#a86f4b"/><rect x="26" y="68.6" width="28" height="7" rx="1.2" fill="#e9d6b8"/><text x="40" y="73.8" font-size="4.6" text-anchor="middle" fill="#5a3b26" font-family="sans-serif" font-weight="700">SEN. HOOT</text><g transform="rotate(-30 64 56)"><rect x="56" y="51" width="15" height="8" rx="2" fill="#6b3f26"/><rect x="62" y="58" width="3" height="11" rx="1.5" fill="#6b3f26"/></g>`),
-    ceo: '<g clip-path="url(#pcc)"><use href="#juangs"/></g>',
-    wife: '<g clip-path="url(#pcc)"><use href="#juangs" x="-80"/></g>',
+    ceo: big('#ffe8a3', { hair: 'slick', hc: '#4a3426', skin: SKIN[1], top: 'tie', tc: '#264653', gear: ['glasses'], mouth: 'grin' },
+      `<rect x="55" y="60" width="12" height="13" rx="2.5" fill="#fff" stroke="#888"/><path d="M67 63h2.5a3 3 0 0 1 0 6H67" stroke="#888" stroke-width="1.5" fill="none"/><text x="61" y="69" font-size="5" text-anchor="middle" fill="#e76f51" font-family="sans-serif" font-weight="700">#1</text>`),
+    wife: big('#ffc8dd', { back: 'bob', hair: 'fringe', hc: '#7a3b1e', skin: SKIN[0], top: 'blazer', tc: '#e76f51', gear: ['earring'], eyes: 'lash', mouth: 'flat' },
+      `<g transform="rotate(12 62 62)"><rect x="56" y="52" width="11" height="19" rx="2.4" fill="#2b2d42"/><rect x="57.4" y="54.4" width="8.2" height="13.6" rx="1" fill="#9ad7ff"/></g>`),
   };
-  const DEFS = `<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true"><defs><image id="juangs" href="data:image/webp;base64,/*JUANGS*/" width="160" height="80"/><image id="castFaces" href="data:image/webp;base64,/*PORTRAITS*/" width="160" height="120"/><linearGradient id="wv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".35" stop-color="#9ad7ff"/><stop offset=".7" stop-color="#b9ffb0"/><stop offset="1" stop-color="#ffe59a"/></linearGradient><clipPath id="avc" clipPathUnits="userSpaceOnUse"><circle cx="20" cy="20" r="19.5"/></clipPath><clipPath id="pcc" clipPathUnits="userSpaceOnUse"><circle cx="40" cy="40" r="39"/></clipPath></defs></svg>`;
+  const DEFS = `<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true"><defs><image id="castFaces" href="data:image/webp;base64,/*PORTRAITS*/" width="160" height="120"/><linearGradient id="wv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".35" stop-color="#9ad7ff"/><stop offset=".7" stop-color="#b9ffb0"/><stop offset="1" stop-color="#ffe59a"/></linearGradient><clipPath id="avc" clipPathUnits="userSpaceOnUse"><circle cx="20" cy="20" r="19.5"/></clipPath><clipPath id="pcc" clipPathUnits="userSpaceOnUse"><circle cx="40" cy="40" r="39"/></clipPath></defs></svg>`;
   const role = (k) => svg(R[k], '0 0 80 80', 'portrait');
 
   // files and track icons
