@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#10202a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mole in the Fab">
-<title>Mole in the Fab</title>
+<meta name="apple-mobile-web-app-title" content="Chip Empire">
+<title>Chip Empire</title>
 <meta name="claude:search" content="A hidden-role social deduction party game for 5 to 10 players, played on phones. Loyal engineers at a made-up chip company try to ship clean product launches while secret moles and their hidden boss try to leak chip secrets abroad. Cute chibi characters, secret role cards, team votes and an inquiry after every leak, in pass-the-phone or online room-code play.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap">
@@ -168,8 +168,8 @@ details{margin-top:14px;text-align:left}summary{font-weight:800;cursor:pointer;p
 </style>
 </head>
 <body>
-<div id="app"><p style="text-align:center;padding:40px">Loading Mole in the Fab…</p></div>
-<script>// Mole in the Fab: game rules. Pure state + actions, no DOM.
+<div id="app"><p style="text-align:center;padding:40px">Loading Chip Empire…</p></div>
+<script>// Chip Empire: game rules. Pure state + actions, no DOM.
 // The host (or the one shared phone) keeps the full state; each phone only sees viewFor(S, seat).
 (function (root) {
   'use strict';
@@ -585,7 +585,7 @@ details{margin-top:14px;text-align:left}summary{font-weight:800;cursor:pointer;p
   else root.Mole = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
-<script>/* Mole in the Fab art: small inline SVG chibi drawings. All original. */
+<script>/* Chip Empire art: small inline SVG chibi drawings. All original. */
 var Art = (() => {
   const svg = (inner, vb = '0 0 40 40', cls = '') => `<svg viewBox="${vb}" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${inner}</svg>`;
   // big shiny chibi eyes, blush and a small smile
@@ -677,7 +677,7 @@ var Art = (() => {
   return { CHARS, DEFS, avatar, role, file, back, ship, rocket, svg };
 })();
 </script>
-<script>/* Mole in the Fab: screens, pass-and-play, online rooms. */
+<script>/* Chip Empire: screens, pass-and-play, online rooms. */
 (() => {
   'use strict';
   const M = window.Mole;
@@ -799,7 +799,7 @@ var Art = (() => {
     const sess = store.get(SESS, null);
     return `<main class="home">
       <div class="hero">${Art.role('ceo')}<div class="heroSide">${Art.role('mole')}${Art.role('fixer')}</div></div>
-      <h1>Mole in the Fab</h1>
+      <h1>Chip Empire</h1>
       <p class="tag">Spies are smuggling chip secrets to China. Find them before ${CEO} ends up in front of Congress.</p>
       <div class="btns">
         ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Carry on the game on this phone</button>` : ''}

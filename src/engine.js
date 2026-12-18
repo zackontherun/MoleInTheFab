@@ -1,4 +1,4 @@
-// Mole in the Fab: game rules. Pure state + actions, no DOM.
+// Chip Empire: game rules. Pure state + actions, no DOM.
 // The host (or the one shared phone) keeps the full state; each phone only sees viewFor(S, seat).
 (function (root) {
   'use strict';

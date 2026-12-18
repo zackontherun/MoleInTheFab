@@ -1,4 +1,4 @@
-# Mole in the Fab
+# Chip Empire
 
 An original hidden-role party game for 5 to 10 players. Moles at the made-up chip giant Quarkwell Chips try to smuggle five chip secrets to China, which drags CEO Dex Marlow in front of Senator Hoot's Congress committee. Loyal Engineers win by shipping five clean launches or by firing the hidden Fixer.
 

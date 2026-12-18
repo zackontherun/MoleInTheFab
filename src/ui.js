@@ -1,4 +1,4 @@
-/* Mole in the Fab: screens, pass-and-play, online rooms. */
+/* Chip Empire: screens, pass-and-play, online rooms. */
 (() => {
   'use strict';
   const M = window.Mole;
@@ -120,7 +120,7 @@
     const sess = store.get(SESS, null);
     return `<main class="home">
       <div class="hero">${Art.role('ceo')}<div class="heroSide">${Art.role('mole')}${Art.role('fixer')}</div></div>
-      <h1>Mole in the Fab</h1>
+      <h1>Chip Empire</h1>
       <p class="tag">Spies are smuggling chip secrets to China. Find them before ${CEO} ends up in front of Congress.</p>
       <div class="btns">
         ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Carry on the game on this phone</button>` : ''}
