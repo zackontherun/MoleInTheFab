@@ -222,11 +222,55 @@ details{margin-top:14px;text-align:left}summary{font-weight:800;cursor:pointer;p
 .aw b{font-size:14px;display:block}.aw small{color:var(--soft);font-size:12px}.aw p{margin:2px 0 0;font-size:14px}
 .ms{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .ms span{grid-column:1/2;color:var(--soft);font-size:13px}.ms em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:800;font-size:12px;color:var(--soft)}
+/* After Hours */
+body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 42%,#151729 88%)}
+.home .hero{width:min(39vw,156px);margin:5px auto 0}
+.home .heroSide{inset:auto -45% 0}
+.home h1{font-size:clamp(32px,8.8vw,42px);line-height:.95;margin:17px 0 14px;letter-spacing:-.6px}
+.home .tag{font-size:15px;line-height:1.32;margin:11px auto;color:#e6deee}
+.home .tag b{color:#ff97b9}
+.home .big{margin-top:6px;padding:10px 8px;font-size:17px}
+.home .btns{margin-top:4px}
+.home .fine{margin:4px 0;color:#d0c9db}
+.home .links button{font-size:14px;padding:8px}
+.editions{margin:auto;display:grid;grid-template-columns:1.45fr 1fr;max-width:370px;padding:4px;border-radius:16px;border:1px solid #ffffff29;background:#08091770}
+.editions button{color:#e2dce9;background:none;min-height:40px;font-size:15px;padding:5px;border-radius:12px}
+.editions b{font-size:12px;background:#34182f;color:#fff;padding:2px 5px;border-radius:7px;margin-left:3px}
+.editions [aria-pressed=true]{background:#bdeaff;color:#072d43}
+.editions [data-edition=night][aria-pressed=true]{background:#ff93b7;color:#381429}
+.modeLabel{font-size:14px;text-align:center;font-weight:800;color:#ffb5cd}
+.sheet .modeLabel{color:#942c56}
+.teaser{display:flex;align-items:center;gap:11px;text-align:left;width:100%;font-size:15px;line-height:1.35;font-weight:600;padding:10px 13px;color:white;background:#ffffff12;border:1px solid #ffafcc56}
+.teaser>span:first-child{width:38px;flex:none}
+.teaser>span+span{flex:1}
+.teaser b,.teaser em{display:block;font-size:13px;color:#ffb8d3;font-style:normal;font-weight:800}
+.teaser small{float:right;font-size:11px;color:#dbcbde}
+.teaser em{margin-top:2px;font-size:12px}
+.teaser:hover{background:#ffffff22}
+.archive{background:#442540;color:#ffcdde;display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:5px 12px;width:100%;font-size:14px;margin:3px 0 9px;border-radius:13px}
+.archive span{margin-left:auto}
+.archive svg,.dmTop svg{flex:none;width:21px;height:21px}
+.dm{padding:12px;background:linear-gradient(145deg,#321f3b,#201a31);border-radius:18px;text-align:left;margin:0 0 12px;color:#fff}
+.dmTop{display:flex;align-items:center;gap:7px;color:#ffc4de;font-size:15px}
+.dmTop span{font-size:12px;color:#d8cde0;margin-left:auto}
+.dm p{font-size:15px;border-radius:13px 13px 13px 4px;background:#ffdfeb;color:#341429;line-height:1.3;margin:8px 8% 0 0;padding:8px 11px}
+.dm p b{display:block;font-size:12px;color:#903656}
+.dm p.reply{border-radius:13px 13px 4px 13px;margin:6px 0 0 8%;background:#d6ecff;color:#14253f}
+.dm p.reply b{color:#1f5b78}
+.dm small{display:block;text-align:center;line-height:1.25;font-size:12px;color:#e3d5e8;margin-top:10px}
+.dm.finale{margin:12px 0}
+.confide{font-size:14px;color:#3c1836;background:#ffe4ef;border-radius:15px;padding:10px 12px;line-height:1.38;text-align:left;margin:9px 0;overflow-wrap:anywhere}
+.confide>b:first-child{display:block;color:#962149;font-size:14px;margin-bottom:3px}
+.confide strong{display:block;margin-top:4px}
+.gossip{font-size:16px}
+@media (max-height:740px){.home .hero{width:110px}.home h1{font-size:30px}.home .big{padding:7px}.home .tag{font-size:14px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .ms em.ok{color:#1f7a4d}.ms em.no{color:#b3264a}
 </style>
 </head>
 <body>
 <div id="app"><p style="text-align:center;padding:40px">Loading HR Has Entered the Chat…</p></div>
+<script>/*AFTERHOURS*/</script>
 <script>/*ENGINE*/</script>
 <script>/*ART*/</script>
 <script>/*UI*/</script>

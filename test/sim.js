@@ -1,10 +1,11 @@
 // Random-play simulation: every game must end, no illegal states, no secret leaks in views.
 const M = require('../src/engine.js');
+const afterHours = process.argv.includes('--night');
 const N = +process.argv[2] || 3000;
 let wins = { eng: 0, spy: 0, none: 0 }, reasons = {}, rounds = 0, maxSteps = 0; let maxH = 0; const mailN = {}, idle = {}, idleNoJob = {}, games = {};
 for (let g = 0; g < N; g++) {
   const n = 5 + (g % 6);
-  const S = M.newGame(Array.from({ length: n }, (_, i) => 'P' + i), g + 1);
+  const S = M.newGame(Array.from({ length: n }, (_, i) => 'P' + i), g + 1, { afterHours });
   let r = (g * 9301 + 49297) % 233280; const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
   let steps = 0; const seenH = []; let lastH = '';
   // role counts
@@ -47,6 +48,21 @@ for (let g = 0; g < N; g++) {
         const sh = S.ship;
         for (const [who, seat] of [['lead', sh.lead], ['partner', sh.partner]]) { if (S.phase === 'hr' && S.stmt[who] == null) e = e || M.act(S, seat, 'stmt', M.STMTS[Math.floor(rnd() * 3)]); }
         if (S.phase === 'hr') { const pub0 = M.viewFor(S, -1); if (pub0.stmtShown) throw new Error('stmt early'); }
+        break;
+      }
+      case 'receipt': {
+        const r = S.night.receipt;
+        if (S.hand.give.slice().sort().join('') !== r.files) throw Error('bad handoff');
+        for (const i of al) {
+          if (M.viewFor(S, i).night.receipt.files) throw Error('premature receipt');
+          if ((M.viewFor(S, i).me.copy != null) !== (i === S.night.ex)) throw Error('ex copy');
+          e = e || M.act(S, i, 'release', rnd() < .5);
+        }
+        for (let i = 0; i < n; i++) if (S.players[i].out && S.players[i].why !== 'left') e = e || M.act(S, i, 'release', false);
+        if (S.phase !== 'inquiry') throw Error('no inquiry');
+        const night = M.viewFor(S, -1).night;
+        if (night.ex != null || night.receipt.ballots || (!r.open && (night.date != null || night.receipt.files))) throw Error('secret tie exposed');
+        if (r.open && (night.date !== S.night.date || night.receipt.files !== r.files)) throw Error('bad release');
         break;
       }
       case 'inquiry': for (const i of S.players.map((p, k) => k).filter((k) => S.players[k].why !== 'left')) { if (S.phase !== 'inquiry') break; e = e || M.act(S, i, 'inq', ['lead', 'partner', 'none'][Math.floor(rnd() * 3)]); } break;

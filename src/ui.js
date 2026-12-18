@@ -37,6 +37,78 @@
   const savePrefs = () => store.set(PREFS, prefs);
   const CEO = 'Dex Marlow', CO = 'Quarkwell Chips';
 
+  // Mode is fixed when a game is dealt. Old saved games keep their original rules.
+  const afterHours = () => prefs.night !== false;
+  const edition = night => night ? 'After Hours · 18+' : 'Classic';
+  function deal(names) {
+    const game = M.newGame(names, undefined, { afterHours: afterHours(), lastStory: prefs.lastStory });
+    if (game.night) { prefs.lastStory = game.night.story; savePrefs(); }
+    return game;
+  }
+  const bubbleIcon = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h18q5 0 5 5v12q0 5-5 5H14l-8 5v-5q-4 0-4-5V8q0-5 5-5" fill="#ff81ab"/><path d="M16 21C4 13 12 6 16 11c4-5 12 2 0 10" fill="#351c40"/></svg>`;
+  function modeHtml() {
+    const night = afterHours();
+    return `<div class="editions" role="group" aria-label="Game edition">
+      <button data-edition="night" aria-pressed="${night}">After Hours <b>18+</b></button>
+      <button data-edition="classic" aria-pressed="${!night}">Classic</button>
+    </div>`;
+  }
+  function sms(record, title) {
+    return `<section class="dm"><div class="dmTop">${bubbleIcon}<b>${esc(title)}</b><span>Round ${record.round}</span></div>
+      <p><b>Dex</b>${esc(record.dex)}</p><p class="reply"><b>Night Shift</b>${esc(record.reply)}</p>${record.round === 1 ? '<small>Two players secretly play the lover and the ex. Either could be a spy.</small>' : ''}</section>`;
+  }
+  function newMessage(v) {
+    const n = v.night;
+    const chat = n && n.feed.find(x => x.dex && x.round === v.nom);
+    if (!chat) return '';
+    if (v.phase === 'nominate') return sms(chat, n.title);
+    // Bot nominations can be over in under a second. Hold the messages on the vote.
+    if (v.phase === 'vote' && ((MODE === 'local' && S.botMode && v.lead !== 0) || (MODE === 'online' && NET.seat !== v.lead))) return sms(chat, n.title);
+    return '';
+  }
+  function privateTie(me) {
+    if (!me.tie) return '';
+    return me.tie === 'date'
+      ? `<div class="confide"><b>Your secret role · Night Shift</b>You play the engineer having an affair with Dex. Bury his chat to keep your cover. Your ballot counts triple. Your team still comes first.</div>`
+      : `<div class="confide"><b>Your secret role · The Ex</b>You dated Dex. Your tablet still gets his messages. At the first HR hearing you’ll see the real handoff. Try to get the chat published.${me.copy ? `<strong>Private copy · ${esc(M.STMT_TXT[me.copy])}</strong>` : ''}</div>`;
+  }
+  function receiptVote(v, me, statements) {
+    const r = v.night.receipt, done = r.eligible.filter(i => r.done.includes(i));
+    if (!me || done.includes(me.seat) || !r.eligible.includes(me.seat)) {
+      return `<div class="say"><h2>Secret ballot</h2><p>${done.length} of ${r.eligible.length} votes sealed</p><p>Waiting for ${r.eligible.filter(i => !done.includes(i)).map(i => esc(nm(v, i))).join(', ')}.</p></div>`;
+    }
+    const tip = me.tie === 'date' ? 'You’re Night Shift. Bury it to protect your cover.'
+      : me.tie === 'ex' ? `Your private copy shows ${M.STMT_TXT[me.copy]}. You can tell the truth or bluff.`
+      : 'You have one vote. Protect the secret or find out who lied?';
+    return `<div class="say"><h2>Dex sent the wrong attachment</h2><p>He meant to send a hotel pin. Night Shift got the exact two files passed to the Partner.</p></div>
+      ${statements}<div class="confide"><b>Private · ${esc(nm(v, me.seat))}</b>${esc(tip)}</div>
+      <p class="small">Majority wins. Night Shift has three votes. A tie buries the chat.</p>
+      <button class="go big" data-release="1">Publish the chat<small>Reveal the handoff and who plays Night Shift</small></button>
+      <button class="ghost big" data-release="0">Bury it<small>The Ex can bluff about their private copy</small></button>`;
+  }
+  function receiptResult(v, recap = false) {
+    const r = v.night && v.night.receipt;
+    if (!r || r.open == null || (!recap && r.round !== v.nom)) return '';
+    const canRead = r.open || v.phase === 'over';
+    const line = canRead ? `${esc(nm(v, r.lead))} passed ${esc(nm(v, r.partner))} <b>${esc(M.STMT_TXT[r.files])}</b>.` : 'The Ex has a copy. Anyone can claim to be the Ex. Who do you believe?';
+    const copy = !recap && !r.open && v.me && v.me.copy ? `<strong>Your copy · ${esc(M.STMT_TXT[v.me.copy])}</strong>` : '';
+    return `<div class="confide"><b>Round ${r.round} · ${r.open ? 'Published' : 'Buried'}</b>${line} ${r.open ? `${esc(nm(v, v.night.date))} plays Night Shift. That reveals no allegiance.` : ''}${copy}</div>`;
+  }
+  function finalChat(v) {
+    const n = v.night;
+    if (!n) return '';
+    const outcome = n.receipt && n.receipt.open != null ? (n.receipt.open ? 'The Ex got the chat published.' : 'Night Shift kept the affair under wraps.') : 'No completed ballot. The chat stayed private.';
+    return `<div class="dm finale"><div class="dmTop">${bubbleIcon}<b>Mrs Marlow joined the chat</b></div>
+      <p>${esc(n.lastWord)}</p></div>
+      <div class="confide"><b>The secret cast</b>Night Shift played by ${esc(nm(v, n.date))}<br>The Ex played by ${esc(nm(v, n.ex))}<strong>${outcome}</strong></div>${receiptResult(v, true)}`;
+  }
+  function archive(v) {
+    const n = v.night;
+    openSheet(`<h2>Dex’s messages</h2><p class="small">Night Shift is the engineer Dex is sleeping with. Either side can play Night Shift or the Ex.</p>
+      ${n.feed.length ? n.feed.map(x => x.dex ? sms(x, n.title) : `<div class="confide"><b>Round ${x.round} · ${x.kind === 'clean' ? 'Clean launch' : 'Leak'}</b>${esc(x.headline)}</div>`).join('') : '<p>First message arrives in round one.</p>'}
+      ${receiptResult(v, true)}<button class="go big" id="backToTable">Back to the table</button>`, (m, close) => { $('#backToTable', m).onclick = close; });
+  }
+
   const ROLE = {
     eng: { name: 'Engineer', team: 'Loyal team', art: 'eng', goal: 'Ship 5 clean chip launches, or fire the Fixer. Always ship a clean file when you have one.' },
     mole: { name: 'Mole', team: 'Spy team', art: 'mole', goal: 'Get 5 chip secrets to China, and keep the Fixer hidden. You may ship leaky files, but play it cool.' },
@@ -111,16 +183,23 @@
     <p><b>Engineers</b> win with 5 clean launches, or by firing the Fixer.</p>
     <p><b>Spies</b> win with 5 secrets in China. From the 4th leak on, if the Fixer is on the team when a leak ships, the spies win at once.</p>
     <h3>Extras</h3>
-    <p><b>Dex scandals.</b> Every few rounds ${CEO} does something silly and one player gets a small job, like a public apology.</p>
+    <p><b>After Hours · 18+</b> All stories involve fictional adults. Night Shift and the Ex are secret parts independent of your spy or Engineer card. At the first HR inquiry, vote privately to publish the true two-file handoff and reveal Night Shift. Night Shift has three votes, everyone else has one. A tie buries it. The Ex sees the files either way and can lie. This changes the evidence, never the win conditions.</p>
+    <p><b>Classic.</b> Every few rounds ${CEO} does something silly and one player gets a small job, like a public apology.</p>
     <p><b>Side missions.</b> Everyone gets a secret silly mission, like saying "synergy" three times. It's just for laughs and never changes who wins. Results show at the end with the performance review.</p>
     <p>The deck has 11 clean and 9 leaky files. Talk, bluff and accuse out loud: the phones only keep the secrets.</p>`;
   function howSheet(onDone) {
+    const night = screen === 'game' ? Boolean(curView()?.night) : afterHours();
+    const pages = HOW.slice();
+    if (night) {
+      pages[0] = { ...HOW[0], h: 'After Hours · 18+', t: 'Dex is sleeping with a chip engineer. His wife is reading his messages. Somebody is selling the blueprints to China. Your job is to catch the spies.' };
+      pages.push({ art: HOW[0].art, h: 'One very bad attachment', t: 'At the first HR inquiry, vote to expose the two files passed and whoever plays Night Shift, Dex’s lover. Night Shift gets three votes. Ties bury the chat. The Ex keeps a copy and can bluff. Both can be on either team.' });
+    }
     let k = 0;
-    const draw = () => openSheet(`<div class="how"><div class="howArt">${HOW[k].art()}</div><h2>${esc(HOW[k].h)}</h2><p>${esc(HOW[k].t)}</p>
-      <div class="dots">${HOW.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
-      <div class="row">${k ? '<button class="ghost" id="prev">Back</button>' : ''}<button class="go" id="next">${k < HOW.length - 1 ? 'Next' : 'Got it'}</button></div>
+    const draw = () => openSheet(`<div class="how"><div class="howArt">${pages[k].art()}</div><h2>${esc(pages[k].h)}</h2><p>${esc(pages[k].t)}</p>
+      <div class="dots">${pages.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="row">${k ? '<button class="ghost" id="prev">Back</button>' : ''}<button class="go" id="next">${k < pages.length - 1 ? 'Next' : 'Got it'}</button></div>
       <details><summary>All the rules</summary>${RULES}</details></div>`, (m, close) => {
-      $('#next', m).onclick = () => { if (k < HOW.length - 1) { k++; draw(); } else { close(); } };
+      $('#next', m).onclick = () => { if (k < pages.length - 1) { k++; draw(); } else { close(); } };
       const p = $('#prev', m); if (p) p.onclick = () => { k--; draw(); };
     }, { onClose: onDone });
     draw();
@@ -153,19 +232,23 @@
   function homeHtml() {
     const saved = store.get(SAVE, null);
     const sess = store.get(SESS, null);
-    return `<main class="home">
+    const night = afterHours();
+    return `<main class="home${night ? ' late' : ''}">
       <div class="hero">${Art.role('ceo')}<div class="heroSide">${Art.role('mole')}${Art.role('fixer')}</div></div>
-      <h1>HR Has Entered the Chat</h1>
-      <p class="tag">Spies are smuggling chip secrets to China, and ${CEO} is no help at all. Find the spies before he ends up in front of Congress.</p>
+      <h1>HR Has Entered<br>the Chat</h1>
+      ${modeHtml()}
+      ${night ? `<p class="tag">The CEO is sleeping with an engineer.<br>Someone’s selling chip secrets. <b>Who’s lying?</b></p>
+      <button class="teaser" id="preview"><span>${bubbleIcon}</span><span><b>Dex Marlow <small>11:48 PM</small></b>My wife’s away. Come over?<em>Sent to All Engineering · Read replies →</em></span></button>` : `
+      <p class="tag">Spies are smuggling chip secrets to China, and ${CEO} is no help at all. Find the spies before he ends up in front of Congress.</p>`}
       <div class="btns">
-        ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Carry on the game on this phone</button>` : ''}
+        ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Resume saved game<small>${edition(saved.night)}</small></button>` : ''}
         ${sess && sess.code && !NET ? `<button class="go big" id="rejoin">Rejoin room ${esc(sess.code)}</button>` : ''}
         <button class="${saved && saved.phase !== 'over' ? 'ghost' : 'go'} big" id="local">Play on one phone<small>Pass the phone around the table</small></button>
         <button class="ghost big" id="online">Play online<small>Everyone on their own phone, with a room code</small></button>
         <button class="ghost big" id="bots">Practice with bots<small>Play alone against bot players to learn or test</small></button>
-        <div class="row links"><button class="link" id="how">How to play</button><button class="link" id="cast">Characters (admin)</button></div>
+        <div class="row links"><button class="link" id="how">How to play</button><button class="link" id="cast">Edit cast</button></div>
       </div>
-      <p class="fine">5 to 10 players. About 20 to 30 minutes. Made-up company, made-up people.</p>
+      <p class="fine">5–10 players · 20–30 min · Fictional ${night ? 'adults' : 'cast'}</p>
     </main>`;
   }
 
@@ -280,6 +363,7 @@
     const P = localSetup;
     const n = P.length;
     return `<main class="setup"><header class="bar"><button class="ghost sm" id="back">Back</button><h2>Who's playing?</h2><span></span></header>
+      <p class="modeLabel">${edition(afterHours())}</p>
       <p class="hint">Sit in a circle in this order. ${n < M.MIN ? `Add ${M.MIN - n} more.` : `${n} players: ${M.ROLE_COUNTS[n][0]} Engineers, ${M.ROLE_COUNTS[n][1]} Mole${M.ROLE_COUNTS[n][1] > 1 ? 's' : ''}, 1 Fixer.`}</p>
       <ol class="seats">${P.map((p, i) => `<li><span class="avBtn mys">${Art.mystery()}</span><input data-nm="${i}" maxlength="14" value="${esc(p.name)}" placeholder="Name" aria-label="Player ${i + 1} name">${n > M.MIN ? `<button class="rm" data-rm="${i}" aria-label="Remove">×</button>` : '<span></span>'}</li>`).join('')}</ol>
       <div class="row">${n < M.MAX ? '<button class="ghost" id="add">+ Add player</button>' : ''}</div>
@@ -295,6 +379,7 @@
     const n = L.players.length;
     const link = `${location.origin}${location.pathname}?join=${NET.code}`;
     return `<main class="lobby"><header class="bar"><button class="ghost sm" id="leave">Leave</button><h2>Room</h2><span></span></header>
+      <p class="modeLabel">${edition(L.night)}${L.night ? ' · Fictional adult affairs' : ''}</p>
       <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><button class="ghost sm" id="copy">Copy invite link</button></div>
       <p class="hint">Friends tap Play online, then type this code.${n < M.MIN ? ` Need ${M.MIN - n} more to start.` : ''}</p>
       <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${Art.mystery()}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
@@ -316,6 +401,7 @@
   }
   // local mode: which seat must hold the phone right now
   function needSeat(v) {
+    if (v.phase === 'receipt') return v.night.receipt.eligible.find(i => !v.night.receipt.done.includes(i)) ?? null;
     if (v.phase === 'roles') { for (let i = 0; i < v.n; i++) if (!v.seen.includes(i)) return i; return null; }
     if (v.phase === 'mail' && v.mail) { const c = v.mail.clerks.find((i) => !v.mail.seen.includes(i) && !v.players[i].out); return c != null ? c : null; }
     if (v.phase === 'give') return v.lead;
@@ -352,7 +438,7 @@
       if (p.susp) tags.push('<em class="t susp">Suspended</em>');
       if (p.out) tags.push(`<em class="t out">${p.why === 'left' ? 'Left' : 'Fired'}</em>`);
       if (v.online && !v.online[i] && !p.out) tags.push('<em class="t off">Offline</em>');
-      const done = (v.phase === 'vote' && v.voted.includes(i)) || (v.phase === 'inquiry' && v.inqd.includes(i)) || (v.phase === 'roles' && v.seen.includes(i));
+      const done = (v.phase === 'receipt' && v.night.receipt.done.includes(i)) || (v.phase === 'vote' && v.voted.includes(i)) || (v.phase === 'inquiry' && v.inqd.includes(i)) || (v.phase === 'roles' && v.seen.includes(i));
       return `<div class="pl ${p.out ? 'gone' : ''} ${i === v.lead && v.phase !== 'over' ? 'isLead' : ''}" data-p="${i}">${av(p.av)}${done ? '<i class="tick">✓</i>' : ''}<b>${esc(p.name)}</b>${tags.join('')}</div>`;
     }).join('')}</section>`;
   }
@@ -363,7 +449,7 @@
       : me.role === 'eng' ? '<p class="small">You don\'t know who anyone is. Watch the votes and the leaks.</p>'
         : '<p class="small">With this many players you don\'t know who your Moles are. They know you.</p>';
     const ck = me.checks && me.checks.length ? `<div class="knows"><b>Your background checks</b>${me.checks.map((c) => `<span>${av(v.players[c.target].av)}${esc(nm(v, c.target))} <em class="${c.side}">${c.side === 'spy' ? 'Spy' : 'Engineer'}</em></span>`).join('')}</div>` : '';
-    return `<div class="roleCard ${me.role === 'eng' ? 'good' : 'bad'}"><div class="rArt">${Art.role(R.art)}</div><div class="meChar">${av(v.players[me.seat].av)}<span>You're playing as <b>${esc((Art.CHARS[v.players[me.seat].av] || {}).name || '')}</b></span></div><small>${esc(nm(v, me.seat))}, you are</small><h2>${esc(R.name)}</h2><p class="team">${esc(R.team)}</p><p>${esc(R.goal)}</p>${kn}${ck}${me.mission ? `<div class="mission"><b>Side mission: ${esc(me.mission.name)}</b><span>${esc(me.mission.text)}</span><em>Just for fun. It doesn't change who wins.</em></div>` : ''}</div>`;
+    return `<div class="roleCard ${me.role === 'eng' ? 'good' : 'bad'}"><div class="rArt">${Art.role(R.art)}</div><div class="meChar">${av(v.players[me.seat].av)}<span>You're playing as <b>${esc((Art.CHARS[v.players[me.seat].av] || {}).name || '')}</b></span></div><small>${esc(nm(v, me.seat))}, you are</small><h2>${esc(R.name)}</h2><p class="team">${esc(R.team)}</p><p>${esc(R.goal)}</p>${kn}${ck}${privateTie(me)}${me.mission ? `<div class="mission"><b>Side mission: ${esc(me.mission.name)}</b><span>${esc(me.mission.text)}</span><em>Just for fun. It doesn't change who wins.</em></div>` : ''}</div>`;
   }
 
   function passHtml(v, seat, why) {
@@ -380,7 +466,7 @@
     if (local) {
       const need = needSeat(v);
       if (need != null && holder !== need) {
-        const why = { mail: 'You\'re on mailroom duty. You get a quick secret look at the files.', roles: 'Time to see your secret role.', give: 'You are the Lead. Look at 4 files and pass 2 to your Partner.', play: 'Pick the file you ship.', power: 'You have a secret power to use.', hr: 'HR wants your statement. Nobody sees it until both of you have answered.' }[v.phase] || '';
+        const why = { receipt: 'Secret ballot. Decide whether to publish the chat.', mail: 'You\'re on mailroom duty. You get a quick secret look at the files.', roles: 'Time to see your secret role.', give: 'You are the Lead. Look at 4 files and pass 2 to your Partner.', play: 'Pick the file you ship.', power: 'You have a secret power to use.', hr: 'HR wants your statement. Nobody sees it until both of you have answered.' }[v.phase] || '';
         return passHtml(v, need, why);
       }
     }
@@ -453,10 +539,10 @@
         }
         return `<div class="say"><h2>Shipping…</h2><p>${lead} ${v.played.lead ? '✓' : 'is choosing'} · ${part} ${v.played.partner ? '✓' : 'is choosing'}</p></div>`;
       }
-      case 'result': case 'hr': case 'inquiry': case 'inquired': {
+      case 'result': case 'hr': case 'receipt': case 'inquiry': case 'inquired': {
         const sh = v.ship;
         let html = `<div class="reveal ${sh.kind === 'clean' ? 'goodT' : 'badT'}"><div class="files show">${sh.cards.map((c, k) => `<div class="fileB flip" style="animation-delay:${k * 0.35}s">${Art.file(c)}</div>`).join('')}</div>
-          <h2>${sh.deadline ? 'Deadline ship: ' : ''}${sh.kind === 'clean' ? 'Clean launch!' : sh.leaky === 2 ? 'Double leak!' : 'Leak!'}</h2><p class="news">${esc(v.headline)}</p>
+          <h2>${sh.deadline ? 'Deadline ship: ' : ''}${sh.kind === 'clean' ? 'Clean launch!' : sh.leaky === 2 ? 'Double leak!' : 'Leak!'}</h2>${v.night ? `<div class="confide gossip"><b>After Hours · Office gossip</b>${esc(v.headline)}</div>` : `<p class="news">${esc(v.headline)}</p>`}
           ${sh.deadline ? '<p class="small">Nobody shipped this one, so nobody is to blame and no power is used.</p>' : sh.kind === 'leak' ? `<p class="small">${esc(nm(v, sh.lead))} and ${esc(nm(v, sh.partner))} shipped it. ${sh.leaky === 2 ? 'Both files were leaky.' : 'One file was leaky. Who did it?'}</p>` : ''}</div>`;
         const lN = esc(nm(v, sh.lead)), pN = esc(nm(v, sh.partner));
         if (v.phase === 'hr') {
@@ -473,11 +559,12 @@
         }
         const st = v.stmtShown;
         const stHtml = st ? `<div class="stmts ${st.match ? 'ok' : 'clash'}"><div><b>${lN}</b><span>"I passed ${esc(st.lead ? M.STMT_TXT[st.lead] : 'nothing, no comment')}."</span></div><div><b>${pN}</b><span>"I got ${esc(st.partner ? M.STMT_TXT[st.partner] : 'nothing, no comment')}."</span></div><p>${st.match ? 'The stories match. That proves nothing, of course.' : 'HR has found a small discrepancy. One of you is talking nonsense.'}</p></div>` : '';
+        if (v.phase === 'receipt') return receiptVote(v, me, stHtml);
         if (v.phase === 'result') return `${html}<button class="go big" id="cont">${sh.kind === 'leak' && !sh.deadline ? 'Call HR' : 'Carry on'}</button>`;
         if (v.phase === 'inquiry') {
           const mailNames = v.mail ? v.mail.clerks.map((i) => esc(nm(v, i))).join(' and ') : '';
           const myMail = !local && me && me.mailCount != null ? `<p class="mailNote">📦 You saw <b>${me.mailCount}</b> leaky file${me.mailCount === 1 ? '' : 's'} in the 4 that arrived.</p>` : '';
-          const head = `${stHtml}${st ? clockHtml(v) : ''}${myMail}<div class="say"><h2>Inquiry</h2><p>Argue it out, then vote: suspend ${esc(nm(v, sh.lead))} (Lead), ${esc(nm(v, sh.partner))} (Partner), or nobody? Suspended players sit out of teams for 2 rounds.${mailNames ? ` Ask the mailroom: ${mailNames} saw how many leaky files came in.` : ''}</p></div>`;
+          const head = `${stHtml}${receiptResult(v)}${st ? clockHtml(v) : ''}${myMail}<div class="say"><h2>Inquiry</h2><p>Argue it out, then vote: suspend ${esc(nm(v, sh.lead))} (Lead), ${esc(nm(v, sh.partner))} (Partner), or nobody? Suspended players sit out of teams for 2 rounds.${mailNames ? ` Ask the mailroom: ${mailNames} saw how many leaky files came in.` : ''}</p></div>`;
           if (local) return `${head}<p class="small">Show of hands. Tap what most people voted for.</p><div class="voteBtns three"><button data-iq="lead">Suspend ${esc(nm(v, sh.lead))}</button><button data-iq="partner">Suspend ${esc(nm(v, sh.partner))}</button><button class="ghost" data-iq="none">Nobody (or a tie)</button></div>`;
           if (v.players[mySeat] && v.players[mySeat].why === 'left') return `${head}<p class="wait">You left, so you can't vote.</p>`;
           return `${head}${v.players[mySeat] && v.players[mySeat].out ? '<p class="small">You were fired, but ex-staff still get a vote in HR inquiries.</p>' : ''}<div class="voteBtns three"><button class="${me.myInq === 'lead' ? 'on' : ''}" data-iq="lead">Suspend ${esc(nm(v, sh.lead))}</button><button class="${me.myInq === 'partner' ? 'on' : ''}" data-iq="partner">Suspend ${esc(nm(v, sh.partner))}</button><button class="ghost ${me.myInq === 'none' ? 'on' : ''}" data-iq="none">Nobody</button></div><p class="wait">${v.inqd.length}/${v.players.filter((p) => p.why !== 'left').length} voted</p>`;
@@ -514,6 +601,7 @@
       case 'over': {
         const win = v.winner;
         return `<div class="over ${win === 'eng' ? 'goodT' : 'badT'}"><div class="rArt">${Art.role(win === 'eng' ? 'eng' : win === 'spy' ? (v.leaks >= 5 ? 'congress' : 'fixer') : 'ceo')}</div><h2>${win === 'eng' ? 'Engineers win!' : win === 'spy' ? 'Spies win!' : 'Game over'}</h2><p>${esc(v.why)}</p></div>
+          ${finalChat(v)}
           <div class="reveals">${v.players.map((p, i) => `<span class="${p.role === 'eng' ? 'good' : 'bad'}">${av(p.av)}<b>${esc(p.name)}</b><em>${ROLE[p.role] ? ROLE[p.role].name : ''}</em></span>`).join('')}</div>
           ${v.awards && v.awards.length ? `<section class="review"><h3>${esc(CO)} performance review</h3>${v.awards.map((w) => `<div class="aw">${w.p >= 0 ? av(v.players[w.p].av) : `<span class="dexAv">${Art.role('ceo')}</span>`}<div><b>${esc(w.title)}</b><small>${w.p >= 0 ? esc(v.players[w.p].name) : ''}</small><p>${esc(w.line)}</p></div></div>`).join('')}</section>` : ''}
           ${v.missions && v.missions.some(Boolean) ? `<section class="review"><h3>Side missions</h3>${v.players.map((p, i) => { const m = v.missions[i]; if (!m) return ''; const d = m.done === true ? '<em class="ok">Done ✓</em>' : m.done === false ? '<em class="no">Missed</em>' : '<em>Table decides</em>'; return `<div class="ms"><b>${esc(p.name)}</b><span>${esc(m.name)}: ${esc(m.text)}</span>${d}</div>`; }).join('')}</section>` : ''}
@@ -549,7 +637,8 @@
     if (!v) return '<main><p class="wait">Connecting…</p></main>';
     const last = v.log.slice(-1)[0] || '';
     return `<main class="game"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>Round ${Math.max(1, v.nom)}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : 'My role'}</button></header>
-      ${tracksHtml(v)}${tableHtml(v)}<section class="stage" id="stage">${stageHtml(v)}</section><p class="logline">${esc(last)}</p></main>`;
+      ${tracksHtml(v)}${tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Dex’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
+      <section class="stage" id="stage">${newMessage(v)}${stageHtml(v)}</section><p class="logline">${esc(last)}</p></main>`;
   }
 
   // ---------- binding ----------
@@ -557,6 +646,19 @@
     const a = app();
     const on = (sel, f) => { const el = $(sel, a); if (el) el.onclick = f; };
     if (screen === 'home') {
+      a.querySelectorAll('[data-edition]').forEach(b => b.onclick = () => {
+        prefs.night = b.dataset.edition === 'night'; savePrefs(); render();
+      });
+      on('#preview', () => openSheet(`<h2>All Engineering</h2>
+        <div class="dm"><div class="dmTop">${bubbleIcon}<b>46 members · 11:48 PM</b></div>
+        <p><b>Dex</b>My wife’s away. Come over?</p>
+        <p class="reply"><b>Engineering</b>Is this a mandatory onsite?</p>
+        <p><b>Dex</b>Sorry. That was for the engineer I’m sleeping with.</p>
+        <p class="reply"><b>HR</b>Dex. You are still in All Engineering.</p></div>
+        <p class="small">The affair continues in round one. Play with friends or try it solo.</p>
+        <button class="go big" id="tryBots">Practice with bots</button>`, (m, close) => {
+        $('#tryBots', m).onclick = () => { close(); botSheet(); };
+      }));
       on('#local', () => startSetup());
       on('#online', () => onlineSheet());
       on('#bots', () => botSheet());
@@ -619,6 +721,8 @@
     const v = curView();
     a.querySelectorAll('[data-hold]').forEach((b) => { b.onclick = () => { holder = +b.dataset.hold; window.__giveSel = []; render(); }; });
     on('#hide', () => { holder = null; render(); });
+    on('#archive', () => archive(v));
+    a.querySelectorAll('[data-release]').forEach(b => b.onclick = () => doAct('release', b.dataset.release === '1'));
     on('#seen', () => doAct('seen'));
     a.querySelectorAll('[data-nom]').forEach((b) => { b.onclick = () => doAct('nominate', +b.dataset.nom, v.lead); });
     a.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { buzz(15); doAct('vote', b.dataset.v === '1'); }; });
@@ -697,20 +801,19 @@
     screen = 'setup'; render();
   }
   function startLocal(names) {
-    S = M.newGame(names);
+    S = deal(names);
     const avs = Art.deal(names.length);
     S.players.forEach((p, i) => { p.av = avs[i]; });
     MODE = 'local'; holder = null; tallies = {}; screen = 'game';
     store.set(SAVE, S);
     render();
-    if (!prefs.seenHow) { prefs.seenHow = true; savePrefs(); }
   }
 
   // ---------- practice with bots ----------
   const BOT_NAMES = ['Bot Ada', 'Bot Ben', 'Bot Cai', 'Bot Dee', 'Bot Eli', 'Bot Fay', 'Bot Gus', 'Bot Hui', 'Bot Ivy'];
   function botSheet() {
     let n = prefs.botN || 6;
-    const draw = () => openSheet(`<h2>Practice with bots</h2><p class="small">You play one seat. Bots play the rest and move on their own, so you can learn the game or test it alone. They can't talk, so it's quieter than the real thing.</p>
+    const draw = () => openSheet(`<h2>Practice with bots</h2><p class="modeLabel">${edition(afterHours())}</p><p class="small">You play one seat. Bots play the rest and move on their own, so you can learn the game or test it alone. They can't talk, so it's quieter than the real thing.</p>
       <div class="me"><span class="avBtn mys">${Art.mystery()}</span><input id="bnm" maxlength="14" placeholder="Your name" value="${esc(prefs.botName || '')}" aria-label="Your name"></div>
       <p><b>Players at the table</b></p><div class="row nums">${[5, 6, 7, 8, 9, 10].map((k) => `<button class="${k === n ? 'go' : 'ghost'}" data-bn="${k}">${k}</button>`).join('')}</div>
       <p class="err" id="berr"></p>
@@ -727,7 +830,7 @@
   }
   function startBots(name, n) {
     const names = [name].concat(BOT_NAMES.filter((b) => b.toLowerCase() !== name.toLowerCase()).slice(0, n - 1));
-    S = M.newGame(names);
+    S = deal(names);
     S.botMode = true;
     const avs = Art.deal(names.length);
     S.players.forEach((p, i) => { p.av = avs[i]; });
@@ -799,6 +902,11 @@
         let say = truth;
         if (spy(seat) && R() < 0.6) say = w === 'lead' ? 'CC' : (truth === 'CC' ? 'CL' : 'LL');
         A(seat, 'stmt', say);
+      }); break;
+      case 'receipt': S.players.forEach((p, i) => {
+        if (i === 0 || p.why === 'left' || S.night.receipt.ballots[i] != null) return;
+        const odds = i === S.night.date ? 0.12 : i === S.night.ex ? 0.92 : spy(i) ? 0.3 : 0.77;
+        A(i, 'release', R() < odds);
       }); break;
       case 'inquiry': S.players.forEach((p, i) => {
         if (i === 0 || p.why === 'left' || S.inq[i] != null) return;
@@ -954,7 +1062,7 @@
     const st = { name: prefs.netName || '', av: prefs.netAv != null ? prefs.netAv : Math.floor(Math.random() * Art.CHARS.length) };
     const draw = (note) => openSheet(`<h2>Play online</h2><p class="small">Each person uses their own phone. One person hosts and shares the room code.</p>
       <div class="me"><span class="avBtn mys">${Art.mystery()}</span><input id="onm" maxlength="14" placeholder="Your name" value="${esc(st.name)}" aria-label="Your name"></div>
-      <button class="go big" id="hostB">Host a room</button>
+      <button class="go big" id="hostB">Host a room<small>${edition(afterHours())}</small></button>
       <div class="or">or join a friend's room</div>
       <div class="joinRow"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" value="${esc(code || '')}" aria-label="Room code"><button class="go" id="joinB">Join</button></div>
       <p class="err" id="oerr" aria-live="polite">${esc(note || '')}</p>`, (m, close) => {
@@ -1030,7 +1138,7 @@
   }
   function hostStart() {
     const n = NET.seats.length; if (n < M.MIN || n > M.MAX) return;
-    S = M.newGame(NET.seats.map((s) => s.name));
+    S = deal(NET.seats.map((s) => s.name));
     const avs = Art.deal(n);
     S.players.forEach((p, i) => { p.av = avs[i]; NET.seats[i].av = avs[i]; });
     screen = 'game'; hostSync(); render();
@@ -1044,7 +1152,7 @@
   }
   function hostSync() {
     if (!NET || !NET.host) return;
-    const lobby = { players: NET.seats.map((s) => ({ name: s.name, av: s.av, online: !!s.online })) };
+    const lobby = { night: afterHours(), players: NET.seats.map((s) => ({ name: s.name, av: s.av, online: !!s.online })) };
     NET.lobby = lobby;
     NET.seats.forEach((s, i) => {
       if (!s.c) return;
@@ -1086,7 +1194,7 @@
   }
   function isMyTurn(v) {
     const s = v.me.seat;
-    return (v.phase === 'nominate' && v.lead === s) || (v.phase === 'vote' && v.me.myVote == null) || (v.phase === 'give' && v.lead === s) || (v.phase === 'play' && v.me.two && v.me.played == null) || (v.phase === 'inquiry' && v.me.myInq == null && v.players[s].why !== 'left') || (v.phase === 'mail' && v.me.mailCount != null && !v.mail.seen.includes(s)) || (v.phase === 'power' && v.power.by === s);
+    return (v.phase === 'receipt' && !v.night.receipt.done.includes(s)) || (v.phase === 'nominate' && v.lead === s) || (v.phase === 'vote' && v.me.myVote == null) || (v.phase === 'give' && v.lead === s) || (v.phase === 'play' && v.me.two && v.me.played == null) || (v.phase === 'inquiry' && v.me.myInq == null && v.players[s].why !== 'left') || (v.phase === 'mail' && v.me.mailCount != null && !v.mail.seen.includes(s)) || (v.phase === 'power' && v.power.by === s);
   }
   function netLeave(clearSess) {
     if (!NET) { if (clearSess) store.del(SESS); return; }
@@ -1114,7 +1222,6 @@
     render();
     const j = (q.get('join') || '').toUpperCase();
     if (/^[A-Z]{4}$/.test(j)) onlineSheet(j);
-    else if (!prefs.seenHow) { prefs.seenHow = true; savePrefs(); howSheet(); }
     window.addEventListener('beforeunload', () => { if (NET && NET.host) netLeave(false); });
   }
   window.__bots = { step: () => botStep(), get timer() { return botTimer; } };

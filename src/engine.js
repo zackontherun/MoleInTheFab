@@ -6,6 +6,7 @@
   const ROLE_COUNTS = { 5: [3, 1], 6: [4, 1], 7: [4, 2], 8: [5, 2], 9: [5, 3], 10: [6, 3] }; // [engineers, moles] + 1 Fixer
   const MIN = 5, MAX = 10, WIN = 5, DEADLOCK = 3, DECK_CLEAN = 11, DECK_LEAK = 9;
   const SUSPEND_FOR = 2; // missed rounds
+  const stories = typeof module !== 'undefined' && module.exports ? require('./afterhours.js') : root.AfterHours;
 
   // Powers the Lead gets when a shipment moves a track to this mark.
   const POWERS = {
@@ -66,6 +67,12 @@
     S.lead = Math.floor(rand(S) * n);
     if (S.missionsOn) { const ms = shuffle(S, MISSIONS.map((m, i) => i)); S.players.forEach((p, i) => { p.mission = ms[i % ms.length]; }); }
     S.log.push('The board meets. Somebody in this room is selling chip secrets to China.');
+    if (opts.afterHours) {
+      // Deal relationships separately from allegiance, including for the Fixer.
+      const [date, ex] = shuffle(S, S.players.map((_, i) => i));
+      const available = stories.threads.map((_, i) => i).filter(i => i !== opts.lastStory);
+      S.night = { date, ex, story: available[Math.floor(rand(S) * available.length)], receipt: null, feed: [] };
+    }
     return S;
   }
 
@@ -315,7 +322,7 @@
     add(work, 'Actually Did Their Job', `Shipped ${work && work.st.cleanTeams} clean chips. Dex took credit for all of them.`);
     const ghost = P.filter((x) => !used.has(x.i) && x.st.teams === 0 && !x.p.out);
     if (ghost.length) add(ghost[Math.floor(rand(S) * ghost.length)], 'Corporate Survivor', 'Never shipped a single file. Kept full salary and benefits.');
-    out.push({ p: -1, title: 'Dex Marlow, CEO', line: S.winner === 'spy' ? 'Now "on sabbatical". Has asked HR if the yacht counts as a home office.' : 'Gave himself a bonus for "personally stopping the spies". Was at a durian contest.' });
+    if (!S.night) out.push({ p: -1, title: 'Dex Marlow, CEO', line: S.winner === 'spy' ? 'Now "on sabbatical". Has asked HR if the yacht counts as a home office.' : 'Gave himself a bonus for "personally stopping the spies". Was at a durian contest.' });
     return out;
   }
 
@@ -329,7 +336,12 @@
     S.nom++;
     S.partner = null; S.votes = {}; S.voteShown = null; S.hand = null; S.plays = {}; S.inq = {}; S.inqShown = null;
     S.power = null; S.privateSeen = {}; S.peeked = null; S.stmt = null; S.stmtShown = null; S.scandal = null; S.mail = null;
-    if (S.nom >= 3 && S.nom % 3 === 0) {
+    if (S.night && [1, 3, 5].includes(S.nom)) {
+      const chapter = (S.nom + 1) / 2;
+      const [dex, reply] = stories.threads[S.night.story][chapter];
+      S.night.feed.push({ round: S.nom, dex, reply });
+    }
+    if (!S.night && S.nom >= 3 && S.nom % 3 === 0) {
       const k = fresh(S, 'scandal', SCANDALS);
       const al = alive(S);
       const x = al[Math.floor(rand(S) * al.length)];
@@ -388,6 +400,10 @@
     const L = deadline ? null : S.lead, P = deadline ? null : S.partner;
     if (kind === 'clean') { S.launches++; S.headline = fill(S, CLEAN_LINES[fresh(S, 'c', CLEAN_LINES)], L, P); }
     else { S.leaks++; S.headline = fill(S, LEAK_LINES[fresh(S, 'l', LEAK_LINES)], L, P); }
+    if (S.night) {
+      S.headline = stories.incidents[fresh(S, 'gossip', stories.incidents)];
+      S.night.feed.push({ round: S.nom, headline: S.headline, kind });
+    }
     if (!deadline) {
       [S.lead, S.partner].forEach((i) => { const st = S.players[i].st; st.teams++; if (kind === 'leak') st.leakTeams++; else st.cleanTeams++; });
       if (kind === 'leak' && S.voteShown) Object.keys(S.voteShown.votes).forEach((i) => { if (S.voteShown.votes[i]) S.players[i].st.leakBacked++; });
@@ -425,6 +441,31 @@
   }
   // Fired players still vote in HR inquiries. Only players who left are skipped.
   function inquirers(S) { return S.players.map((p, i) => i).filter((i) => S.players[i].why !== 'left'); }
+
+  // Only expose the two files passed, never the individual shipping decisions.
+  // Phones see who is done but never the ballots or their weighted totals.
+  function countReceipts(S) {
+    const r = S.night.receipt, eligible = inquirers(S);
+    if (!eligible.every(i => r.ballots[i] != null)) return null;
+    r.open = eligible.reduce((sum, i) =>
+      sum + (i === S.night.date ? 3 : 1) * (r.ballots[i] ? 1 : -1), 0) > 0;
+    S.log.push(r.open ? 'Dex’s chat went public. The handoff was ' + STMT_TXT[r.files] + '.' : 'The table buried Dex’s chat. His ex still has a copy.');
+    S.phase = 'inquiry';
+    return null;
+  }
+
+  function nightView(S, over) {
+    const n = S.night, r = n.receipt, thread = stories.threads[n.story];
+    const v = { title: thread[0], feed: n.feed };
+    if (r) {
+      v.receipt = { round: r.round, open: r.open, done: Object.keys(r.ballots).map(Number),
+        eligible: inquirers(S), lead: r.lead, partner: r.partner };
+      if (r.open || over) v.receipt.files = r.files;
+    }
+    if (over || (r && r.open)) v.date = n.date;
+    if (over) { v.ex = n.ex; v.lastWord = thread[4]; }
+    return v;
+  }
 
   const ACTIONS = {
     seen(S, seat) {
@@ -531,6 +572,13 @@
       S.stmt[who] = c;
       return stmtCheck(S);
     },
+    release(S, seat, publish) {
+      if (S.phase !== 'receipt' || !inquirers(S).includes(seat)) return 'Not your ballot';
+      const r = S.night.receipt;
+      if (typeof publish !== 'boolean' || r.ballots[seat] != null) return 'Invalid ballot';
+      r.ballots[seat] = publish;
+      return countReceipts(S);
+    },
     inq(S, seat, choice) {
       if (S.phase !== 'inquiry') return 'Not now';
       if (S.players[seat].why === 'left') return 'Out of the game';
@@ -589,6 +637,7 @@
         // a fired player leaves: they only had an inquiry vote
         S.players[p].why = 'left';
         S.log.push(`${S.players[p].name} left the game.`);
+        if (S.phase === 'receipt') return countReceipts(S);
         if (S.phase === 'inquiry') { delete S.inq[p]; return recountInq(S); }
         return null;
       }
@@ -604,6 +653,7 @@
         nextRound(S); return null;
       }
       if (S.phase === 'vote') { delete S.votes[p]; return recount(S); }
+      if (S.phase === 'receipt') return countReceipts(S);
       if (S.phase === 'mail') return mailCheck(S);
       if (S.phase === 'inquiry') { delete S.inq[p]; return recountInq(S); }
       if (S.phase === 'hr') return stmtCheck(S);
@@ -621,6 +671,11 @@
       const say = (c) => STMT_TXT[c] || 'no statement';
       S.log.push(`HR statements: ${S.players[sh.lead].name} says they passed ${say(a)}; ${S.players[sh.partner].name} says they got ${say(b)}.`);
       S.phase = 'inquiry'; S.inq = {}; S.inqShown = null;
+      if (S.night && !S.night.receipt) {
+        S.night.receipt = { round: S.nom, lead: sh.lead, partner: sh.partner,
+          ballots: {}, open: null, files: S.hand.give.slice().sort().join('') };
+        S.phase = 'receipt';
+      }
     }
     return null;
   }
@@ -662,7 +717,7 @@
       phase: S.phase, seen: S.seen.slice(),
       voted: Object.keys(S.votes).map(Number), voteShown: S.voteShown,
       inqd: Object.keys(S.inq).map(Number), inqShown: S.inqShown,
-      ship: S.ship && (S.phase === 'result' || S.phase === 'hr' || S.phase === 'inquiry' || S.phase === 'inquired' || over) ? S.ship : (S.ship ? { ...S.ship, cards: null } : null),
+      ship: S.ship && (S.phase === 'result' || S.phase === 'hr' || S.phase === 'receipt' || S.phase === 'inquiry' || S.phase === 'inquired' || over) ? S.ship : (S.ship ? { ...S.ship, cards: null } : null),
       headline: S.headline,
       power: S.power ? { kind: S.power.kind, by: S.power.by, target: S.power.kind === 'fire' ? S.power.target : (S.power.target != null ? S.power.target : null) } : null,
       played: { lead: S.plays.lead != null, partner: S.plays.partner != null },
@@ -671,6 +726,7 @@
       winner: S.winner, why: S.why,
       checksPublic: S.checks.map((c) => ({ by: c.by, target: c.target })),
       scandal: S.scandal,
+      night: S.night ? nightView(S, over) : null,
       stmtDone: S.stmt ? { lead: S.stmt.lead != null, partner: S.stmt.partner != null } : null,
       stmtShown: S.stmtShown,
       mail: S.mail ? { clerks: S.mail.clerks.slice(), seen: S.mail.seen.slice() } : null,
@@ -689,6 +745,13 @@
       if (S.phase === 'hr' && S.stmt) { if (seat === S.ship.lead) me.myStmt = S.stmt.lead; if (seat === S.ship.partner) me.myStmt = S.stmt.partner; }
       if (S.mail && S.mail.clerks.includes(seat)) me.mailCount = S.mail.count;
       if (p.mission != null) me.mission = MISSIONS[p.mission];
+      if (S.night) {
+        if (seat === S.night.date) me.tie = 'date';
+        if (seat === S.night.ex) {
+          me.tie = 'ex';
+          if (S.night.receipt) me.copy = S.night.receipt.files;
+        }
+      }
       V.me = me;
     }
     return V;

@@ -20,3 +20,17 @@ There are 118 headlines (59 clean launches, 59 leaks). None repeats within a gam
 
 ## HR clock
 After a leak, once both HR statements are shown, a 30-second clock runs on every phone while the Lead and Partner explain themselves. Anyone can tap Skip or Restart on their own phone. Voting is open the whole time.
+
+## After Hours (18+)
+
+New hosts start in After Hours. Choose Classic on the title screen for the original office comedy. The host sets the edition for the whole table. Saved matches retain their own rules.
+
+Dex is sleeping with a fictional engineer called Night Shift. The first, third and fifth nominations reveal parts of one conversation. Tap Dex’s messages to revisit it and the office gossip. Each story ends with a message from Mrs Marlow. The eight threads and 54 incidents use fictional adults, independently of custom player names and photos.
+
+Night Shift and the Ex are dealt independently of team allegiance. At the first HR inquiry, both statements are locked before the table votes on exposing a screenshot. Night Shift gets three votes and everyone else gets one. A tie buries the screenshot. Publishing reveals who plays Night Shift and the two files passed to the Partner. The Ex privately knows the handoff either way. Neither secret part changes the win conditions.
+
+Run these checks after rebuilding with `node build.js`.
+
+- `node test/afterhours.js`
+- `node test/sim.js 2000` for Classic
+- `node test/sim.js 2000 --night` for After Hours
