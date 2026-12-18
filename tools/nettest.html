@@ -53,7 +53,7 @@ function tap(w) { // one step of play, like a player
   L('host room', code, 'in', Date.now() - t0, 'ms |', ($(A, '.netStat') || {}).textContent);
   for (let i = 1; i < N; i++) {
     const B = F[i], t1 = Date.now();
-    $(B, '#online').click(); await sleep(300); setVal(B, $(B, '#onm'), 'Guest' + i); $(B, '#code').value = code; $(B, '#joinB').click();
+    $(B, '#online').click(); await sleep(300); setVal(B, $(B, '#onm'), 'Guest' + i); $(B, '#code').value = code; B.contentWindow.localStorage.removeItem('mole.online.v1'); $(B, '#joinB').click(); // copies share storage here; real phones don't
     const ok = await until(() => (K(B).NET && K(B).NET.seat != null) || (($(B, '#oerr') || {}).textContent || '').length > 12 && !/Joining/.test($(B, '#oerr').textContent), 60000);
     if (!(K(B).NET && K(B).NET.seat != null)) { L('FAIL guest', i, 'join:', ($(B, '#oerr') || {}).textContent); return; }
     L('guest', i, 'joined in', Date.now() - t1, 'ms via', K(B).NET.c.via || '?');
