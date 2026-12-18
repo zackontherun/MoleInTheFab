@@ -1,0 +1,11 @@
+# Mole in the Fab
+
+An original hidden-role party game for 5 to 10 players. Moles at the made-up chip giant Quarkwell Chips try to smuggle five chip secrets to China, which drags CEO Dex Marlow in front of Senator Hoot's Congress committee. Loyal Engineers win by shipping five clean launches or by firing the hidden Fixer.
+
+Play on one phone (pass it around) or online, each friend on their own phone with a 4-letter room code.
+
+- `index.html` is the built game (open it or serve the folder). `src/` holds the source; `node build.js` rebuilds `index.html`.
+- `node test/sim.js 1000` plays random games to check the rules.
+- Online play uses PeerJS (MIT, vendored as `peerjs.min.js`, licence in `peerjs.LICENSE.txt`).
+
+All characters, companies and places in the game are made up.

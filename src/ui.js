@@ -1,0 +1,767 @@
+/* Mole in the Fab: screens, pass-and-play, online rooms. */
+(() => {
+  'use strict';
+  const M = window.Mole;
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
+  };
+  const PREFS = 'mole.prefs.v1', SAVE = 'mole.game.v1', SESS = 'mole.online.v1';
+  const prefs = store.get(PREFS, {});
+  const savePrefs = () => store.set(PREFS, prefs);
+  const CEO = 'Dex Marlow', CO = 'Quarkwell Chips';
+
+  const ROLE = {
+    eng: { name: 'Engineer', team: 'Loyal team', art: 'eng', goal: 'Ship 5 clean chip launches, or fire the Fixer. Always ship a clean file when you have one.' },
+    mole: { name: 'Mole', team: 'Spy team', art: 'mole', goal: 'Get 5 chip secrets to China, and keep the Fixer hidden. You may ship leaky files, but play it cool.' },
+    fixer: { name: 'The Fixer', team: 'Spy team (the boss)', art: 'fixer', goal: 'Stay hidden. Spies win at 5 leaks. From the 4th leak on, if you are on the team that ships a leak, you walk out with the master files and the spies win at once.' },
+  };
+  const POWER_TXT = { check: 'Background check', peek: 'Peek at the next 3 files', fire: 'Fire someone' };
+
+  // ---------- app state ----------
+  let screen = 'home';
+  let MODE = null; // 'local' | 'online'
+  let S = null; // full state (local game, or host)
+  let holder = null; // local: whose private screen is open
+  let V = null; // online guest: last view from host
+  let NET = null; // online: { host, code, seat, ... }
+  let sheetOpen = false;
+  let localSetup = null;
+  let tallies = {}; // local show-of-hands entry
+
+  // ---------- small helpers ----------
+  const av = (i) => Art.avatar(i == null ? 0 : i);
+  const nm = (Vv, i) => (Vv.players[i] ? Vv.players[i].name : '?');
+  function toast(t) {
+    const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d);
+    setTimeout(() => d.classList.add('go'), 2200); setTimeout(() => d.remove(), 2700);
+  }
+  function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* ignore */ } }
+
+  // ---------- sheets (popups); every sheet has a way out ----------
+  function openSheet(html, bind, opt = {}) {
+    closeSheet();
+    const w = document.createElement('div');
+    w.className = 'veil'; w.id = 'veil';
+    w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${opt.noX ? '' : '<button class="x" id="sx" aria-label="Close">×</button>'}${html}</div>`;
+    document.body.appendChild(w);
+    sheetOpen = true;
+    const close = () => { closeSheet(); if (opt.onClose) opt.onClose(); };
+    if (!opt.noX) $('#sx', w).onclick = close;
+    w.addEventListener('click', (e) => { if (e.target === w && !opt.stay) close(); });
+    if (bind) bind(w.firstElementChild, close);
+  }
+  function closeSheet() { const w = $('#veil'); if (w) w.remove(); sheetOpen = false; }
+  function confirmSheet(title, text, yes, onYes) {
+    openSheet(`<h2>${esc(title)}</h2><p>${esc(text)}</p><div class="row"><button class="ghost" id="no">Cancel</button><button class="bad" id="yes">${esc(yes)}</button></div>`, (m, close) => {
+      $('#no', m).onclick = close; $('#yes', m).onclick = () => { closeSheet(); onYes(); };
+    });
+  }
+
+  // ---------- how to play ----------
+  const HOW = [
+    { art: () => `<div class="trio">${Art.role('ceo')}${Art.role('congress')}</div>`, h: `Welcome to ${CO}`, t: `CEO ${CEO} has a problem: spies in the boardroom are smuggling chip secrets to China. If 5 secrets get out, ${CEO} gets dragged in front of Senator Hoot\'s Congress committee and loses everything.` },
+    { art: () => `<div class="trio">${Art.role('eng')}${Art.role('mole')}${Art.role('fixer')}</div>`, h: 'Secret teams', t: 'Most players are loyal Engineers. A few are Moles, and one is the Fixer, their hidden boss. Moles know each other and the Fixer. Engineers know nothing.' },
+    { art: () => `<div class="trio files">${Art.file('C')}${Art.file('L')}${Art.file('C')}${Art.file('L')}</div>`, h: 'Ship a chip', t: 'Each round a Lead picks a Partner and everyone votes. If approved, the Lead draws 4 files, passes 2 to the Partner, and each secretly ships 1. Two clean files = a launch. Any leaky file = a secret goes to China.' },
+    { art: () => `<div class="trio">${Art.rocket()}${Art.ship()}</div>`, h: 'Talk, accuse, win', t: 'Argue about who shipped the leak, suspend suspects, run background checks and fire people. Engineers win with 5 launches or by firing the Fixer. Spies win with 5 leaks.' },
+  ];
+  const RULES = `
+    <h3>Players and roles</h3>
+    <p>5 to 10 players. ${Object.entries(M.ROLE_COUNTS).map(([n, [e, m]]) => `${n} players: ${e} Engineers, ${m} Mole${m > 1 ? 's' : ''}, 1 Fixer`).join('. ')}.</p>
+    <p>Moles see who the other Moles and the Fixer are. With 5 or 6 players the Fixer also sees the Moles. With 7 or more the Fixer knows nobody.</p>
+    <h3>A round</h3>
+    <ol><li><b>Pick a team.</b> The Lead (it moves round the table) picks a Partner. Last round's shipping team can't be picked again, and suspended players can't be picked.</li>
+    <li><b>Vote.</b> Everyone votes Back or Block at the same time. More Backs than Blocks and the team goes ahead. Otherwise the next person becomes Lead and the deadlock meter goes up. At 3 deadlocks the top file ships by itself, with no powers.</li>
+    <li><b>Split the files.</b> The Lead draws 4 files, keeps 2 and passes 2 to the Partner without showing anyone.</li>
+    <li><b>Ship.</b> The Lead and the Partner each secretly ship 1 of their 2. The 2 shipped files are shuffled and shown. Both clean: a launch. Any leaky file: a secret goes to China. Engineers must ship a clean file if they have one. Spies can ship either.</li>
+    <li><b>Inquiry.</b> After a leak, the table votes to suspend the Lead, the Partner or nobody. A suspended player sits out of teams for the next 2 rounds.</li></ol>
+    <h3>Powers for the Lead</h3>
+    <p>Launch 2: background check (secretly see one player's team). Launch 4: fire one player. Leak 2: background check. Leak 3: peek at the next 3 files. Leak 4: fire one player. A fired player is out, and nobody learns their role, unless it was the Fixer.</p>
+    <h3>Winning</h3>
+    <p><b>Engineers</b> win with 5 clean launches, or by firing the Fixer.</p>
+    <p><b>Spies</b> win with 5 secrets in China. From the 4th leak on, if the Fixer is on the team when a leak ships, the spies win at once.</p>
+    <p>The deck has 11 clean and 9 leaky files. Talk, bluff and accuse out loud: the phones only keep the secrets.</p>`;
+  function howSheet(onDone) {
+    let k = 0;
+    const draw = () => openSheet(`<div class="how"><div class="howArt">${HOW[k].art()}</div><h2>${esc(HOW[k].h)}</h2><p>${esc(HOW[k].t)}</p>
+      <div class="dots">${HOW.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="row">${k ? '<button class="ghost" id="prev">Back</button>' : ''}<button class="go" id="next">${k < HOW.length - 1 ? 'Next' : 'Got it'}</button></div>
+      <details><summary>All the rules</summary>${RULES}</details></div>`, (m, close) => {
+      $('#next', m).onclick = () => { if (k < HOW.length - 1) { k++; draw(); } else { close(); } };
+      const p = $('#prev', m); if (p) p.onclick = () => { k--; draw(); };
+    }, { onClose: onDone });
+    draw();
+  }
+
+  // ---------- avatar picker ----------
+  function avatarSheet(cur, taken, onPick) {
+    openSheet(`<h2>Pick a character</h2><div class="avGrid">${Art.CHARS.map((c, i) => `<button class="avPick${i === cur ? ' on' : ''}" data-i="${i}" ${taken.includes(i) && i !== cur ? 'disabled' : ''}>${av(i)}<b>${esc(c.name)}</b><small>${esc(c.line)}</small></button>`).join('')}</div>`, (m, close) => {
+      m.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => { close(); onPick(+b.dataset.i); }; });
+    });
+  }
+
+  // ---------- rendering ----------
+  const app = () => $('#app');
+  function render() {
+    const a = app();
+    if (screen === 'home') a.innerHTML = homeHtml();
+    else if (screen === 'setup') a.innerHTML = setupHtml();
+    else if (screen === 'lobby') a.innerHTML = lobbyHtml();
+    else if (screen === 'game') a.innerHTML = gameHtml();
+    bindScreen();
+    window.scrollTo && window.scrollTo(0, 0);
+  }
+
+  function homeHtml() {
+    const saved = store.get(SAVE, null);
+    const sess = store.get(SESS, null);
+    return `<main class="home">
+      <div class="hero">${Art.role('ceo')}<div class="heroSide">${Art.role('mole')}${Art.role('fixer')}</div></div>
+      <h1>Mole in the Fab</h1>
+      <p class="tag">Spies are smuggling chip secrets to China. Find them before ${CEO} ends up in front of Congress.</p>
+      <div class="btns">
+        ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Carry on the game on this phone</button>` : ''}
+        ${sess && sess.code && !NET ? `<button class="go big" id="rejoin">Rejoin room ${esc(sess.code)}</button>` : ''}
+        <button class="${saved && saved.phase !== 'over' ? 'ghost' : 'go'} big" id="local">Play on one phone<small>Pass the phone around the table</small></button>
+        <button class="ghost big" id="online">Play online<small>Everyone on their own phone, with a room code</small></button>
+        <button class="link" id="how">How to play</button>
+      </div>
+      <p class="fine">5 to 10 players. About 20 to 30 minutes. Made-up company, made-up people.</p>
+    </main>`;
+  }
+
+  function setupHtml() {
+    const P = localSetup;
+    const n = P.length;
+    return `<main class="setup"><header class="bar"><button class="ghost sm" id="back">Back</button><h2>Who's playing?</h2><span></span></header>
+      <p class="hint">Sit in a circle in this order. ${n < M.MIN ? `Add ${M.MIN - n} more.` : `${n} players: ${M.ROLE_COUNTS[n][0]} Engineers, ${M.ROLE_COUNTS[n][1]} Mole${M.ROLE_COUNTS[n][1] > 1 ? 's' : ''}, 1 Fixer.`}</p>
+      <ol class="seats">${P.map((p, i) => `<li><button class="avBtn" data-av="${i}" aria-label="Change character">${av(p.av)}</button><input data-nm="${i}" maxlength="14" value="${esc(p.name)}" placeholder="Name" aria-label="Player ${i + 1} name">${n > M.MIN ? `<button class="rm" data-rm="${i}" aria-label="Remove">×</button>` : '<span></span>'}</li>`).join('')}</ol>
+      <div class="row">${n < M.MAX ? '<button class="ghost" id="add">+ Add player</button>' : ''}</div>
+      <p class="err" id="err"></p>
+      <button class="go big" id="start">Deal secret roles</button>
+    </main>`;
+  }
+
+  function lobbyHtml() {
+    const L = NET.lobby || { players: [] };
+    const host = NET.host;
+    const n = L.players.length;
+    const link = `${location.origin}${location.pathname}?join=${NET.code}`;
+    return `<main class="lobby"><header class="bar"><button class="ghost sm" id="leave">Leave</button><h2>Room</h2><span></span></header>
+      <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><button class="ghost sm" id="copy">Copy invite link</button></div>
+      <p class="hint">Friends tap Play online, then type this code.${n < M.MIN ? ` Need ${M.MIN - n} more to start.` : ''}</p>
+      <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${av(p.av)}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
+      ${host ? `<button class="go big" id="ostart" ${n < M.MIN || n > M.MAX ? 'disabled' : ''}>Start with ${n} players</button>` : '<p class="wait">Waiting for the host to start…</p>'}
+      <p class="fine">Sit in the same order as this list so the Lead goes round the table.</p>
+      <input type="hidden" id="link" value="${esc(link)}">
+    </main>`;
+  }
+
+  // ---------- game screen ----------
+  function curView() {
+    if (MODE === 'local') return M.viewFor(S, holder == null ? -1 : holder);
+    if (NET && NET.host) return withOnline(M.viewFor(S, 0));
+    return V;
+  }
+  function withOnline(v) {
+    if (NET && NET.host) v.online = NET.seats.map((s) => !!s.online);
+    return v;
+  }
+  // local mode: which seat must hold the phone right now
+  function needSeat(v) {
+    if (v.phase === 'roles') { for (let i = 0; i < v.n; i++) if (!v.seen.includes(i)) return i; return null; }
+    if (v.phase === 'give') return v.lead;
+    if (v.phase === 'play') return !v.played.lead ? v.lead : v.partner;
+    if (v.phase === 'power' && v.power) {
+      if (v.power.kind === 'peek') return v.power.by;
+      if (v.power.kind === 'check' && v.power.target != null) return v.power.by;
+    }
+    return null;
+  }
+
+  function tracksHtml(v) {
+    const slot = (k, n, kind) => {
+      const pw = M.POWERS[kind === 'C' ? 'launch' : 'leak'][k];
+      const filled = k <= n;
+      return `<div class="slot ${filled ? 'on' : ''} ${kind === 'C' ? 'good' : 'bad'}">${filled ? Art.file(kind) : `<span>${k}</span>`}${pw ? `<em title="${esc(POWER_TXT[pw])}">${pw === 'check' ? '🔍' : pw === 'peek' ? '👀' : '✂️'}</em>` : ''}</div>`;
+    };
+    return `<section class="tracks">
+      <div class="track"><div class="tl">${Art.rocket()}<b>Launches</b><small>${v.launches}/5</small></div><div class="slots">${[1, 2, 3, 4, 5].map((k) => slot(k, v.launches, 'C')).join('')}</div></div>
+      <div class="track"><div class="tl">${Art.ship()}<b>Secrets in China</b><small>${v.leaks}/5</small></div><div class="slots">${[1, 2, 3, 4, 5].map((k) => slot(k, v.leaks, 'L')).join('')}</div></div>
+      <div class="meta"><span>Deadlock <i class="${v.grid >= 1 ? 'on' : ''}"></i><i class="${v.grid >= 2 ? 'on' : ''}"></i><i class="${v.grid >= 3 ? 'on' : ''}"></i></span><span>${v.deckLeft} files in the pile</span>${v.leaks >= 3 ? '<span class="warn">Fixer danger zone</span>' : ''}</div>
+    </section>`;
+  }
+  function tableHtml(v) {
+    return `<section class="table">${v.players.map((p, i) => {
+      const tags = [];
+      if (i === v.lead && v.phase !== 'over') tags.push('<em class="t lead">Lead</em>');
+      if (i === v.partner && v.phase !== 'over') tags.push('<em class="t part">Partner</em>');
+      if (p.susp) tags.push('<em class="t susp">Suspended</em>');
+      if (p.out) tags.push(`<em class="t out">${p.why === 'left' ? 'Left' : 'Fired'}</em>`);
+      if (v.online && !v.online[i] && !p.out) tags.push('<em class="t off">Offline</em>');
+      const done = (v.phase === 'vote' && v.voted.includes(i)) || (v.phase === 'inquiry' && v.inqd.includes(i)) || (v.phase === 'roles' && v.seen.includes(i));
+      return `<div class="pl ${p.out ? 'gone' : ''} ${i === v.lead && v.phase !== 'over' ? 'isLead' : ''}" data-p="${i}">${av(p.av)}${done ? '<i class="tick">✓</i>' : ''}<b>${esc(p.name)}</b>${tags.join('')}</div>`;
+    }).join('')}</section>`;
+  }
+
+  function roleCard(v, me) {
+    const R = ROLE[me.role];
+    const kn = me.knows.length ? `<div class="knows"><b>${me.role === 'fixer' ? 'Your Moles' : 'Your spy team'}</b>${me.knows.map((k) => `<span>${av(v.players[k.p].av)}${esc(nm(v, k.p))} <em>${k.role === 'fixer' ? 'Fixer' : 'Mole'}</em></span>`).join('')}</div>`
+      : me.role === 'eng' ? '<p class="small">You don\'t know who anyone is. Watch the votes and the leaks.</p>'
+        : '<p class="small">With this many players you don\'t know who your Moles are. They know you.</p>';
+    const ck = me.checks && me.checks.length ? `<div class="knows"><b>Your background checks</b>${me.checks.map((c) => `<span>${av(v.players[c.target].av)}${esc(nm(v, c.target))} <em class="${c.side}">${c.side === 'spy' ? 'Spy' : 'Engineer'}</em></span>`).join('')}</div>` : '';
+    return `<div class="roleCard ${me.role === 'eng' ? 'good' : 'bad'}"><div class="rArt">${Art.role(R.art)}</div><small>${esc(nm(v, me.seat))}, you are</small><h2>${esc(R.name)}</h2><p class="team">${esc(R.team)}</p><p>${esc(R.goal)}</p>${kn}${ck}</div>`;
+  }
+
+  function passHtml(v, seat, why) {
+    return `<div class="pass"><div class="passAv">${av(v.players[seat].av)}</div><h2>Pass the phone to ${esc(nm(v, seat))}</h2><p>${esc(why)}</p><p class="small">Everyone else, look away.</p><button class="go big" data-hold="${seat}">I'm ${esc(nm(v, seat))}, show me</button></div>`;
+  }
+
+  function stageHtml(v) {
+    const local = MODE === 'local';
+    const me = v.me;
+    const mySeat = local ? holder : (NET ? NET.seat : null);
+    const L = v.lead, P = v.partner;
+    const lead = esc(nm(v, L)), part = P != null ? esc(nm(v, P)) : '';
+    if (local) {
+      const need = needSeat(v);
+      if (need != null && holder !== need) {
+        const why = { roles: 'Time to see your secret role.', give: 'You are the Lead. Look at 4 files and pass 2 to your Partner.', play: 'Pick the file you ship.', power: 'You have a secret Lead power to use.' }[v.phase] || '';
+        return passHtml(v, need, why);
+      }
+    }
+    switch (v.phase) {
+      case 'roles': {
+        if (local) return `${roleCard(v, me)}<button class="go big" id="seen">Hide and pass on</button>`;
+        const done = v.seen.includes(mySeat);
+        return `${roleCard(v, me)}${done ? `<p class="wait">Waiting for ${v.n - v.seen.length} more to check their role…</p>` : '<button class="go big" id="seen">Got it</button>'}`;
+      }
+      case 'nominate': {
+        const canPick = local || mySeat === L;
+        return `<div class="say"><h2>${lead} is the Lead</h2><p>${canPick ? (local ? `${lead}, pick your Partner for this shipment.` : 'Pick a Partner for this shipment. Talk it over first!') : `Waiting for ${lead} to pick a Partner. Make your case!`}</p></div>
+          ${canPick ? `<div class="pickGrid">${v.choices.map((i) => `<button class="pk" data-nom="${i}">${av(v.players[i].av)}<b>${esc(nm(v, i))}</b></button>`).join('')}</div>` : ''}
+          ${v.lastTeam.length ? `<p class="small">Can't pick last round's team: ${v.lastTeam.filter((i) => i !== L).map((i) => esc(nm(v, i))).join(', ') || 'nobody'}.</p>` : ''}`;
+      }
+      case 'vote': {
+        const head = `<div class="say"><h2>Vote: ${lead} + ${part}?</h2><p>Back the team or block it. ${v.grid === 2 ? '<b>One more block and a random file ships by itself!</b>' : ''}</p></div>`;
+        if (local) {
+          const al = v.players.map((p, i) => i).filter((i) => !v.players[i].out);
+          const all = al.every((i) => tallies[i] != null);
+          return `${head}<p class="small">On three, everyone shows thumbs up or down. Then tap each vote in.</p>
+            <div class="tally">${al.map((i) => `<div class="trow">${av(v.players[i].av)}<b>${esc(nm(v, i))}</b><button class="yes ${tallies[i] === true ? 'on' : ''}" data-ty="${i}">Back</button><button class="no ${tallies[i] === false ? 'on' : ''}" data-tn="${i}">Block</button></div>`).join('')}</div>
+            <button class="go big" id="reveal" ${all ? '' : 'disabled'}>Count the votes</button>`;
+        }
+        if (v.players[mySeat] && v.players[mySeat].out) return `${head}<p class="wait">You're out, so you can't vote.</p>`;
+        const mv = me && me.myVote;
+        return `${head}<div class="voteBtns"><button class="yes huge ${mv === true ? 'on' : ''}" data-v="1">👍 Back</button><button class="no huge ${mv === false ? 'on' : ''}" data-v="0">👎 Block</button></div>
+          <p class="wait">${v.voted.length}/${v.players.filter((p) => !p.out).length} voted${mv != null ? '. You can still change your vote.' : ''}</p>`;
+      }
+      case 'voted': {
+        const r = v.voteShown;
+        return `<div class="say ${r.ok ? 'goodT' : 'badT'}"><h2>${r.ok ? 'Approved!' : 'Blocked!'}</h2><p>${r.backs} back, ${r.blocks} block.${r.ok ? ` ${lead} and ${part} will ship the next chip.` : v.grid >= 2 ? ' Deadlock is at the limit: the next file ships by itself!' : ' The Lead moves on.'}</p></div>
+          <div class="votes">${Object.keys(r.votes).map((i) => `<span class="${r.votes[i] ? 'yes' : 'no'}">${av(v.players[i].av)}${esc(nm(v, i))}<em>${r.votes[i] ? 'Back' : 'Block'}</em></span>`).join('')}</div>
+          <button class="go big" id="cont">Carry on</button>`;
+      }
+      case 'give': {
+        if (local || mySeat === L) {
+          const sel = window.__giveSel || [];
+          return `<div class="say"><h2>Your 4 files</h2><p>Tap 2 to pass to ${part}. You keep the other 2. Nobody else sees these.</p></div>
+            <div class="files">${me.four.map((c, i) => `<button class="fileB ${sel.includes(i) ? 'sel' : ''}" data-f="${i}">${Art.file(c)}<b>${c === 'C' ? 'Clean' : 'Leaky'}</b>${sel.includes(i) ? `<em>To ${part}</em>` : ''}</button>`).join('')}</div>
+            <button class="go big" id="give" ${sel.length === 2 ? '' : 'disabled'}>Pass 2 files to ${part}</button>
+            ${local ? '<button class="link" id="hide">Hide, not ready yet</button>' : ''}`;
+        }
+        return `<div class="say"><h2>${lead} is splitting 4 files</h2><p>${lead} keeps 2 and passes 2 to ${part}. Watch their faces…</p></div>`;
+      }
+      case 'play': {
+        const mine = me && me.two;
+        if (mine && me.played == null) {
+          const isLead = mySeat === L;
+          return `<div class="say"><h2>Ship one file</h2><p>${isLead ? 'These are the 2 files you kept.' : `${lead} passed you these 2 files.`} The one you don't ship gets shredded.</p></div>
+            <div class="files two">${mine.map((c, i) => `<button class="fileB" data-play="${i}">${Art.file(c)}<b>${c === 'C' ? 'Ship clean' : 'Ship leaky'}</b></button>`).join('')}</div>
+            <p class="small">${me.role === 'eng' ? 'You\'re an Engineer: ship a clean file if you have one.' : 'You\'re a spy: a leak sends a secret to China, but people will be watching.'}</p>
+            ${local ? '<button class="link" id="hide">Hide, not ready yet</button>' : ''}`;
+        }
+        return `<div class="say"><h2>Shipping…</h2><p>${lead} ${v.played.lead ? '✓' : 'is choosing'} · ${part} ${v.played.partner ? '✓' : 'is choosing'}</p></div>`;
+      }
+      case 'result': case 'inquiry': case 'inquired': {
+        const sh = v.ship;
+        let html = `<div class="reveal ${sh.kind === 'clean' ? 'goodT' : 'badT'}"><div class="files show">${sh.cards.map((c, k) => `<div class="fileB flip" style="animation-delay:${k * 0.35}s">${Art.file(c)}</div>`).join('')}</div>
+          <h2>${sh.deadline ? 'Deadline ship: ' : ''}${sh.kind === 'clean' ? 'Clean launch!' : sh.leaky === 2 ? 'Double leak!' : 'Leak!'}</h2><p class="news">${esc(v.headline)}</p>
+          ${sh.deadline ? '<p class="small">Nobody shipped this one, so nobody is to blame and no power is used.</p>' : sh.kind === 'leak' ? `<p class="small">${esc(nm(v, sh.lead))} and ${esc(nm(v, sh.partner))} shipped it. ${sh.leaky === 2 ? 'Both files were leaky.' : 'One file was leaky. Who did it?'}</p>` : ''}</div>`;
+        if (v.phase === 'result') return `${html}<button class="go big" id="cont">${sh.kind === 'leak' && !sh.deadline ? 'Start the inquiry' : 'Carry on'}</button>`;
+        if (v.phase === 'inquiry') {
+          const head = `<div class="say"><h2>Inquiry</h2><p>Argue it out, then vote: suspend ${esc(nm(v, sh.lead))} (Lead), ${esc(nm(v, sh.partner))} (Partner), or nobody? Suspended players sit out of teams for 2 rounds.</p></div>`;
+          if (local) return `${head}<p class="small">Show of hands. Tap what most people voted for.</p><div class="voteBtns three"><button data-iq="lead">Suspend ${esc(nm(v, sh.lead))}</button><button data-iq="partner">Suspend ${esc(nm(v, sh.partner))}</button><button class="ghost" data-iq="none">Nobody (or a tie)</button></div>`;
+          if (v.players[mySeat] && v.players[mySeat].out) return `${head}<p class="wait">You're out, so you can't vote.</p>`;
+          return `${head}<div class="voteBtns three"><button class="${me.myInq === 'lead' ? 'on' : ''}" data-iq="lead">Suspend ${esc(nm(v, sh.lead))}</button><button class="${me.myInq === 'partner' ? 'on' : ''}" data-iq="partner">Suspend ${esc(nm(v, sh.partner))}</button><button class="ghost ${me.myInq === 'none' ? 'on' : ''}" data-iq="none">Nobody</button></div><p class="wait">${v.inqd.length}/${v.players.filter((p) => !p.out).length} voted</p>`;
+        }
+        const q = v.inqShown;
+        return `<div class="say"><h2>${q.who != null ? `${esc(nm(v, q.who))} is suspended` : 'Nobody is suspended'}</h2><p>${q.who != null ? 'They can\'t be Lead or Partner for the next 2 rounds.' : 'The inquiry finds nothing. For now.'}</p></div><button class="go big" id="cont">Carry on</button>`;
+      }
+      case 'power': {
+        const pw = v.power;
+        const by = esc(nm(v, pw.by));
+        const mine = local || mySeat === pw.by;
+        if (pw.kind === 'peek') {
+          if (me && me.power) return `<div class="say"><h2>Peek: next 3 files</h2><p>Only you see these, in the order they'll be drawn. Share or lie, it's up to you.</p></div><div class="files three">${me.power.result.map((c) => `<div class="fileB">${Art.file(c)}<b>${c === 'C' ? 'Clean' : 'Leaky'}</b></div>`).join('')}</div><button class="go big" id="pdone">Done, hide</button>`;
+          return `<div class="say"><h2>${by} peeks at the next 3 files</h2><p>Will they tell the truth?</p></div>`;
+        }
+        if (pw.target == null) {
+          const others = v.players.map((p, i) => i).filter((i) => i !== pw.by && !v.players[i].out);
+          const head = pw.kind === 'check'
+            ? `<div class="say"><h2>Background check</h2><p>${by} picks one player and secretly sees which team they're on.</p></div>`
+            : `<div class="say badT"><h2>${by} must fire someone</h2><p>Fire the Fixer and the Engineers win. Fired players are out for good.</p></div>`;
+          if (!mine) return `${head}<p class="wait">Waiting for ${by} to choose…</p>`;
+          return `${head}<div class="pickGrid">${others.map((i) => `<button class="pk ${pw.kind === 'fire' ? 'fire' : ''}" data-tg="${i}">${av(v.players[i].av)}<b>${esc(nm(v, i))}</b></button>`).join('')}</div>`;
+        }
+        if (me && me.power && me.power.result) {
+          const spy = me.power.result === 'spy';
+          return `<div class="say ${spy ? 'badT' : 'goodT'}"><div class="chk">${av(v.players[pw.target].av)}</div><h2>${esc(nm(v, pw.target))} is ${spy ? 'a spy' : 'an Engineer'}</h2><p>Only you know this. Tell the truth or lie.</p></div><button class="go big" id="pdone">Done, hide</button>`;
+        }
+        return `<div class="say"><h2>${by} checked ${esc(nm(v, pw.target))}</h2><p>Waiting for ${by} to read the result…</p></div>`;
+      }
+      case 'fired': {
+        const f = v.power && v.power.target != null ? v.power.target : -1;
+        return `<div class="say badT"><div class="chk">${av(v.players[f >= 0 ? f : 0].av)}</div><h2>${esc(f >= 0 ? nm(v, f) : 'Someone')} is fired</h2><p>They were not the Fixer. Their role stays secret. They're out of the game.</p></div><button class="go big" id="cont">Carry on</button>`;
+      }
+      case 'over': {
+        const win = v.winner;
+        return `<div class="over ${win === 'eng' ? 'goodT' : 'badT'}"><div class="rArt">${Art.role(win === 'eng' ? 'eng' : win === 'spy' ? (v.leaks >= 5 ? 'congress' : 'fixer') : 'ceo')}</div><h2>${win === 'eng' ? 'Engineers win!' : win === 'spy' ? 'Spies win!' : 'Game over'}</h2><p>${esc(v.why)}</p></div>
+          <div class="reveals">${v.players.map((p, i) => `<span class="${p.role === 'eng' ? 'good' : 'bad'}">${av(p.av)}<b>${esc(p.name)}</b><em>${ROLE[p.role] ? ROLE[p.role].name : ''}</em></span>`).join('')}</div>
+          <div class="row">${MODE === 'local' || (NET && NET.host) ? '<button class="go big" id="again">Play again</button>' : '<p class="wait">The host can start a new game.</p>'}<button class="ghost big" id="home">Home</button></div>`;
+      }
+      default: return '';
+    }
+  }
+
+  function gameHtml() {
+    const v = curView();
+    if (!v) return '<main><p class="wait">Connecting…</p></main>';
+    const last = v.log.slice(-1)[0] || '';
+    return `<main class="game"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>Round ${Math.max(1, v.nom)}</h2><button class="ghost sm" id="myrole">${MODE === 'local' ? 'Peek role' : 'My role'}</button></header>
+      ${tracksHtml(v)}${tableHtml(v)}<section class="stage" id="stage">${stageHtml(v)}</section><p class="logline">${esc(last)}</p></main>`;
+  }
+
+  // ---------- binding ----------
+  function bindScreen() {
+    const a = app();
+    const on = (sel, f) => { const el = $(sel, a); if (el) el.onclick = f; };
+    if (screen === 'home') {
+      on('#local', () => startSetup());
+      on('#online', () => onlineSheet());
+      on('#how', () => howSheet());
+      on('#resume', () => { const s = store.get(SAVE, null); if (s) { S = s; MODE = 'local'; holder = null; tallies = {}; screen = 'game'; render(); } });
+      on('#rejoin', () => { const ss = store.get(SESS, null); if (ss) joinRoom(ss.code, ss.name, ss.av, ss.token); });
+      return;
+    }
+    if (screen === 'setup') {
+      on('#back', () => { screen = 'home'; render(); });
+      a.querySelectorAll('[data-nm]').forEach((el) => { el.oninput = () => { localSetup[+el.dataset.nm].name = el.value; }; });
+      a.querySelectorAll('[data-rm]').forEach((el) => { el.onclick = () => { localSetup.splice(+el.dataset.rm, 1); render(); }; });
+      a.querySelectorAll('[data-av]').forEach((el) => { el.onclick = () => { const i = +el.dataset.av; avatarSheet(localSetup[i].av, localSetup.map((p) => p.av), (k) => { localSetup[i].av = k; render(); }); }; });
+      on('#add', () => { const used = localSetup.map((p) => p.av); let k = 0; while (used.includes(k) && k < Art.CHARS.length - 1) k++; localSetup.push({ name: '', av: k }); render(); const ins = a.querySelectorAll('[data-nm]'); const last = $('[data-nm="' + (localSetup.length - 1) + '"]'); if (last) last.focus(); });
+      on('#start', () => {
+        const names = localSetup.map((p) => p.name.trim());
+        const err = $('#err', a);
+        if (names.some((x) => !x)) { err.textContent = 'Every player needs a name.'; return; }
+        if (new Set(names.map((x) => x.toLowerCase())).size !== names.length) { err.textContent = 'Two players have the same name. Make them different.'; return; }
+        prefs.local = localSetup.map((p) => ({ name: p.name.trim(), av: p.av })); savePrefs();
+        startLocal(names, localSetup.map((p) => p.av));
+      });
+      return;
+    }
+    if (screen === 'lobby') {
+      on('#leave', () => confirmSheet('Leave the room?', NET && NET.host ? 'Everyone in the room will be sent home.' : 'You can rejoin with the same code.', 'Leave', () => { netLeave(true); screen = 'home'; render(); }));
+      on('#copy', () => copyText($('#link').value, 'Invite link copied'));
+      on('#ostart', () => hostStart());
+      a.querySelectorAll('[data-kick]').forEach((b) => { b.onclick = () => hostKickLobby(+b.dataset.kick); });
+      return;
+    }
+    if (screen === 'game') {
+      on('#menu', () => menuSheet());
+      on('#myrole', () => myRoleSheet());
+      a.querySelectorAll('[data-p]').forEach((el) => { el.onclick = () => playerSheet(+el.dataset.p); });
+      bindStage(a);
+    }
+  }
+
+  function bindStage(a) {
+    const on = (sel, f) => { const el = $(sel, a); if (el) el.onclick = f; };
+    const v = curView();
+    a.querySelectorAll('[data-hold]').forEach((b) => { b.onclick = () => { holder = +b.dataset.hold; window.__giveSel = []; render(); }; });
+    on('#hide', () => { holder = null; render(); });
+    on('#seen', () => doAct('seen'));
+    a.querySelectorAll('[data-nom]').forEach((b) => { b.onclick = () => doAct('nominate', +b.dataset.nom, v.lead); });
+    a.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { buzz(15); doAct('vote', b.dataset.v === '1'); }; });
+    a.querySelectorAll('[data-ty]').forEach((b) => { b.onclick = () => { tallies[+b.dataset.ty] = true; render(); }; });
+    a.querySelectorAll('[data-tn]').forEach((b) => { b.onclick = () => { tallies[+b.dataset.tn] = false; render(); }; });
+    on('#reveal', () => {
+      const t = tallies; tallies = {};
+      Object.keys(t).forEach((i) => { if (S.phase === 'vote') M.act(S, +i, 'vote', t[i]); });
+      afterLocal();
+    });
+    on('#cont', () => doAct('cont'));
+    a.querySelectorAll('[data-f]').forEach((b) => {
+      b.onclick = () => {
+        const sel = window.__giveSel || (window.__giveSel = []); const i = +b.dataset.f;
+        const k = sel.indexOf(i); if (k >= 0) sel.splice(k, 1); else { if (sel.length >= 2) sel.shift(); sel.push(i); }
+        render();
+      };
+    });
+    on('#give', () => { const sel = (window.__giveSel || []).slice(); window.__giveSel = []; doAct('give', sel); });
+    a.querySelectorAll('[data-play]').forEach((b) => { b.onclick = () => { buzz(20); doAct('play', +b.dataset.play); }; });
+    a.querySelectorAll('[data-iq]').forEach((b) => {
+      b.onclick = () => {
+        if (MODE === 'local') { const c = b.dataset.iq; S.players.forEach((p, i) => { if (!p.out && S.phase === 'inquiry') M.act(S, i, 'inq', c); }); afterLocal(); return; }
+        doAct('inq', b.dataset.iq);
+      };
+    });
+    a.querySelectorAll('[data-tg]').forEach((b) => {
+      b.onclick = () => {
+        const t = +b.dataset.tg;
+        if (v.power.kind === 'fire') confirmSheet(`Fire ${nm(v, t)}?`, 'They will be out of the game for good.', 'Fire them', () => doAct('target', t, v.power.by));
+        else doAct('target', t, v.power.by);
+      };
+    });
+    on('#pdone', () => doAct('powerDone', null, v.power.by));
+    on('#again', () => {
+      if (MODE === 'local') { const names = S.players.map((p) => p.name); const avs = S.players.map((p) => p.av); startLocal(names, avs); }
+      else if (NET && NET.host) { S = null; screen = 'lobby'; hostSync(); render(); }
+    });
+    on('#home', () => { if (MODE === 'local') store.del(SAVE); netLeave(true); MODE = null; S = null; screen = 'home'; render(); });
+  }
+
+  // ---------- acting ----------
+  function doAct(name, arg, asSeat) {
+    if (MODE === 'local') {
+      let seat = asSeat != null ? asSeat : holder != null ? holder : 0;
+      if (name === 'seen' || name === 'give' || name === 'play') seat = holder;
+      if (name === 'cont') seat = 0;
+      const err = M.act(S, seat, name, arg);
+      if (err) { toast(err); return; }
+      afterLocal();
+      return;
+    }
+    if (NET && NET.host) { hostAct(0, name, arg); return; }
+    if (NET && NET.c) NET.c.send({ t: 'act', a: name, arg });
+  }
+  function afterLocal() {
+    const v = M.viewFor(S, -1);
+    const need = needSeat(v);
+    if (need == null || need !== holder) holder = null;
+    if (S.phase === 'over') holder = null;
+    if (S.phase !== 'vote') tallies = {};
+    store.set(SAVE, S);
+    closeSheet();
+    render();
+  }
+
+  function startSetup() {
+    const saved = prefs.local && prefs.local.length >= M.MIN ? prefs.local.map((p) => ({ ...p })) : null;
+    localSetup = saved || [0, 1, 2, 3, 4].map((i) => ({ name: '', av: i }));
+    screen = 'setup'; render();
+  }
+  function startLocal(names, avs) {
+    S = M.newGame(names);
+    S.players.forEach((p, i) => { p.av = avs[i]; });
+    MODE = 'local'; holder = null; tallies = {}; screen = 'game';
+    store.set(SAVE, S);
+    render();
+    if (!prefs.seenHow) { prefs.seenHow = true; savePrefs(); }
+  }
+
+  // ---------- sheets in game ----------
+  function menuSheet() {
+    const v = curView();
+    openSheet(`<h2>Menu</h2><div class="col">
+      <button class="ghost" id="mh">How to play</button>
+      <button class="ghost" id="ml">What happened so far</button>
+      ${NET && NET.host ? '<button class="ghost" id="mp">Players and connections</button>' : ''}
+      <button class="bad" id="mq">${MODE === 'local' ? 'Quit this game' : NET && NET.host ? 'End the room' : 'Leave the room'}</button>
+      <button class="go" id="mc">Back to the game</button></div>`, (m, close) => {
+      $('#mh', m).onclick = () => howSheet();
+      $('#ml', m).onclick = () => openSheet(`<h2>What happened</h2><ol class="log">${v.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>`);
+      const mp = $('#mp', m); if (mp) mp.onclick = () => hostPlayersSheet();
+      $('#mc', m).onclick = close;
+      $('#mq', m).onclick = () => confirmSheet(MODE === 'local' ? 'Quit this game?' : 'Leave?', MODE === 'local' ? 'The game on this phone will be deleted.' : NET && NET.host ? 'The game ends for everyone.' : 'You can rejoin with the room code while the game is on.', 'Yes, quit', () => {
+        if (MODE === 'local') store.del(SAVE);
+        netLeave(true); MODE = null; S = null; screen = 'home'; render();
+      });
+    });
+  }
+  function myRoleSheet() {
+    const v = curView();
+    if (MODE === 'local') {
+      if (holder != null) { openSheet(roleCard(v, M.viewFor(S, holder).me)); return; }
+      openSheet(`<h2>Who wants to peek?</h2><p class="small">Only that player should look.</p><div class="pickGrid">${v.players.map((p, i) => `<button class="pk" data-w="${i}">${av(p.av)}<b>${esc(p.name)}</b></button>`).join('')}</div>`, (m) => {
+        m.querySelectorAll('[data-w]').forEach((b) => {
+          b.onclick = () => {
+            const i = +b.dataset.w;
+            openSheet(`<div class="pass small"><h2>${esc(nm(v, i))} only</h2><p>Everyone else, look away.</p><button class="go big" id="show">Show my role</button></div>`, (m2) => {
+              $('#show', m2).onclick = () => openSheet(`${roleCard(v, M.viewFor(S, i).me)}<button class="go big" id="hd">Hide</button>`, (m3, c3) => { $('#hd', m3).onclick = c3; });
+            });
+          };
+        });
+      });
+      return;
+    }
+    if (v && v.me) openSheet(`${roleCard(v, v.me)}<button class="go big" id="hd">Hide</button>`, (m, c) => { $('#hd', m).onclick = c; });
+  }
+  function playerSheet(i) {
+    const v = curView(); const p = v.players[i];
+    const ch = v.checksPublic.filter((c) => c.target === i).map((c) => nm(v, c.by));
+    const host = NET && NET.host && i !== 0 && !p.out && v.phase !== 'over';
+    openSheet(`<div class="pinfo">${av(p.av)}<h2>${esc(p.name)}</h2><p>${p.out ? (p.why === 'left' ? 'Left the game.' : 'Fired. Out of the game.') : p.susp ? 'Suspended: can\'t be Lead or Partner for now.' : i === v.lead ? 'Lead this round.' : 'In the game.'}</p>
+      ${ch.length ? `<p class="small">Background-checked by ${esc(ch.join(', '))}.</p>` : ''}
+      ${host ? `<button class="bad" id="kick">Remove ${esc(p.name)} (left the game)</button>` : ''}</div>`, (m) => {
+      const k = $('#kick', m); if (k) k.onclick = () => confirmSheet(`Remove ${p.name}?`, 'Use this only if they left. Their votes stop counting. If they were the Fixer, the Engineers win.', 'Remove', () => hostAct(0, 'remove', i, true));
+    });
+  }
+
+  function copyText(t, ok) {
+    const done = () => toast(ok);
+    try { navigator.clipboard.writeText(t).then(done, () => { prompt0(t); }); } catch (e) { prompt0(t); }
+  }
+  function prompt0(t) { openSheet(`<h2>Copy this link</h2><input class="copyIn" value="${esc(t)}" readonly onfocus="this.select()">`); }
+
+  // ---------- online rooms ----------
+  // One phone hosts and keeps the full game. Other phones send their taps and get back only what they may see.
+  const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  const roomId = (code) => 'moleinthefab-room-' + code.toLowerCase();
+  const peerNet = {
+    load() {
+      if (window.Peer) return Promise.resolve();
+      const tryLoad = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); });
+      return tryLoad('peerjs.min.js').catch(() => tryLoad('https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'));
+    },
+    wrap(c) { return { send: (m) => { try { c.send(m); } catch (e) { /* closed */ } }, on: (ev, f) => c.on(ev, f), close: () => { try { c.close(); } catch (e) { /* ignore */ } } }; },
+    async host(code, onConn) {
+      await this.load();
+      return new Promise((ok, no) => {
+        let open = false;
+        const peer = new window.Peer(roomId(code), { debug: 0 });
+        peer.on('open', () => { open = true; ok({ close: () => peer.destroy() }); });
+        peer.on('connection', (c) => c.on('open', () => onConn(this.wrap(c))));
+        peer.on('disconnected', () => { try { if (!peer.destroyed) peer.reconnect(); } catch (e) { /* ignore */ } });
+        peer.on('error', (e) => { if (!open) { peer.destroy(); no(e); } });
+      });
+    },
+    async join(code) {
+      await this.load();
+      return new Promise((ok, no) => {
+        let done = false, tried = false;
+        const peer = new window.Peer({ debug: 0 });
+        const fail = (e) => { if (done) return; done = true; clearTimeout(t); peer.destroy(); no(e); };
+        const t = setTimeout(() => fail(new Error(tried ? 'connect' : 'timeout')), 20000);
+        peer.on('open', () => {
+          tried = true;
+          const c = peer.connect(roomId(code), { reliable: true, serialization: 'json' });
+          c.on('open', () => { if (done) return; done = true; clearTimeout(t); const w = this.wrap(c), cl = w.close; w.close = () => { cl(); peer.destroy(); }; ok(w); });
+          c.on('error', fail);
+        });
+        peer.on('error', fail);
+      });
+    },
+  };
+  // Same-browser test network (tabs talk over a BroadcastChannel). Used when the page has ?net=local.
+  const bcNet = {
+    mk(ch, me, other) {
+      const h = {};
+      const c = { send: (d) => ch.postMessage({ to: other, from: me, k: 'msg', d: JSON.parse(JSON.stringify(d)) }), on: (ev, f) => { (h[ev] = h[ev] || []).push(f); }, close: () => { ch.postMessage({ to: other, from: me, k: 'close' }); }, emit: (ev, d) => (h[ev] || []).forEach((f) => f(d)) };
+      return c;
+    },
+    host(code, onConn) {
+      const ch = new BroadcastChannel('mole-' + code); const conns = {};
+      ch.onmessage = (e) => { const m = e.data; if (m.to !== 'host') return; if (m.k === 'open') { const c = this.mk(ch, 'host', m.from); conns[m.from] = c; ch.postMessage({ to: m.from, from: 'host', k: 'ok' }); onConn(c); } else if (m.k === 'msg' && conns[m.from]) conns[m.from].emit('data', m.d); else if (m.k === 'close' && conns[m.from]) { conns[m.from].emit('close'); delete conns[m.from]; } };
+      return Promise.resolve({ close: () => { Object.values(conns).forEach((c) => c.emit('close')); ch.close(); } });
+    },
+    join(code) {
+      return new Promise((ok, no) => {
+        const ch = new BroadcastChannel('mole-' + code); const me = 'g' + Math.random().toString(36).slice(2);
+        let c = null;
+        const t = setTimeout(() => { ch.close(); no({ type: 'peer-unavailable' }); }, 1500);
+        ch.onmessage = (e) => { const m = e.data; if (m.to !== me) return; if (m.k === 'ok') { clearTimeout(t); c = this.mk(ch, me, 'host'); const cl = c.close; c.close = () => { cl(); setTimeout(() => ch.close(), 50); }; ok(c); } else if (m.k === 'msg' && c) c.emit('data', m.d); else if (m.k === 'close' && c) c.emit('close'); };
+        ch.postMessage({ to: 'host', from: me, k: 'open' });
+      });
+    },
+  };
+  const netLib = () => (new URLSearchParams(location.search).get('net') === 'local' ? bcNet : peerNet);
+  const netErr = (e) => {
+    const t = (e && (e.type || e.message)) || '';
+    if (t === 'peer-unavailable') return 'No room with that code. Check the code with your friend.';
+    if (t === 'unavailable-id') return 'That room code is busy. Try hosting again.';
+    if (t === 'load' || t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') return 'Could not reach the online service. Check your internet. Online rooms only work on the web version of this game.';
+    if (t === 'browser-incompatible') return 'This browser cannot play online. Try Safari or Chrome, or play on one phone.';
+    if (t === 'connect') return 'Found the room but could not link the phones. Try both on the same Wi-Fi, or both on mobile data.';
+    if (t === 'timeout') return 'The room did not answer. Check the code, and ask the host to keep the game open.';
+    return 'Could not connect. Try again, or play on one phone.';
+  };
+  const token = () => Math.random().toString(36).slice(2, 10);
+
+  function onlineSheet(code, err) {
+    const st = { name: prefs.netName || '', av: prefs.netAv != null ? prefs.netAv : Math.floor(Math.random() * Art.CHARS.length) };
+    const draw = (note) => openSheet(`<h2>Play online</h2><p class="small">Each person uses their own phone. One person hosts and shares the room code.</p>
+      <div class="me"><button class="avBtn" id="oav" aria-label="Change character">${av(st.av)}</button><input id="onm" maxlength="14" placeholder="Your name" value="${esc(st.name)}" aria-label="Your name"></div>
+      <button class="go big" id="hostB">Host a room</button>
+      <div class="or">or join a friend's room</div>
+      <div class="joinRow"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" value="${esc(code || '')}" aria-label="Room code"><button class="go" id="joinB">Join</button></div>
+      <p class="err" id="oerr" aria-live="polite">${esc(note || '')}</p>`, (m, close) => {
+      const nameNow = () => ($('#onm', m).value || '').trim().slice(0, 14);
+      $('#onm', m).oninput = () => { st.name = $('#onm', m).value; };
+      $('#oav', m).onclick = () => { st.name = nameNow(); avatarSheet(st.av, [], (k) => { st.av = k; draw(); }); };
+      const save = () => { prefs.netName = nameNow(); prefs.netAv = st.av; savePrefs(); };
+      $('#hostB', m).onclick = () => {
+        const name = nameNow(); if (!name) { $('#oerr', m).textContent = 'Type your name first.'; return; }
+        save(); $('#oerr', m).textContent = 'Opening a room…'; hostRoom(name, st.av, (e) => draw(netErr(e)));
+      };
+      $('#joinB', m).onclick = () => {
+        const name = nameNow(); const c = ($('#code', m).value || '').trim().toUpperCase();
+        if (!name) { $('#oerr', m).textContent = 'Type your name first.'; return; }
+        if (!/^[A-Z]{4}$/.test(c)) { $('#oerr', m).textContent = 'Room codes are 4 letters.'; return; }
+        save(); $('#oerr', m).textContent = 'Joining…';
+        const old = store.get(SESS, null);
+        joinRoom(c, name, st.av, old && old.code === c ? old.token : token(), (e) => draw(netErr(e)));
+      };
+    });
+    draw(err);
+  }
+
+  // host
+  async function hostRoom(name, avi, onErr, tries = 0) {
+    let code = ''; for (let i = 0; i < 4; i++) code += ABC[Math.floor(Math.random() * ABC.length)];
+    NET = { host: true, code, seat: 0, seats: [{ name, av: avi, token: 'host', online: true, c: null }], room: null };
+    try {
+      NET.room = await netLib().host(code, onGuest);
+    } catch (e) {
+      NET = null;
+      if (e && e.type === 'unavailable-id' && tries < 3) return hostRoom(name, avi, onErr, tries + 1);
+      onErr(e); return;
+    }
+    MODE = 'online'; S = null; closeSheet(); screen = 'lobby'; hostSync(); render();
+  }
+  function onGuest(c) {
+    if (!NET || !NET.host) { c.close(); return; }
+    let seatIdx = -1;
+    c.on('data', (m) => {
+      if (!NET || !m) return;
+      if (m.t === 'hello') {
+        const name = String(m.name || '').trim().slice(0, 14) || 'Player';
+        let i = NET.seats.findIndex((s) => s.token === m.token);
+        if (i < 0) {
+          if (S) { c.send({ t: 'err', msg: 'This game has already started. Ask the host to start a new one.' }); setTimeout(() => c.close(), 300); return; }
+          if (NET.seats.length >= M.MAX) { c.send({ t: 'err', msg: 'The room is full (10 players).' }); setTimeout(() => c.close(), 300); return; }
+          let nn = name, k = 2; while (NET.seats.some((s) => s.name.toLowerCase() === nn.toLowerCase())) nn = name.slice(0, 12) + ' ' + (k++);
+          let a0 = m.av | 0; if (NET.seats.some((s) => s.av === a0)) { const fr = Art.CHARS.map((_, k) => k).filter((k) => !NET.seats.some((s) => s.av === k)); if (fr.length) a0 = fr[Math.floor(Math.random() * fr.length)]; }
+          NET.seats.push({ name: nn, av: a0, token: m.token, online: true, c });
+          i = NET.seats.length - 1;
+        } else { const s = NET.seats[i]; if (s.c && s.c !== c) try { s.c.close(); } catch (e) { /* ignore */ } s.c = c; s.online = true; }
+        seatIdx = i;
+        hostSync(); render0();
+        return;
+      }
+      if (m.t === 'act' && seatIdx >= 0 && S) { hostAct(seatIdx, m.a, m.arg); return; }
+      if (m.t === 'bye' && seatIdx >= 0) { dropSeat(seatIdx, c, true); }
+    });
+    c.on('close', () => { if (seatIdx >= 0) dropSeat(seatIdx, c, false); });
+  }
+  function dropSeat(i, c, left) {
+    if (!NET || !NET.host) return;
+    const s = NET.seats[i]; if (!s || s.c !== c) return;
+    s.online = false; s.c = null;
+    if (!S && left) { NET.seats.splice(i, 1); }
+    hostSync(); render0();
+  }
+  function hostKickLobby(i) {
+    const s = NET.seats[i]; if (!s) return;
+    if (s.c) { s.c.send({ t: 'kicked' }); setTimeout(() => s.c && s.c.close(), 300); }
+    NET.seats.splice(i, 1); hostSync(); render();
+  }
+  function hostStart() {
+    const n = NET.seats.length; if (n < M.MIN || n > M.MAX) return;
+    S = M.newGame(NET.seats.map((s) => s.name));
+    S.players.forEach((p, i) => { p.av = NET.seats[i].av; });
+    screen = 'game'; hostSync(); render();
+  }
+  function hostAct(seat, name, arg, quiet) {
+    if (!S) return;
+    if (name === 'remove' && seat !== 0) return;
+    const err = M.act(S, seat, name, arg);
+    if (err) { if (seat === 0) toast(err); else { const s = NET.seats[seat]; if (s && s.c) s.c.send({ t: 'err', msg: err, soft: true }); } return; }
+    hostSync(); closeSheetIfStale(); render0();
+  }
+  function hostSync() {
+    if (!NET || !NET.host) return;
+    const lobby = { players: NET.seats.map((s) => ({ name: s.name, av: s.av, online: !!s.online })) };
+    NET.lobby = lobby;
+    NET.seats.forEach((s, i) => {
+      if (!s.c) return;
+      if (S) s.c.send({ t: 'view', V: withOnline(M.viewFor(S, i)), seat: i, code: NET.code });
+      else s.c.send({ t: 'lobby', lobby, seat: i, code: NET.code });
+    });
+  }
+  function render0() { // re-render without wiping an open sheet the user is reading
+    if (screen === 'game' && sheetOpen) { const st = $('#stage'); if (st) { const a = app(); a.innerHTML = gameHtml(); bindScreen(); return; } }
+    render();
+  }
+  function closeSheetIfStale() { /* sheets stay open; the stage updates behind them */ }
+
+  // guest
+  async function joinRoom(code, name, avi, tok, onErr) {
+    netLeave(false);
+    let c;
+    try { c = await netLib().join(code); } catch (e) { if (onErr) onErr(e); else { store.del(SESS); toast(netErr(e)); render(); } return; }
+    NET = { host: false, code, seat: null, c, lobby: null };
+    MODE = 'online'; V = null;
+    store.set(SESS, { code, name, av: avi, token: tok });
+    c.on('data', (m) => {
+      if (!m || !NET) return;
+      if (m.t === 'lobby') { NET.seat = m.seat; NET.lobby = m.lobby; if (screen !== 'lobby') { closeSheet(); screen = 'lobby'; } render(); }
+      else if (m.t === 'view') { const was = V && V.phase; NET.seat = m.seat; V = m.V; if (screen !== 'game') { closeSheet(); screen = 'game'; render(); } else render0(); if (was !== V.phase && V.me && isMyTurn(V)) buzz(40); }
+      else if (m.t === 'err') { if (m.soft) toast(m.msg); else { store.del(SESS); NET = null; MODE = null; screen = 'home'; render(); openSheet(`<h2>Can't join</h2><p>${esc(m.msg)}</p>`); } }
+      else if (m.t === 'kicked') { store.del(SESS); NET = null; MODE = null; screen = 'home'; render(); openSheet('<h2>Removed</h2><p>The host removed you from the room.</p>'); }
+      else if (m.t === 'bye') { store.del(SESS); NET = null; MODE = null; screen = 'home'; render(); openSheet('<h2>Room closed</h2><p>The host ended the room.</p>'); }
+    });
+    c.on('close', () => {
+      if (!NET || NET.c !== c) return;
+      NET = null; MODE = null; screen = 'home'; render();
+      openSheet(`<h2>Connection lost</h2><p>You dropped out of room ${esc(code)}. Tap Rejoin to get back in where you left off.</p><button class="go big" id="rj">Rejoin</button>`, (m, close) => { $('#rj', m).onclick = () => { close(); joinRoom(code, name, avi, tok); }; });
+    });
+    c.send({ t: 'hello', name, av: avi, token: tok });
+    closeSheet();
+  }
+  function isMyTurn(v) {
+    const s = v.me.seat;
+    return (v.phase === 'nominate' && v.lead === s) || (v.phase === 'vote' && v.me.myVote == null) || (v.phase === 'give' && v.lead === s) || (v.phase === 'play' && v.me.two && v.me.played == null) || (v.phase === 'inquiry' && v.me.myInq == null) || (v.phase === 'power' && v.power.by === s);
+  }
+  function netLeave(clearSess) {
+    if (!NET) { if (clearSess) store.del(SESS); return; }
+    const n = NET; NET = null;
+    try {
+      if (n.host) { n.seats.forEach((s) => { if (s.c) { s.c.send({ t: 'bye' }); setTimeout(() => s.c && s.c.close(), 300); } }); if (n.room) setTimeout(() => n.room.close(), 400); }
+      else if (n.c) { n.c.send({ t: 'bye' }); setTimeout(() => n.c.close(), 200); }
+    } catch (e) { /* ignore */ }
+    if (clearSess) store.del(SESS);
+    if (MODE === 'online') { MODE = null; S = null; V = null; }
+  }
+  function hostPlayersSheet() {
+    openSheet(`<h2>Players</h2><ol class="seats lob">${NET.seats.map((s, i) => `<li class="${s.online ? '' : 'off'}">${av(s.av)}<span>${esc(s.name)}${i === 0 ? ' <em>host</em>' : ''}${s.online ? '' : ' <em>offline</em>'}${S && S.players[i].out ? ' <em>out</em>' : ''}</span>${i > 0 && S && !S.players[i].out && S.phase !== 'over' ? `<button class="rm" data-rmv="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol><p class="small">If someone has left for good, remove them so the game doesn't wait for them. They can rejoin with the code if they just dropped out.</p>`, (m) => {
+      m.querySelectorAll('[data-rmv]').forEach((b) => { b.onclick = () => { const i = +b.dataset.rmv; confirmSheet(`Remove ${NET.seats[i].name}?`, 'Their votes stop counting. If they were the Fixer, the Engineers win.', 'Remove', () => hostAct(0, 'remove', i)); }; });
+    });
+  }
+
+  // ---------- boot ----------
+  function boot() {
+    document.body.insertAdjacentHTML('afterbegin', Art.DEFS);
+    const q = new URLSearchParams(location.search);
+    render();
+    const j = (q.get('join') || '').toUpperCase();
+    if (/^[A-Z]{4}$/.test(j)) onlineSheet(j);
+    else if (!prefs.seenHow) { prefs.seenHow = true; savePrefs(); howSheet(); }
+    window.addEventListener('beforeunload', () => { if (NET && NET.host) netLeave(false); });
+  }
+  window.__mole = { get S() { return S; }, get V() { return V; }, get NET() { return NET; }, get holder() { return holder; }, render, curView };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
