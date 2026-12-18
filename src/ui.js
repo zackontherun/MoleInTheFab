@@ -420,6 +420,7 @@
     return `<main class="lobby"><header class="bar"><button class="ghost sm" id="leave">Leave</button><h2>Room</h2><span></span></header>
       <p class="modeLabel">${edition(L.night, L.starter)}${L.night ? ' · Adult comedy' : ''}</p>
       <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><button class="ghost sm" id="copy">Copy invite link</button></div>
+      ${host && NET.room && NET.room.relays != null ? `<p class="fine netStat">v${APP_VER} · ${NET.room.relays ? 'online relays ready: ' + NET.room.relays + ' of 2' : 'relays not reachable, direct link only'}</p>` : ''}
       <p class="hint">Friends tap Play online, then type this code.${n < M.MIN ? ` Need ${M.MIN - n} more to start.` : ''}</p>
       <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${Art.mystery()}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
       ${host ? `<button class="go big" id="ostart" ${n < M.MIN || n > M.MAX ? 'disabled' : ''}>Start with ${n} players</button>` : '<p class="wait">Waiting for the host to start…</p>'}
@@ -1405,6 +1406,198 @@
       });
     },
   };
+  // Online relay: phones on 4G often can't link directly, so moves go through a free public
+  // MQTT relay (like a normal game server). Two relays at once, so one being down doesn't stop a game.
+  // The direct PeerJS link is only the last backup. Anyone who knows the room code could read the moves and names.
+  const APP_VER = '2.1.0';
+  const RELAY_URL = 'wss://public.cloud.shiftr.io';
+  const RELAY_URL2 = 'wss://broker.emqx.io:8084/mqtt';
+  const RELAY_STALE = 120000;
+  function makeRelayNet(getLib, url) {
+    const rid = () => Math.random().toString(36).slice(2, 10);
+    const base = (code) => 'hrchat/v1/' + code.toLowerCase();
+    const parse = (b) => { try { const t = String(b); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
+    function conn(sendRaw, onClose) {
+      const hs = { data: [], close: [] }; let out = 0, inN = 0, closed = false;
+      const c = {
+        last: Date.now(),
+        send: (m) => { if (!closed) sendRaw({ t: 'd', n: ++out, d: m }); },
+        on: (ev, f) => { (hs[ev] = hs[ev] || []).push(f); },
+        got(p) { c.last = Date.now(); if (p.t === 'd') { if (p.n <= inN) return; inN = p.n; hs.data.forEach((f) => f(p.d)); } },
+        end(quiet) { if (closed) return; closed = true; if (!quiet) onClose(); hs.close.forEach((f) => f()); },
+        close: () => c.end(false),
+      };
+      return c;
+    }
+    const netErr0 = () => Object.assign(new Error('network'), { type: 'network' });
+    async function client(will) {
+      const lib = await getLib();
+      return new Promise((ok, no) => {
+        const cl = lib.connect(url, { username: 'public', password: 'public', clientId: 'hrchat-' + rid(), keepalive: 20, reconnectPeriod: 2000, connectTimeout: 8000, clean: true, will });
+        let first = true;
+        const fail = () => { if (first) { first = false; try { cl.end(true); } catch (x) { /* ignore */ } no(netErr0()); } };
+        cl.on('connect', () => { if (first) { first = false; ok(cl); } });
+        cl.on('error', fail);
+        setTimeout(fail, 9000);
+      });
+    }
+    const pub = (cl, topic, obj, retain) => { try { cl.publish(topic, obj == null ? '' : JSON.stringify(obj), { qos: 1, retain: !!retain }); } catch (e) { /* offline for a moment */ } };
+    return {
+      async host(code, onConn) {
+        const b = base(code), me = rid();
+        const cl = await client({ topic: b + '/host', payload: '', qos: 1, retain: true });
+        const taken = await new Promise((ok) => {
+          let done = false;
+          const h = (topic, msg) => { if (topic !== b + '/host' || done) return; const p = parse(msg); if (p && p.id !== me && Date.now() - p.ts < RELAY_STALE) { done = true; ok(true); } };
+          cl.on('message', h);
+          cl.subscribe(b + '/host', { qos: 1 }, () => setTimeout(() => { if (!done) { done = true; ok(false); } }, 1200));
+        });
+        if (taken) { cl.end(true); throw Object.assign(new Error('taken'), { type: 'unavailable-id' }); }
+        const guests = new Map();
+        const announce = () => pub(cl, b + '/host', { id: me, ts: Date.now(), v: APP_VER }, true);
+        announce();
+        cl.subscribe(b + '/up', { qos: 1 });
+        cl.on('message', (topic, msg) => {
+          if (topic !== b + '/up') return;
+          const p = parse(msg); if (!p || typeof p.g !== 'string') return;
+          let g = guests.get(p.g);
+          if (p.t === 'h') {
+            if (!g) {
+              g = conn((m) => pub(cl, b + '/to/' + p.g, m), () => pub(cl, b + '/to/' + p.g, { t: 'x' }));
+              guests.set(p.g, g);
+              g.on('close', () => guests.delete(p.g));
+              g.via = 'relay';
+              onConn(g);
+            }
+            pub(cl, b + '/to/' + p.g, { t: 'ok' });
+            return;
+          }
+          if (!g) return;
+          if (p.t === 'x') { g.end(true); return; }
+          g.got(p);
+        });
+        const tick = setInterval(() => {
+          announce();
+          guests.forEach((g, id) => { pub(cl, b + '/to/' + id, { t: 'p' }); if (Date.now() - g.last > 30000) g.end(true); });
+        }, 5000);
+        return { via: 'relay', close: () => { clearInterval(tick); guests.forEach((g) => g.close()); pub(cl, b + '/host', null, true); setTimeout(() => { try { cl.end(); } catch (e) { /* ignore */ } }, 300); } };
+      },
+      // Step 1: connect and look for the room. Resolves { seen, v, link(), quit() }.
+      async probe(code) {
+        const b = base(code), me = rid();
+        const cl = await client();
+        const quit = () => { try { cl.end(true); } catch (e) { /* ignore */ } };
+        let c = null, ready = null, hostV = null;
+        const okSeen = new Promise((r) => { ready = r; });
+        const seen = await new Promise((ok) => {
+          cl.on('message', (topic, msg) => {
+            const p = parse(msg);
+            if (topic === b + '/host') { if (p && Date.now() - p.ts < RELAY_STALE) { hostV = p.v || 'old'; ok(true); } return; }
+            if (topic !== b + '/to/' + me || !p) return;
+            if (p.t === 'ok') { ready(); if (c) c.last = Date.now(); return; }
+            if (!c) return;
+            if (p.t === 'x') { c.end(true); quit(); return; }
+            c.got(p);
+          });
+          cl.subscribe([b + '/host', b + '/to/' + me], { qos: 1 });
+          setTimeout(() => ok(false), 6000);
+        });
+        if (!seen) quit();
+        return {
+          seen, v: hostV, quit,
+          // Step 2: say hello and wait for the host to answer.
+          async link() {
+            c = conn((m) => pub(cl, b + '/up', Object.assign({ g: me }, m)), () => pub(cl, b + '/up', { g: me, t: 'x' }));
+            const hello = () => pub(cl, b + '/up', { g: me, t: 'h' });
+            hello();
+            const again = setInterval(hello, 2000);
+            const linked = await Promise.race([okSeen.then(() => true), new Promise((r) => setTimeout(() => r(false), 10000))]);
+            clearInterval(again);
+            if (!linked) { quit(); throw Object.assign(new Error('connect'), { type: 'connect' }); }
+            const tick = setInterval(() => { pub(cl, b + '/up', { g: me, t: 'p' }); if (Date.now() - c.last > 30000) { c.end(true); quit(); } }, 5000);
+            c.on('close', () => { clearInterval(tick); setTimeout(quit, 300); });
+            c.via = 'relay';
+            return c;
+          },
+        };
+      },
+      async join(code) {
+        const pr = await this.probe(code);
+        if (!pr.seen) throw Object.assign(new Error('none'), { type: 'peer-unavailable' });
+        return pr.link();
+      },
+    };
+  }
+  let mqttP = null;
+  const mqttLib = () => window.mqtt ? Promise.resolve(window.mqtt) : (mqttP = mqttP || new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'mqtt.min.js'; s.onload = () => ok(window.mqtt); s.onerror = () => { mqttP = null; no(Object.assign(new Error('load'), { type: 'load' })); };
+    document.head.appendChild(s);
+  }));
+  const relayNet = makeRelayNet(mqttLib, RELAY_URL);
+  const relayNet2 = makeRelayNet(mqttLib, RELAY_URL2);
+  const errTag = (e) => (e && (e.type || e.message)) || 'unknown';
+  // Relay first: it works on any network. The direct link is the backup.
+  const bothNet = {
+    async host(code, onConn) {
+      const tag = (via) => (c) => { c.via = via; onConn(c); };
+      let closed = false, late = null;
+      const r2p = relayNet2.host(code, tag('relay')); // joins in the background so a slow relay never holds up the room
+      const r2q = Promise.race([r2p.then((v) => ({ v }), (e) => ({ e })), new Promise((r) => setTimeout(() => r({ wait: true }), 3000))]);
+      // The direct link gets 10 seconds; if it opens later it is closed, so it never holds up the room.
+      const dp = peerNet.host(code, tag('direct'));
+      const directHost = Promise.race([dp, new Promise((r, no) => setTimeout(() => no(Object.assign(new Error('slow'), { type: 'slow', late: true })), 10000))]);
+      dp.then((x) => { directHost.catch((e) => { if (e && e.late) x.close(); }); }, () => {});
+      const settle = (p) => p.then((v) => ({ status: 'fulfilled', value: v }), (e) => ({ status: 'rejected', reason: e }));
+      const [r1, d, r2] = await Promise.all([settle(relayNet.host(code, tag('relay'))), settle(directHost), r2q]);
+      const all = [r1, d];
+      if (r2.v) all.push({ status: 'fulfilled', value: r2.v });
+      else if (r2.e) all.push({ status: 'rejected', reason: r2.e });
+      const taken = all.some((x) => x.status === 'rejected' && x.reason && x.reason.type === 'unavailable-id');
+      const shut = () => { closed = true; all.forEach((x) => { if (x.status === 'fulfilled') x.value.close(); }); if (late) late.close(); };
+      if (taken) { shut(); r2p.then((x) => x.close(), () => {}); throw Object.assign(new Error('taken'), { type: 'unavailable-id' }); }
+      if (r1.status === 'rejected' && d.status === 'rejected' && !r2.v) {
+        r2p.then((x) => x.close(), () => {});
+        const e = Object.assign(new Error('network'), { type: 'network' }); e.detail = 'host relay ' + errTag(r1.reason) + '/' + (r2.e ? errTag(r2.e) : 'slow') + ', direct ' + errTag(d.reason); throw e;
+      }
+      const room = { relays: (r1.status === 'fulfilled' ? 1 : 0) + (r2.v ? 1 : 0), direct: d.status === 'fulfilled', close: shut };
+      if (r2.wait) r2p.then((x) => { if (closed) x.close(); else { late = x; room.relays++; if (room.onChange) room.onChange(); } }, () => {});
+      return room;
+    },
+    async join(code) {
+      const q = location.search;
+      if (/[?&]relay=1/.test(q)) return relayNet.join(code); // test switches
+      if (/[?&]relay=2/.test(q)) return relayNet2.join(code);
+      if (/[?&]direct=1/.test(q)) return peerNet.join(code);
+      // 1. Look for the room on both relays at once and link through the first that has it.
+      const probes = [relayNet, relayNet2].map((n) => n.probe(code).catch((e) => ({ seen: false, err: e })));
+      const tags = ['-', '-'];
+      let rErr = null;
+      const winner = await new Promise((done) => {
+        let left = probes.length;
+        probes.forEach((p, i) => p.then((r) => {
+          tags[i] = r.seen ? 'found' : errTag(r.err || { type: 'none' });
+          if (r.seen) done({ r, i }); else if (--left === 0) done(null);
+        }));
+      });
+      if (winner) {
+        probes.forEach((p, i) => { if (i !== winner.i) p.then((r) => r.quit && r.quit()); });
+        if (winner.r.v !== APP_VER) { winner.r.quit(); throw Object.assign(new Error('version'), { type: 'version', detail: 'host v' + winner.r.v + ', you v' + APP_VER }); }
+        try { return await winner.r.link(); } catch (e) { rErr = e; tags[winner.i] = 'found, ' + errTag(e); }
+      }
+      // 2. Neither relay worked: try the direct link.
+      try {
+        const c = await peerNet.join(code);
+        c.via = 'direct';
+        return c;
+      } catch (e) {
+        const noneAnywhere = !winner && e && e.type === 'peer-unavailable';
+        const out = Object.assign(new Error(errTag(e)), { type: noneAnywhere ? 'peer-unavailable' : (rErr || (winner ? null : tags.every((t) => t === 'none') ? null : { type: 'network' }) || e || {}).type || 'connect' });
+        out.detail = 'relay ' + tags.join('/') + ', direct ' + errTag(e);
+        throw out;
+      }
+    },
+  };
   // Same-browser test network (tabs talk over a BroadcastChannel). Used when the page has ?net=local.
   const bcNet = {
     mk(ch, me, other) {
@@ -1427,9 +1620,10 @@
       });
     },
   };
-  const netLib = () => (new URLSearchParams(location.search).get('net') === 'local' ? bcNet : peerNet);
+  const netLib = () => (new URLSearchParams(location.search).get('net') === 'local' ? bcNet : (window.__moleNet || bothNet));
   const netErr = (e) => {
     const t = (e && (e.type || e.message)) || '';
+    if (t === 'version') return 'Your phone and the host\'s phone are on different versions of the game. Both of you close the game fully and open it again, then try again.';
     if (t === 'peer-unavailable') return 'No room with that code. Check the code with your friend.';
     if (t === 'unavailable-id') return 'That room code is busy. Try hosting again.';
     if (t === 'load' || t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') return 'Could not reach the online service. Check your internet. Online rooms only work on the web version of this game.';
@@ -1438,6 +1632,7 @@
     if (t === 'timeout') return 'The room did not answer. Check the code, and ask the host to keep the game open.';
     return 'Could not connect. Try again, or play on one phone.';
   };
+  const netErrFull = (e) => netErr(e) + (e && e.detail ? ` (v${APP_VER} · ${e.detail})` : ` (v${APP_VER})`);
   const token = () => Math.random().toString(36).slice(2, 10);
 
   function onlineSheet(code, err) {
@@ -1453,7 +1648,7 @@
       const save = () => { prefs.netName = nameNow(); prefs.netAv = st.av; savePrefs(); };
       $('#hostB', m).onclick = () => {
         const name = nameNow(); if (!name) { $('#oerr', m).textContent = 'Type your name first.'; return; }
-        save(); $('#oerr', m).textContent = 'Opening a room…'; hostRoom(name, st.av, (e) => draw(netErr(e)));
+        save(); $('#oerr', m).textContent = 'Opening a room…'; hostRoom(name, st.av, (e) => draw(netErrFull(e)));
       };
       $('#joinB', m).onclick = () => {
         const name = nameNow(); const c = ($('#code', m).value || '').trim().toUpperCase();
@@ -1461,7 +1656,7 @@
         if (!/^[A-Z]{4}$/.test(c)) { $('#oerr', m).textContent = 'Room codes are 4 letters.'; return; }
         save(); $('#oerr', m).textContent = 'Joining…';
         const old = store.get(SESS, null);
-        joinRoom(c, name, st.av, old && old.code === c ? old.token : token(), (e) => draw(netErr(e)));
+        joinRoom(c, name, st.av, old && old.code === c ? old.token : token(), (e) => draw(netErrFull(e)));
       };
     });
     draw(err);
@@ -1473,6 +1668,7 @@
     NET = { host: true, code, seat: 0, seats: [{ name, av: avi, token: 'host', online: true, c: null }], room: null };
     try {
       NET.room = await netLib().host(code, onGuest);
+      NET.room.onChange = () => { if (screen === 'lobby') render0(); };
     } catch (e) {
       NET = null;
       if (e && e.type === 'unavailable-id' && tries < 3) return hostRoom(name, avi, onErr, tries + 1);
@@ -1552,7 +1748,7 @@
   async function joinRoom(code, name, avi, tok, onErr) {
     netLeave(false);
     let c;
-    try { c = await netLib().join(code); } catch (e) { if (onErr) onErr(e); else { store.del(SESS); toast(netErr(e)); render(); } return; }
+    try { c = await netLib().join(code); } catch (e) { if (onErr) onErr(e); else { store.del(SESS); toast(netErrFull(e)); render(); } return; }
     NET = { host: false, code, seat: null, c, lobby: null };
     MODE = 'online'; V = null;
     store.set(SESS, { code, name, av: avi, token: tok });
@@ -1594,6 +1790,30 @@
     });
   }
 
+  // New-version check: GitHub Pages can serve an old copy for a while, and phones on different
+  // versions can't play online together. Offer a one-tap update when no game is running.
+  const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+  let newVer = null;
+  function showUpdate() {
+    if (!newVer || document.getElementById('upd') || NET || (S && S.phase !== 'over')) return;
+    const d = document.createElement('div');
+    d.id = 'upd';
+    d.setAttribute('role', 'status');
+    d.style.cssText = 'position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:9999;background:#2b2d42;color:#fff;border-radius:22px;padding:8px 8px 8px 16px;font:700 14px system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:92vw';
+    d.innerHTML = '<span>New version ' + esc(newVer) + ' is ready</span><button style="border:0;border-radius:16px;padding:6px 14px;background:#ffd166;color:#2b2d42;font:800 14px system-ui,sans-serif">Update</button><button aria-label="Not now" style="border:0;background:none;color:#fff;font:800 18px system-ui,sans-serif;padding:0 6px">×</button>';
+    const [up, no] = d.querySelectorAll('button');
+    up.onclick = () => { location.replace(location.pathname + '?ver=' + encodeURIComponent(newVer)); };
+    no.onclick = () => d.remove();
+    document.body.appendChild(d);
+  }
+  function checkUpdate() {
+    if (!/(^|\.)github\.io$/.test(location.hostname)) return Promise.resolve(null);
+    return fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j && j.v && cmpVer(j.v, APP_VER) > 0) { newVer = j.v; showUpdate(); } return newVer; })
+      .catch(() => null);
+  }
+
   // ---------- boot ----------
   function boot() {
     document.body.insertAdjacentHTML('afterbegin', Art.DEFS);
@@ -1609,8 +1829,10 @@
     else if (q.get('cast') === '1') meetCast();
     else if (q.get('gossip') === '1' && afterHours()) gossipPreview();
     window.addEventListener('beforeunload', () => { if (NET && NET.host) netLeave(false); });
+    checkUpdate();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (newVer) showUpdate(); else checkUpdate(); } });
   }
   window.__bots = { step: () => botStep(), get timer() { return botTimer; } };
-  window.__mole = { get S() { return S; }, get V() { return V; }, get NET() { return NET; }, get holder() { return holder; }, render, curView };
+  window.__mole = { APP_VER, checkUpdate, get S() { return S; }, get V() { return V; }, get NET() { return NET; }, get holder() { return holder; }, render, curView };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

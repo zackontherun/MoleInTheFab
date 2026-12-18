@@ -9,4 +9,5 @@ for (const [marker, file] of [['PORTRAITS', 'portraits.webp']]) {
   html = html.replace('/*' + marker + '*/', () => bytes.toString('base64'));
 }
 fs.writeFileSync(path.join(__dirname, 'index.html'), html);
-console.log('index.html', Buffer.byteLength(html), 'bytes');
+const ver = src('ui.js').match(/const APP_VER = '([^']+)'/)[1]; fs.writeFileSync(path.join(__dirname, 'version.json'), JSON.stringify({ v: ver }) + '\n');
+console.log('version', ver, 'index.html', Buffer.byteLength(html), 'bytes');

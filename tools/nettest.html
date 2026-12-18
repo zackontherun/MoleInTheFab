@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>HR Has Entered the Chat: online test</title>
+<style>body{font:14px sans-serif;margin:8px}iframe{width:300px;height:560px;border:1px solid #999}pre{white-space:pre-wrap}</style>
+<p>Five copies of the game in one page: the first hosts, the others join over the internet. mode=relay (first relay only), relay2 (second relay only), auto (what real phones do), direct.</p>
+<pre id="log">starting...</pre>
+<div id="frames"></div>
+<script>
+const q = new URLSearchParams(location.search), v = q.get('v') || Date.now();
+const mode = q.get('mode') || 'relay', N = +(q.get('n') || 5);
+const L = (...a) => { document.getElementById('log').textContent += '\n' + a.join(' '); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { const r = f(); if (r) return r; await sleep(200); } return null; };
+const F = [];
+for (let i = 0; i < N; i++) {
+  const f = document.createElement('iframe');
+  f.src = '../index.html?ver=' + v + (i ? ({ relay: '&relay=1', relay2: '&relay=2', direct: '&direct=1' }[mode] || '') : '');
+  document.getElementById('frames').appendChild(f); F.push(f);
+}
+const $ = (w, s) => w.contentDocument && w.contentDocument.querySelector(s);
+const K = (w) => w.contentWindow.__mole;
+const setVal = (w, el, val) => { el.value = val; el.dispatchEvent(new w.contentWindow.Event('input')); };
+function closeVeil(w) { const vv = $(w, '#veil'); if (!vv) return false; const x = [...vv.querySelectorAll('button')].find((b) => /×|✕|Close|Got it|OK/.test(b.textContent) || b.getAttribute('aria-label') === 'Close'); if (x) { x.click(); return true; } return false; }
+function tap(w) { // one step of play, like a player
+  const d = w.contentDocument, v = K(w).curView(); if (!v) return false;
+  const me = v.me || {}, ph = v.phase;
+  const one = (s) => d.querySelector(s), all = (s) => [...d.querySelectorAll(s)].filter((b) => !b.disabled);
+  const rnd = (s) => { const b = all(s); if (!b.length) return false; b[Math.floor(Math.random() * b.length)].click(); return true; };
+  if (one('#seen')) { one('#seen').click(); return true; }
+  if (rnd('[data-nom]')) return true;
+  if (ph === 'vote' && me.myVote == null && one('[data-v]')) { one(Math.random() < 0.65 ? '[data-v="1"]' : '[data-v="0"]').click(); return true; }
+  if (one('[data-f]')) { one('[data-f="1"]').click(); one('[data-f="3"]').click(); one('#give') && one('#give').click(); return true; }
+  if (one('[data-play]') && !me.two) return rnd('[data-play]');
+  if (one('[data-play]')) { const two = me.two, spy = me.role !== 'eng'; const k = spy ? (two[0] === 'L' ? 0 : 1) : (two[0] === 'C' ? 0 : 1); one(`[data-play="${k}"]`).click(); return true; }
+  if (rnd('[data-st]')) return true;
+  if (ph === 'inquiry' && me.myInq == null && rnd('[data-iq]')) return true;
+  if (rnd('[data-tg]')) { const y = one('#yes'); if (y) y.click(); return true; }
+  for (const s of ['#mailok', '#pdone', '#cont']) if (one(s)) { one(s).click(); return true; }
+  if (closeVeil(w)) return true;
+  if (!me.voted && !me.done) { const bs = [...d.querySelectorAll('main button')].filter((b) => !b.disabled && b.offsetParent && !/^(menu|home|myrole|hide|leave)$/.test(b.id) && !/\b(pl|readGossip|hide)\b/.test(b.className)); if (bs.length) { bs[Math.floor(Math.random() * bs.length)].click(); return true; } }
+  return false;
+}
+(async () => {
+  document.getElementById('log').textContent = 'mode ' + mode + ', ' + N + ' copies';
+  if (!await until(() => F.every((f) => f.contentWindow && f.contentWindow.__mole), 30000)) { L('FAIL pages did not load'); return; }
+  L('version', K(F[0]).APP_VER);
+  for (const f of F) { if ($(f, '#sx')) $(f, '#sx').click(); closeVeil(f); }
+  await sleep(300);
+  const t0 = Date.now(), A = F[0];
+  $(A, '#online').click(); await sleep(300); setVal(A, $(A, '#onm'), 'Host'); $(A, '#hostB').click();
+  const code = await until(() => K(A).NET && K(A).NET.room && K(A).NET.code, 40000);
+  if (!code) { L('FAIL host: no room.', ($(A, '#oerr') || {}).textContent); return; }
+  await sleep(500);
+  L('host room', code, 'in', Date.now() - t0, 'ms |', ($(A, '.netStat') || {}).textContent);
+  for (let i = 1; i < N; i++) {
+    const B = F[i], t1 = Date.now();
+    $(B, '#online').click(); await sleep(300); setVal(B, $(B, '#onm'), 'Guest' + i); $(B, '#code').value = code; $(B, '#joinB').click();
+    const ok = await until(() => (K(B).NET && K(B).NET.seat != null) || (($(B, '#oerr') || {}).textContent || '').length > 12 && !/Joining/.test($(B, '#oerr').textContent), 60000);
+    if (!(K(B).NET && K(B).NET.seat != null)) { L('FAIL guest', i, 'join:', ($(B, '#oerr') || {}).textContent); return; }
+    L('guest', i, 'joined in', Date.now() - t1, 'ms via', K(B).NET.c.via || '?');
+  }
+  const seen = await until(() => K(A).NET.seats.filter((s) => s.online).length === N, 20000);
+  L('host sees', K(A).NET.seats.filter((s) => s.online).length, 'online players');
+  if (!seen) return;
+  $(A, '#ostart').click();
+  const st = await until(() => F.slice(1).every((f) => K(f).V), 30000);
+  L(st ? 'PASS game started on every guest' : 'FAIL game did not start on guests');
+  if (!st) return;
+  const t2 = Date.now(); let checks = 0, mism = 0, steps = 0;
+  while (Date.now() - t2 < (+q.get('secs') || 240) * 1000) {
+    const S = K(A).S; if (!S || S.phase === 'over') break;
+    for (const f of F) if (tap(f)) steps++;
+    await sleep(250);
+    if (Math.random() < 0.08) { await sleep(2500); const S2 = K(A).S; if (S2.phase === 'over') break; checks++; F.slice(1).forEach((f, j) => { const a = JSON.stringify(K(f).V && K(f).V.phase), b = JSON.stringify(S2.phase); if (a !== b) mism++; }); }
+  }
+  const S = K(A).S;
+  L('played', steps, 'taps in', Math.round((Date.now() - t2) / 1000), 's | host phase', S.phase, S.why || '', '| guests', F.slice(1).map((f) => K(f).V && K(f).V.phase).join(','), '| phase checks', checks, 'mismatches', mism);
+  L(S.phase === 'over' && F.slice(1).every((f) => K(f).V && K(f).V.phase === 'over') ? 'PASS full game over the relay' : 'CHECK game');
+  L('DONE');
+})().catch((e) => L('ERROR', e && e.stack || e));
+</script>
