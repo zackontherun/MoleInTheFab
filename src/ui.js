@@ -328,7 +328,7 @@
     </section>`;
   }
   function tableHtml(v) {
-    return `<section class="table">${v.players.map((p, i) => {
+    return `<section class="table${v.players.length > 5 ? ' many n' + v.players.length : ''}">${v.players.map((p, i) => {
       const tags = [];
       if (i === v.lead && v.phase !== 'over') tags.push('<em class="t lead">Lead</em>');
       if (i === v.partner && v.phase !== 'over') tags.push('<em class="t part">Partner</em>');
