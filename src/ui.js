@@ -9,7 +9,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
   };
-  const PREFS = 'mole.prefs.v1', SAVE = 'mole.game.v1', SESS = 'mole.online.v1', PUBC = 'mole.pubcast.v1', DRAFT = 'mole.castdraft.v1', GHT = 'mole.ghtoken.v1';
+  const PREFS = 'mole.prefs.v1', SAVE = 'mole.game.v1', SESS = 'mole.online.v1', PUBC = 'mole.pubcast.v2', DRAFT = 'mole.castdraft.v1', GHT = 'mole.ghtoken.v1';
   // the cast everyone plays with lives in cast.json on the site; the admin edits a draft on their own phone, then publishes it
   const GH = { owner: 'Zackontherun', repo: 'MoleInTheFab', path: 'cast.json', branch: 'main' };
   let PUB = store.get(PUBC, []);
@@ -227,10 +227,17 @@
   }
 
   // ---------- avatar picker ----------
-  function avatarSheet(cur, taken, onPick) {
-    openSheet(`<h2>Pick a character</h2><div class="avGrid">${Art.CHARS.map((c, i) => `<button class="avPick${i === cur ? ' on' : ''}" data-i="${i}" ${taken.includes(i) && i !== cur ? 'disabled' : ''}>${av(i)}<b>${esc(c.name)}</b><small>${esc(c.line)}</small></button>`).join('')}</div>`, (m, close) => {
-      m.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => { close(); onPick(+b.dataset.i); }; });
-    });
+  function meetCast(current = null, onPick = botSheet, onClose) {
+    const picking = Boolean(onClose);
+    openSheet(`<div class="castHead"><h2>${picking ? 'Pick a character' : 'Meet the cast'}</h2>
+      ${picking ? '<button class="link" id="randomFace">Random</button>' : '<button class="link" id="cast">Edit cast</button>'}</div>
+      <p class="small">${picking ? 'Pick your look. Your secret role stays separate.' : 'Tap a face to play as them against the bots.'}</p>
+      <div class="avGrid">${Art.CHARS.map((c, i) => `<button class="avPick${i === current ? ' on' : ''}" data-i="${i}">${av(i)}<b>${esc(c.name)}</b><small>${esc(c.line)}</small></button>`).join('')}</div>`, m => {
+        const choose = i => { closeSheet(); onPick(i); };
+        m.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => choose(+b.dataset.i); });
+        if (picking) $('#randomFace', m).onclick = () => choose(null);
+        else $('#cast', m).onclick = () => { closeSheet(); screen = 'cast'; Art.setCast(draftNow()); render(); };
+      }, { onClose });
   }
 
   // ---------- rendering ----------
@@ -272,7 +279,7 @@
         <button class="${(saved && saved.phase !== 'over') || showLesson ? 'ghost' : 'go'} big" id="local">Play on one phone<small>Pass the phone around the table</small></button>
         <button class="ghost big" id="online">Play online<small>Everyone on their own phone, with a room code</small></button>
         <button class="ghost big" id="bots">Practice with bots<small>${salesMode() ? 'Choose your role and play a full match' : 'Play a full match on your own'}</small></button>
-        <div class="row links">${salesMode() && !showLesson ? '<button class="link" id="learn">Tutorial</button>' : ''}<button class="link" id="how">How to play</button><button class="link" id="cast">Edit cast</button></div>
+        <div class="row links">${salesMode() && !showLesson ? '<button class="link" id="learn">Tutorial</button>' : ''}<button class="link" id="how">How to play</button><button class="link meetCast" id="roster"><span>${av(0)}${av(1)}${av(5)}</span>Meet the cast</button></div>
       </div>
       <p class="fine">5–10 players · 20–30 min · Fictional ${night ? 'adults' : 'cast'}</p>
     </main>`;
@@ -403,7 +410,7 @@
     const L = NET.lobby || { players: [] };
     const host = NET.host;
     const n = L.players.length;
-    const link = `${location.origin}${location.pathname}?join=${NET.code}&v=chips`;
+    const link = `${location.origin}${location.pathname}?join=${NET.code}&v=cast2`;
     return `<main class="lobby"><header class="bar"><button class="ghost sm" id="leave">Leave</button><h2>Room</h2><span></span></header>
       <p class="modeLabel">${edition(L.night, L.starter)}${L.night ? ' · Adult comedy' : ''}</p>
       <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><button class="ghost sm" id="copy">Copy invite link</button></div>
@@ -479,7 +486,7 @@
     const loyal = me.role === 'eng';
     const allies = me.knows.map(k => `<span>${av(v.players[k.p].av)}${esc(nm(v, k.p))}</span>`).join('');
     return `<div class="roleCard basic ${loyal ? 'good' : 'bad'}">
-      <div class="rArt">${Art.role(me.role)}</div>
+      <div class="rArt">${av(v.players[me.seat].av)}</div>
       <b>${esc(nm(v, me.seat))}, you’re a</b>
       <h2>${loyal ? 'Loyal Employee' : 'Spy'}</h2>
       <p>${loyal ? 'Get <b>5 orders</b> to their customers. You always deliver, so choose a teammate you trust.' : 'Smuggle <b>5 shipments to China</b> with your fellow Spies. You can also deliver an order to gain trust.'}</p>
@@ -607,7 +614,7 @@
       if (p.out) tags.push(`<em class="t out">${p.why === 'left' ? 'Left' : 'Fired'}</em>`);
       if (v.online && !v.online[i] && !p.out) tags.push('<em class="t off">Offline</em>');
       const done = (v.phase === 'receipt' && v.night.receipt.done.includes(i)) || (v.phase === 'vote' && v.voted.includes(i)) || (v.phase === 'inquiry' && v.inqd.includes(i)) || (v.phase === 'roles' && v.seen.includes(i));
-      return `<div class="pl ${p.out ? 'gone' : ''} ${i === v.lead && v.phase !== 'over' ? 'isLead' : ''}" data-p="${i}">${av(p.av)}${done ? '<i class="tick">✓</i>' : ''}<b>${esc(p.name)}</b>${tags.join('')}</div>`;
+      return `<button type="button" class="pl ${p.out ? 'gone' : ''} ${i === v.lead && v.phase !== 'over' ? 'isLead' : ''}" data-p="${i}">${av(p.av)}${done ? '<i class="tick">✓</i>' : ''}<b>${esc(p.name)}</b>${tags.join('')}</button>`;
     }).join('')}</section>`;
   }
 
@@ -814,7 +821,7 @@
     if (!v) return '<main><p class="wait">Connecting…</p></main>';
     const last = v.log.slice(-1)[0] || '';
     const slip = v.direct && ['nominate','vote','voted','play'].includes(v.phase) ? orderSlip(v.order, v.projects.length + 1) : '';
-    return `<main class="game${v.direct ? ' simple' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>Round ${Math.max(1, v.nom)}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
+    return `<main class="game${v.direct ? ' simple' : ''}${MODE === 'local' && S?.botMode ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>Round ${Math.max(1, v.nom)}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
       ${tracksHtml(v)}${v.direct && ['roles','over'].includes(v.phase) ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Hensen’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
       ${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
   }
@@ -957,7 +964,7 @@
       on('#online', () => onlineSheet());
       on('#bots', () => botSheet());
       on('#how', () => howSheet());
-      on('#cast', () => { screen = 'cast'; Art.setCast(draftNow()); render(); });
+      on('#roster', () => meetCast());
       on('#resume', () => { const s = store.get(SAVE, null); if (s) { S = s; MODE = 'local'; holder = S.botMode ? 0 : null; tallies = {}; screen = 'game'; render(); } });
       on('#rejoin', () => { const ss = store.get(SESS, null); if (ss) joinRoom(ss.code, ss.name, ss.av, ss.token); });
       return;
@@ -1104,28 +1111,53 @@
   }
 
   // ---------- practice with bots ----------
-  const BOT_NAMES = ['Bot Ada', 'Bot Ben', 'Bot Cai', 'Bot Dee', 'Bot Eli', 'Bot Fay', 'Bot Gus', 'Bot Hui', 'Bot Ivy'];
-  function botSheet() {
+  function botSheet(portrait = null) {
+    let botName = prefs.botName || '';
     let n = prefs.botN || 6, practiceRole = 'eng';
     const draw = () => openSheet(`<h2>Practice with bots</h2><p class="modeLabel">${edition(afterHours(), starterOn())}</p><p class="small">${salesMode() ? 'Choose a role to lead the first round, or pick Random for a normal deal.' : 'You play one seat. Bots play the rest and move on their own.'}</p>
       ${salesMode() ? `<div class="row practiceRoles">${[['eng','Loyal Employee'],['mole','Spy'],['any','Random']].map(([id,name])=>`<button class="${practiceRole === id ? 'go' : 'ghost'}" aria-pressed="${practiceRole === id}" data-practice="${id}">${name}</button>`).join('')}</div>` : ''}
-      <div class="me"><span class="avBtn mys">${Art.mystery()}</span><input id="bnm" maxlength="14" placeholder="Your name" value="${esc(prefs.botName || '')}" aria-label="Your name"></div>
+      <div class="me"><button class="avBtn" id="pickFace" aria-label="Pick a character">${portrait == null ? Art.mystery() : av(portrait)}</button>
+        <div><input id="bnm" maxlength="14" placeholder="${portrait == null ? 'Your name' : esc(Art.CHARS[portrait].name)}" value="${esc(botName)}" aria-label="Your name">
+        <button class="link" id="chooseFace">${portrait == null ? 'Pick a character' : 'Change character'}</button></div></div>
       <p><b>Players at the table</b></p><div class="row nums">${[5, 6, 7, 8, 9, 10].map((k) => `<button class="${k === n ? 'go' : 'ghost'}" data-bn="${k}">${k}</button>`).join('')}</div>
       <p class="err" id="berr"></p>
       <div class="row"><button class="ghost" id="bx">Cancel</button><button class="go" id="bgo">Start</button></div>`, (m, close) => {
-      m.querySelectorAll('[data-practice]').forEach(b => b.onclick = () => { prefs.botName = $('#bnm', m).value; practiceRole = b.dataset.practice; draw(); });
-      m.querySelectorAll('[data-bn]').forEach((b) => { b.onclick = () => { prefs.botName = $('#bnm', m).value; n = +b.dataset.bn; draw(); }; });
+      $('#pickFace', m).onclick = $('#chooseFace', m).onclick = () => {
+        botName = $('#bnm', m).value;
+        meetCast(portrait, i => { portrait = i; draw(); }, draw);
+      };
+      m.querySelectorAll('[data-practice]').forEach(b => b.onclick = () => { botName = $('#bnm', m).value; practiceRole = b.dataset.practice; draw(); });
+      m.querySelectorAll('[data-bn]').forEach((b) => { b.onclick = () => { botName = $('#bnm', m).value; n = +b.dataset.bn; draw(); }; });
       $('#bx', m).onclick = close;
       $('#bgo', m).onclick = () => {
-        const name = $('#bnm', m).value.trim();
+        botName = $('#bnm', m).value.trim();
+        const name = botName || (portrait == null ? '' : Art.CHARS[portrait].name.slice(0, 14));
         if (!name) { $('#berr', m).textContent = 'Type your name first.'; return; }
-        prefs.botName = name; prefs.botN = n; savePrefs(); close(); startBots(name, n, practiceRole);
+        prefs.botName = botName; prefs.botN = n; savePrefs(); close(); startBots(name, n, practiceRole, portrait);
       };
     });
     draw();
   }
-  function startBots(name, n, practiceRole) {
-    const names = [name].concat(BOT_NAMES.filter((b) => b.toLowerCase() !== name.toLowerCase()).slice(0, n - 1));
+  function startBots(name, n, practiceRole, portrait = null) {
+    // Keep faces unique and names unambiguous, even with a customised cast.
+    const avs = Art.deal(n);
+    if (portrait != null) {
+      const other = avs.indexOf(portrait);
+      if (other > 0) avs[other] = avs[0];
+      avs[0] = portrait;
+    }
+    const used = new Set([name.toLowerCase()]);
+    const names = avs.map((id, i) => {
+      if (!i) return name;
+      const base = Art.CHARS[id].name.slice(0, 14).trim();
+      let label = base;
+      for (let k = 2; used.has(label.toLowerCase()); k++) {
+        const suffix = ' ' + k;
+        label = base.slice(0, 14 - suffix.length).trim() + suffix;
+      }
+      used.add(label.toLowerCase());
+      return label;
+    });
     S = deal(names);
     S.botMode = true;
     if (S.direct && ['eng', 'mole'].includes(practiceRole)) {
@@ -1135,7 +1167,6 @@
       [S.players[0].role, S.players[i].role] = [S.players[i].role, S.players[0].role];
       S.lead = 0;
     }
-    const avs = Art.deal(names.length);
     S.players.forEach((p, i) => { p.av = avs[i]; });
     MODE = 'local'; holder = 0; tallies = {}; screen = 'game';
     store.set(SAVE, S);
@@ -1286,7 +1317,10 @@
     const v = curView(); const p = v.players[i];
     const ch = v.checksPublic.filter((c) => c.target === i).map((c) => nm(v, c.by));
     const host = NET && NET.host && i !== 0 && p.why !== 'left' && v.phase !== 'over';
-    openSheet(`<div class="pinfo">${av(p.av)}<h2>${esc(p.name)}</h2><p>${p.out ? (p.why === 'left' ? 'Left the game.' : 'Fired. Still votes in HR inquiries.') : p.susp ? 'Suspended. Can still vote.' : i === v.lead ? 'Team leader this round.' : 'In the game.'}</p>
+    const character = Art.CHARS[p.av];
+    openSheet(`<div class="pinfo">${av(p.av)}<h2>${esc(p.name)}</h2>
+      ${character ? `<div class="bio">${p.name !== character.name ? `<b>${esc(character.name)}</b>` : ''}${esc(character.line)}</div>` : ''}
+      <p>${p.out ? (p.why === 'left' ? 'Left the game.' : 'Fired. Still votes in HR inquiries.') : p.susp ? 'Suspended. Can still vote.' : i === v.lead ? 'Team leader this round.' : 'In the game.'}</p>
       ${ch.length ? `<p class="small">Background-checked by ${esc(ch.join(', '))}.</p>` : ''}
       ${host ? `<button class="bad" id="kick">Remove ${esc(p.name)} (left the game)</button>` : ''}</div>`, (m) => {
       const k = $('#kick', m); if (k) k.onclick = () => confirmSheet(`Remove ${p.name}?`, v.direct ? 'Their votes will stop counting.' : 'Use this only if they left. Their votes stop counting. If they were the Fixer, the Loyal Employees win.', 'Remove', () => hostAct(0, 'remove', i, true));
@@ -1539,6 +1573,7 @@
     render();
     const j = (q.get('join') || '').toUpperCase();
     if (/^[A-Z]{4}$/.test(j)) onlineSheet(j);
+    else if (q.get('cast') === '1') meetCast();
     window.addEventListener('beforeunload', () => { if (NET && NET.host) netLeave(false); });
   }
   window.__bots = { step: () => botStep(), get timer() { return botTimer; } };
