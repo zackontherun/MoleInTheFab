@@ -353,6 +353,19 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
 .salesChat p b{color:#1a576f;font-size:13px;margin-right:3px}
 .salesChat.adult p:not(.reply){background:#ffe1ee;color:#351329}.salesChat.adult p:not(.reply) b{color:#962657}
 .salesChat p.reply{margin:6px 0 0 5%!important;border-radius:12px 12px 3px 12px;background:#d1eaff}
+.gossip{padding:11px 12px 12px}
+.gossip .gLine{display:flex;align-items:flex-end;gap:7px;margin-top:7px}
+.gossip .gLine>svg{flex:none;width:35px;height:35px}
+.gossip .gLine.boss{flex-direction:row-reverse}
+.gossip .gLine p{margin:0 6% 0 0!important;line-height:1.32}
+.gossip .gLine b{display:block;line-height:1.25;margin-bottom:2px}
+.gossip.adult .boss p:not(.reply){background:#d3edff;color:#162b3c;border-radius:12px 12px 3px 12px;margin:0 0 0 6%!important}
+.gossip.adult .boss p:not(.reply) b{color:#165677}
+.readGossip{display:flex;gap:6px;align-items:center;justify-content:center;margin:0 auto;padding:8px 6px;color:#ffaccd;font-size:14px;min-height:40px}
+.readGossip svg{width:18px;height:18px}
+.readGossip+.projects{margin-top:0}
+.stage .readGossip{color:#962657}
+@media(max-width:360px){.sheet:has(.gossip) h2{font-size:22px}.gossip .gLine p{margin-right:0!important}.gossip.adult .boss p:not(.reply){margin-left:0!important}.gossip .gLine>svg{width:30px;height:30px}}
 .basic h2{font-size:clamp(26px,8vw,34px)}
 .simple .basic.bad h2{color:#b62545}
 .simple .t.lead,.simple .t.part{font-size:10px;line-height:1.55;padding:0 1px}

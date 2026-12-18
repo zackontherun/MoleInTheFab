@@ -46,7 +46,13 @@
   const edition = (night, starter) => starter ? 'Starter rules' : night ? 'After Hours · 18+' : 'Classic';
   function deal(names) {
     hrClock = null;
-    return M.newGame(names, undefined, { afterHours: afterHours(), starter: starterOn() });
+    const recentAffairs = Array.isArray(prefs.recentAffairs) ? prefs.recentAffairs : [];
+    const match = M.newGame(names, undefined, { afterHours: afterHours(), starter: starterOn(), recentAffairs });
+    if (match.adult) {
+      prefs.recentAffairs = recentAffairs.concat(match.affair).slice(-5);
+      savePrefs();
+    }
+    return match;
   }
   const bubbleIcon = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h18q5 0 5 5v12q0 5-5 5H14l-8 5v-5q-4 0-4-5V8q0-5 5-5" fill="#ff81ab"/><path d="M16 21C4 13 12 6 16 11c4-5 12 2 0 10" fill="#351c40"/></svg>`;
   function modeHtml() {
@@ -204,7 +210,7 @@
           <li>Both deliver? The customer gets the chips. Even one Spy choosing to smuggle steals the entire shipment. Every order is worth one point.</li>
           <li>After a theft, HR questions the pair. Vote to suspend one of them for two rounds or choose Nobody. The option with the most votes wins. A tie suspends nobody.</li>
         </ol>
-        <p class="small">Suspended players still vote. Roles and individual decisions are revealed at the end.${adult ? ' Office chat is fictional gossip. It never changes the rules.' : ''}</p>
+        <p class="small">Suspended players still vote. Roles and individual decisions are revealed at the end.${adult ? ' Hensen’s affairs unfold in the staff chat. The gossip never gives away a Spy.' : ''}</p>
         <button class="go big" id="next">Got it</button>`, (m, close) => { $('#next', m).onclick = close; }, { onClose: onDone });
       return;
     }
@@ -270,7 +276,7 @@
       </header>
       ${modeHtml()}
       ${salesMode() ? `<p class="tag"><b>Deliver 5 orders</b> before the Spies smuggle<br>5 shipments of AI chips to China.</p>
-      ${night ? `<button class="teaser" id="preview"><span>${bubbleIcon}</span><span><b>${CEO} · CEO <small>11:48 PM</small></b>Room 812. Wear what you wore last night.<em>Sent to All Staff · Read replies →</em></span></button>` : ''}` : `
+      ${night ? `<button class="teaser" id="preview"><span>${Art.role('ceo')}</span><span><b>${CEO} · CEO <small>11:48 PM</small></b>${esc(window.AfterHours.affairs[0].scenes[0][0][1])}<em>Sent to All Staff · Read replies →</em></span></button>` : ''}` : `
       <p class="tag">The original file game with a Fixer, the Mailroom and special powers. Find the Spies before 5 chip secrets get out.</p>`}
       <div class="btns">
         ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Resume saved game<small>${saved.night ? 'Previous After Hours · File rules' : saved.starter && !saved.direct ? 'Previous Starter rules' : edition(saved.adult, saved.starter)}</small></button>` : ''}
@@ -410,7 +416,7 @@
     const L = NET.lobby || { players: [] };
     const host = NET.host;
     const n = L.players.length;
-    const link = `${location.origin}${location.pathname}?join=${NET.code}&v=cast2`;
+    const link = `${location.origin}${location.pathname}?join=${NET.code}&v=gossip`;
     return `<main class="lobby"><header class="bar"><button class="ghost sm" id="leave">Leave</button><h2>Room</h2><span></span></header>
       <p class="modeLabel">${edition(L.night, L.starter)}${L.night ? ' · Adult comedy' : ''}</p>
       <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><button class="ghost sm" id="copy">Copy invite link</button></div>
@@ -466,7 +472,39 @@
       <b>${esc(order.customer)}</b></div><div><strong>${price(order)}</strong>
       <span>${qty(order)} AI chips</span></div></div>`;
   }
+  // The sitcom always uses the original cast, even at a table with custom names and photos.
+  function gossipFace(author) {
+    if (author === CEO) return Art.role('ceo');
+    const i = Art.BASE.findIndex(c => c.name === author);
+    return i >= 0 ? Art.avatar(i, true) : Art.role('wife');
+  }
+  function officeGossip(lines, label) {
+    return `<section class="salesChat adult gossip"><header>${bubbleIcon} All Staff <small>${esc(label)}</small></header>
+      ${lines.map(([author, text]) => `<div class="gLine${author === CEO ? ' boss' : ''}">
+        ${gossipFace(author)}<p><b>${esc(author)}</b> ${esc(text)}</p></div>`).join('')}</section>`;
+  }
+  const gossipLabel = i => i === 3 ? 'The morning after' : `Office gossip · Part ${i + 1}`;
+  function gossipPreview() {
+    const sample = window.AfterHours.affairs[0].scenes;
+    if (!prefs.recentAffairs?.length) { prefs.recentAffairs = [0]; savePrefs(); }
+    openSheet(`<h2>Hensen’s group chat</h2>
+      ${officeGossip(sample[0].concat(sample[1]), '11:48 PM · 18+')}
+      <p class="small">A new scandal unfolds over the first three shipments. The gossip never gives away a Spy.</p>
+      <button class="go big" id="tryBots">Practice with bots</button>`, (m, close) => {
+      $('#tryBots', m).onclick = () => { close(); botSheet(); };
+    });
+  }
+  function readGossip(v) {
+    openSheet(`<h2>Hensen’s group chat</h2><p class="small">Office gossip · Just for laughs</p>
+      ${v.gossip.map((lines, i) => officeGossip(lines, gossipLabel(i))).join('')}
+      <button class="go big" id="backToTable">Back to the game</button>`,
+      (m, close) => { $('#backToTable', m).onclick = close; });
+  }
   function salesChat(v, record) {
+    if (v.adult && v.gossip?.length) {
+      const chapter = v.phase === 'over' ? 3 : v.projects.length - 1;
+      if (v.gossip[chapter]) return officeGossip(v.gossip[chapter], gossipLabel(chapter));
+    }
     if (!record?.order || record.chat == null) return '';
     const pool = v.adult ? window.AfterHours.afterDark : window.AfterHours.banter;
     const lines = pool[record.kind][record.chat];
@@ -514,7 +552,9 @@
   function projectLog(v) {
     if (!v.projects.length) return '';
     const over = v.phase === 'over';
-    return `<details class="projects" ${over ? 'open' : ''}><summary>${over && v.leaks ? 'Who stole the chips?' : 'Order history'} · ${v.projects.length}</summary>
+    const replay = v.adult && v.gossip?.length
+      ? `<button class="link readGossip" id="readGossip">${bubbleIcon} Read Hensen’s group chat</button>` : '';
+    return `${replay}<details class="projects" ${over ? 'open' : ''}><summary>${over && v.leaks ? 'Who stole the chips?' : 'Order history'} · ${v.projects.length}</summary>
       ${v.projects.slice().reverse().map(r => `<div><span>R${r.round}</span><b>${esc(nm(v,r.lead))} + ${esc(nm(v,r.partner))}</b>
       <em class="${r.kind}">${r.kind === 'clean' ? 'Delivered' : 'Stolen'}</em>
       <small>${esc(r.order.customer)} · ${price(r.order)}${over && r.saboteurs.length ? ` · Stolen by ${r.saboteurs.map(i => esc(nm(v,i))).join(' &amp; ')}` : ''}</small></div>`).join('')}</details>`;
@@ -950,15 +990,7 @@
       a.querySelectorAll('[data-edition]').forEach(b => b.onclick = () => {
         prefs.ed = b.dataset.edition; prefs.night = prefs.ed === 'night'; savePrefs(); render();
       });
-      on('#preview', () => openSheet(`<h2>All Staff · 11:48 PM</h2>
-        <div class="dm"><div class="dmTop">${bubbleIcon}<b>46 members</b></div>
-        <p><b>${CEO} · CEO</b>Room 812. Wear what you wore last night.</p>
-        <p class="reply"><b>Sales</b>Hensen, this is the incident channel.</p>
-        <p><b>HR</b>Leave it here. It’s an incident.</p></div>
-        <p class="small">Same chip sales game as Starter. The office chat gets a lot less professional.</p>
-        <button class="go big" id="tryBots">Practice with bots</button>`, (m, close) => {
-        $('#tryBots', m).onclick = () => { close(); botSheet(); };
-      }));
+      on('#preview', gossipPreview);
       on('#local', () => startSetup());
       on('#learn', () => { T = { k: 0 }; screen = 'learn'; render(); });
       on('#online', () => onlineSheet());
@@ -1023,6 +1055,7 @@
     a.querySelectorAll('[data-hold]').forEach((b) => { b.onclick = () => { holder = +b.dataset.hold; window.__giveSel = []; render(); }; });
     on('#hide', () => { holder = null; render(); });
     on('#archive', () => archive(v));
+    on('#readGossip', () => readGossip(v));
     a.querySelectorAll('[data-release]').forEach(b => b.onclick = () => doAct('release', b.dataset.release === '1'));
     on('#seen', () => doAct('seen'));
     a.querySelectorAll('[data-nom]').forEach((b) => { b.onclick = () => doAct('nominate', +b.dataset.nom, v.lead); });
@@ -1574,6 +1607,7 @@
     const j = (q.get('join') || '').toUpperCase();
     if (/^[A-Z]{4}$/.test(j)) onlineSheet(j);
     else if (q.get('cast') === '1') meetCast();
+    else if (q.get('gossip') === '1' && afterHours()) gossipPreview();
     window.addEventListener('beforeunload', () => { if (NET && NET.host) netLeave(false); });
   }
   window.__bots = { step: () => botStep(), get timer() { return botTimer; } };

@@ -71,6 +71,53 @@ for (const adult of [false, true]) {
 }
 console.log('Chip sales, order history and After Hours checks passed');
 
+// Every new After Hours match has a short public comedy thread. No player is cast as the lover.
+let recentAffairs = [];
+for (let seed=1; seed<=12; seed++) {
+  const s=M.newGame(names,seed,{afterHours:true,recentAffairs});
+  const starter=M.newGame(names,seed,{starter:true});
+  const script=stories.affairs[s.affair];
+  assert.ok(['Dinobu','Cleaner Aunty','Kak HR'].includes(script.lover));
+  assert.ok(script.scenes[0].some(([author])=>author==='Chio Bu'));
+  assert.ok(script.scenes[1].some(([author])=>author===script.lover));
+  assert.ok(script.scenes[3].some(([author])=>author==='Mrs Juang'));
+  assert.ok(!recentAffairs.includes(s.affair));
+  assert.ok(recentAffairs.slice(-2).every(id=>stories.affairs[id].lover!==script.lover));
+  recentAffairs=recentAffairs.concat(s.affair).slice(-5);
+  assert.equal(pub(starter).gossip,undefined);
+  assert.equal(pub(M.newGame(names,seed)).gossip,undefined);
+  assert.deepEqual(s.players,starter.players);
+  assert.deepEqual(s.orders,starter.orders);
+  assert.equal(s.ticks,starter.ticks);
+  assert.equal(pub(s).affair,undefined);
+  assert.deepEqual(pub(s).gossip,[]);
+  all(s,'seen');
+  const propose=ok=>{
+    act(s,s.lead,'nominate',M.partnerChoices(s)[0]);
+    all(s,'vote',ok);
+    act(s,0,'cont');
+  };
+  for (let i=1;i<=5;i++) {
+    const before=pub(s).gossip;
+    propose(false);
+    assert.deepEqual(pub(s).gossip,before);
+    propose(true);
+    act(s,s.lead,'play',0);
+    assert.deepEqual(pub(s).gossip,before);
+    act(s,s.partner,'play',0);
+    const expected=script.scenes.slice(0,i===5 ? 4 : Math.min(i,3));
+    for(const seat of [-1,...M.alive(s)]) assert.deepEqual(M.viewFor(s,seat).gossip,expected);
+    const copy=JSON.parse(JSON.stringify(s));
+    assert.deepEqual(pub(copy).gossip,expected);
+    delete copy.affair; // Previous chip sales saves retain their one-off chats.
+    assert.equal(pub(copy).gossip,undefined);
+    assert.equal(s.launches,i);
+    if (i<5) act(s,0,'cont');
+  }
+  assert.equal(s.winner,'eng');
+}
+console.log('Affair rotation, timing, public views and saved-game checks passed');
+
 // Saved games from the previous After Hours edition can still finish a receipt vote.
 const s = M.newGame(names,45);
 s.night={date:0,ex:1,story:0,feed:[],receipt:null};

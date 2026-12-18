@@ -60,6 +60,8 @@
       S.direct = true;
       S.adult = Boolean(opts.afterHours && !opts.starter);
       S.projects = [];
+      // A separate roll keeps the story independent of the deal and the stream of game actions.
+      if (S.adult) S.affair = stories.pickAffair(opts.recentAffairs, rng(S.seed ^ 0x68b1731e)());
     }
     const [e, m] = ROLE_COUNTS[n];
     const roles = [];
@@ -813,6 +815,10 @@
       starter: !!S.starter,
       direct: !!S.direct,
       adult: !!S.adult,
+      // Only completed shipments release messages. Neither the script ID nor future replies are sent.
+      gossip: S.adult && stories.affairs[S.affair]
+        ? stories.affairs[S.affair].scenes.slice(0, over && S.projects.length >= 3 ? 4 : Math.min(S.projects.length, 3))
+        : undefined,
       order: S.direct ? activeOrder(S) : undefined,
       projects: S.direct ? S.projects.map(({ round, lead, partner, kind, chat, saboteurs }, index) =>
         ({ round, lead, partner, kind, chat, order: orderFor(S, index),

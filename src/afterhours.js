@@ -136,6 +136,104 @@
       [['{client}', 'We ordered {qty} AI chips.'], ['{client}', 'Why is there one bag of sour cream and onion in the box?']]
     ]
   };
+  // Only fictional staff speak here. Three shipment results, then a closing exchange.
+  const wife = 'Mrs Juang', chio = 'Chio Bu', aunty = 'Cleaner Aunty', dino = 'Dinobu', kak = 'Kak HR';
+  const affairs = [
+    { lover: aunty, scenes: [
+      [[ceo, 'Babe, come back to bed. My wife’s in KL.'],
+       ['Ah Beng', 'Wah, Chio Bu. You and Hensen ah?'],
+       [chio, 'I’m in KL. With his wife.']],
+      [[wife, 'Hensen, why is Cleaner Aunty in your hotel room?'],
+       [ceo, 'She was changing the sheets.'],
+       [aunty, 'After we slept together lah. Before that they were clean.']],
+      [[aunty, 'Anyway, whose green bra was under the pillow?'],
+       [dino, 'Mine. I stayed over on Monday.'],
+       [aunty, 'Girl, you left your EZ-Link card also.']],
+      [[wife, 'I’ve changed the locks.'],
+       [ceo, 'Where am I supposed to sleep?'],
+       [aunty, 'Ask Chio Bu. Only one you haven’t asked.'],
+       [chio, 'He asked.']]
+    ]},
+    { lover: dino, scenes: [
+      [[ceo, 'Wear that sexy little green number to bed again tonight?'],
+       ['Ah Lian', 'Chio Bu, your green dress ah?'],
+       [chio, 'Mine’s at the dry cleaner.']],
+      [[dino, 'Hensen, I nearly died sleeping with you in that dinosaur suit.'],
+       [ceo, 'You said you were into it.'],
+       [dino, 'I said I was HOT.']],
+      [[aunty, 'He made you wear it too?'],
+       [dino, 'Wait. You slept with him?!'],
+       [aunty, 'Girl, who do you think sewed the zip?']],
+      [[wife, 'You claimed $380 for a dinosaur suit?'],
+       [ceo, 'It was for the company D&D.'],
+       [wife, 'Then why is the zip THERE?']]
+    ]},
+    { lover: kak, scenes: [
+      [['Ah Beng', 'Boss put “Sleepover ❤️” on the company calendar.'],
+       ['Ah Lian', 'Chio Bu confirm going.'],
+       [chio, 'I’m the one who clicked Decline.']],
+      [[wife, 'Hensen, who the hell are you sleeping with?'],
+       [ceo, 'I’d like HR present for this conversation.'],
+       [kak, 'I was present last night too, sayang.']],
+      [[kak, 'He gave me a bracelet after. It says “One & Only”.'],
+       [aunty, 'Makcik, I got one too. Turn it over.'],
+       [kak, 'Why does mine say 004?']],
+      [[wife, 'Hensen. Why did you buy twelve “One & Only” bracelets?'],
+       [ceo, 'Minimum order quantity.']]
+    ]},
+    { lover: dino, scenes: [
+      [['Ah Lian', 'Someone spent the night in Hensen’s suite.'],
+       ['Ah Beng', 'Chio Bu lah. Her heels were outside.'],
+       [chio, 'I lent them to someone.']],
+      [[wife, 'Dinobu, did you sleep with my husband?'],
+       [dino, 'Yes, but I wasn’t the one wearing the heels.'],
+       [chio, 'HENSEN. You stretched my fucking shoes.']],
+      [[kak, 'I told him to buy his own pair. Size 43.'],
+       [dino, 'How come you know his size?'],
+       [kak, 'We’ve been sleeping together since the D&D.']],
+      [[chio, 'Mrs Juang, you PayNow’d me double for the heels.'],
+       [wife, 'Keep it.'],
+       [wife, 'I want the lift CCTV.']]
+    ]},
+    { lover: aunty, scenes: [
+      [[ceo, 'Darling, your earring’s still under my pillow.'],
+       ['Ah Beng', 'Oi Chio Bu, go collect.'],
+       [chio, 'Both mine are here. Zoom in.']],
+      [[wife, 'That’s Cleaner Aunty’s earring.'],
+       [ceo, 'She dropped it while cleaning our flat.'],
+       [aunty, 'Six months we’ve been sleeping together. When have I ever cleaned your flat?']],
+      [[kak, 'Six months? He told me I was his first.'],
+       [aunty, 'You also slept with him, Makcik?'],
+       [kak, 'Every staff retreat. I organise them.']],
+      [[wife, 'Why does a chip company need a staff retreat every Thursday?'],
+       [kak, 'It doesn’t. I’ve cancelled the next 36.']]
+    ]},
+    { lover: kak, scenes: [
+      [['Ah Lian', 'Boss bought a Cartier necklace. Who’s he sleeping with?'],
+       ['Ah Beng', 'Chio Bu just posted it on Insta.'],
+       [chio, 'I sell them. You want one?']],
+      [[ceo, 'Yes, I slept with a colleague. I’ve already disclosed it to HR.'],
+       [kak, 'Hensen. You whispered “I love you” in bed.'],
+       [kak, 'That’s not a disclosure.']],
+      [[dino, 'He told me he loved me last night too.'],
+       [kak, 'In bed?'],
+       [dino, 'In the lift. We didn’t make it to the bed.']],
+      [[wife, 'Kak, can I have a copy of his performance review?'],
+       [kak, 'Which one?'],
+       [wife, 'The one where you wrote “finishes well ahead of schedule”.']]
+    ]}
+  ];
+
+  // Rotate the three leads and alternate their scripts on the host's device.
+  function pickAffair(recent, roll) {
+    const seen = Array.isArray(recent) ? recent.filter(i => Number.isInteger(i) && affairs[i]).slice(-5) : [];
+    const last = seen.slice(-2).map(i => affairs[i].lover);
+    const choices = affairs.map((_, i) => i).filter(i => !last.includes(affairs[i].lover));
+    const fresh = choices.filter(i => !seen.includes(i));
+    const pool = fresh.length ? fresh : choices;
+    return pool[Math.floor(roll * pool.length)];
+  }
+
   const afterDark = {
     clean: [
       [[ceo, 'Room 812. Wear what you wore last night.'], ['Sales', 'Hensen, {client} is in this chat.'], ['{client}', 'I know. I’m in 812.']],
@@ -170,7 +268,7 @@
       [['Security', 'Someone flew the chips to Shanghai in a suitcase.'], [ceo, 'Economy?'], ['Finance', 'Business. They claimed the fucking miles.']]
     ]
   };
-  const data = { ceo, orders, banter, afterDark, threads, incidents };
+  const data = { ceo, orders, banter, afterDark, affairs, pickAffair, threads, incidents };
   if (typeof module !== 'undefined' && module.exports) module.exports = data;
   else root.AfterHours = data;
 })(typeof window !== 'undefined' ? window : globalThis);
