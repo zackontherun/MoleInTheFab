@@ -73,12 +73,14 @@ console.log('Chip sales, order history and After Hours checks passed');
 
 // Every new After Hours match has a short public comedy thread. No player is cast as the lover.
 let recentAffairs = [];
-for (let seed=1; seed<=12; seed++) {
+assert.ok(stories.affairs.length >= 9);
+assert.ok(stories.affairs.some(s=>!s.scenes[0].some(([a])=>a==='Chio Bu')));
+for (let seed=1; seed<=36; seed++) {
   const s=M.newGame(names,seed,{afterHours:true,recentAffairs});
   const starter=M.newGame(names,seed,{starter:true});
   const script=stories.affairs[s.affair];
   assert.ok(['Dinobu','Cleaner Aunty','Kak HR'].includes(script.lover));
-  assert.ok(script.scenes[0].some(([author])=>author==='Chio Bu'));
+  assert.ok(script.scenes[0].length >= 2);
   assert.ok(script.scenes[1].some(([author])=>author===script.lover));
   assert.ok(script.scenes[3].some(([author])=>author==='Mrs Juang'));
   assert.ok(!recentAffairs.includes(s.affair));

@@ -60,6 +60,9 @@
       S.direct = true;
       S.adult = Boolean(opts.afterHours && !opts.starter);
       S.projects = [];
+      S.ballots = [];
+      S.blocks = 0;
+      S.runoff = opts.runoff !== false;
       // A separate roll keeps the story independent of the deal and the stream of game actions.
       if (S.adult) S.affair = stories.pickAffair(opts.recentAffairs, rng(S.seed ^ 0x68b1731e)());
     }
@@ -106,6 +109,9 @@
     let list = base.filter((i) => !suspended(S, i) && (S.direct || !S.lastTeam.includes(i)));
     if (!list.length) list = base.filter((i) => !suspended(S, i));
     if (!list.length) list = base;
+    // A runoff needs two distinct pairs. Only one pair can be legal at a depleted table.
+    const alt = S.alternative;
+    if (alt && list.length > 1 && alt.includes(lead)) list = list.filter(i => !alt.includes(i));
     return list;
   }
 
@@ -314,6 +320,11 @@
       n => `Voted yes to ${n} stolen shipment${n === 1 ? '' : 's'}. Still believes in people.`);
     best(p => p.st.cleanTeams, 'Salesperson of the Year',
       n => `Delivered ${n} order${n === 1 ? '' : 's'}. Hensen took the commission.`);
+    best(p => p.role === 'eng' ? p.st.susp : 0, 'Office Scapegoat',
+      n => `Loyal all along. Suspended ${n} time${n === 1 ? '' : 's'}. HR owes you kopi.`);
+    best((p,i) => p.role === 'eng' ? S.projects.filter(r => r.kind === 'leak' &&
+      S.ballots?.some(b => b.round === r.round && b.votes[i] === false)).length : 0,
+      'Told You So', n => `Voted against ${n} pair${n === 1 ? '' : 's'} that lost the chips. Check the minutes.`);
     return awards;
   }
   function missionDone(S, p) {
@@ -415,7 +426,8 @@
     nextRound(S);
   }
   function nextRound(S) {
-    S.lead = nextLead(S, S.lead);
+    S.lead = nextLead(S, S.turnLead ?? S.lead);
+    delete S.turnLead;
     startRound(S);
   }
 
@@ -548,9 +560,26 @@
       S.votes[seat] = !!yes;
       const need = alive(S);
       if (need.every((i) => S.votes[i] != null)) {
+        const alt = S.direct && S.alternative;
+        let swapped = false;
+        if (alt && need.filter(i => !S.votes[i]).length > need.length / 2) {
+          // After the runoff store each ballot relative to the winning pair.
+          S.turnLead = S.lead;
+          [S.lead, S.partner] = alt;
+          need.forEach(i => { S.votes[i] = !S.votes[i]; });
+          swapped = true;
+        }
         const backs = need.filter((i) => S.votes[i]).length;
-        const ok = backs > need.length - backs;
+        const ok = !!alt || backs > need.length - backs;
         S.voteShown = { votes: { ...S.votes }, ok, backs, blocks: need.length - backs, lead: S.lead, partner: S.partner };
+        if (S.direct) {
+          if (alt) {
+            S.voteShown.final = true;
+            S.voteShown.swapped = swapped;
+            delete S.alternative;
+          }
+          (S.ballots ||= []).push({ ...S.voteShown, round: S.nom, order: S.projects.length + 1 });
+        }
         need.forEach((i) => { if (S.votes[i]) S.players[i].st.backs++; else S.players[i].st.blocks++; });
         if (ok) S.players[S.lead].st.leadsOk++;
         const who = (yes) => need.filter((i) => !!S.votes[i] === yes).map((i) => S.players[i].name).join(', ') || 'nobody';
@@ -569,8 +598,14 @@
       if (S.phase === 'voted') {
         const v = S.voteShown;
         if (S.direct) {
-          if (v.ok) S.phase = 'play';
-          else nextRound(S);
+          if (v.ok) {
+            S.phase = 'play';
+            S.blocks = 0;
+          } else {
+            S.blocks = (S.blocks || 0) + 1;
+            if (S.runoff && S.blocks >= 2) S.alternative = [S.lead, S.partner];
+            nextRound(S);
+          }
           return null;
         }
         if (v.ok) {
@@ -722,7 +757,12 @@
         const remaining = alive(S);
         if (!remaining.some(i => isSpy(S.players[i].role))) { endGame(S, 'eng', 'All the Spies have left.'); return null; }
         if (remaining.every(i => isSpy(S.players[i].role))) { endGame(S, 'spy', 'All the Loyal Employees have left.'); return null; }
-        if (S.phase === 'voted' && [S.lead, S.partner].includes(p)) { nextRound(S); return null; }
+        if (S.alternative?.includes(p) || (S.alternative && [S.lead, S.partner].includes(p))) {
+          delete S.alternative;
+          S.blocks = 0;
+          if (S.phase === 'vote') { nextRound(S); return null; }
+        }
+        if (S.phase === 'voted' && [S.lead, S.partner].includes(p)) { S.blocks = 0; nextRound(S); return null; }
         if (S.phase === 'roles' && S.lead === p) S.lead = nextLead(S, p);
         // Keep a pair available when departures leave a very small table.
         if (remaining.filter(i => !suspended(S, i)).length < 2) {
@@ -795,6 +835,7 @@
       players: S.players.map((p, i) => ({
         name: p.name, av: p.av, out: p.out, why: p.why, bot: !!p.bot,
         susp: suspended(S, i) && !p.out,
+        returns: suspended(S,i) && !p.out ? S.susp[i] : null,
         role: over ? p.role : null,
       })),
       launches: S.launches, leaks: S.leaks, grid: S.grid, deckLeft: S.deck.length,
@@ -814,6 +855,8 @@
       night: S.night ? nightView(S, over) : null,
       starter: !!S.starter,
       direct: !!S.direct,
+      ballots: S.ballots?.slice() || [], blocks: S.blocks || 0,
+      alternative: S.alternative?.slice(), runoff: !!S.runoff,
       adult: !!S.adult,
       // Only completed shipments release messages. Neither the script ID nor future replies are sent.
       gossip: S.adult && stories.affairs[S.affair]

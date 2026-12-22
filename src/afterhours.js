@@ -221,6 +221,48 @@
       [[wife, 'Kak, can I have a copy of his performance review?'],
        [kak, 'Which one?'],
        [wife, 'The one where you wrote “finishes well ahead of schedule”.']]
+    ]},
+    { lover: aunty, scenes: [
+      [[wife, 'Who keeps opening my front door at 2 am?'],
+       [ceo, 'Smart lock issue. IT looking into it.'],
+       ['IT Raj', 'Your wife just added me to the chat. Please don’t do this to me.']],
+      [[aunty, 'Hensen, you changed the PIN?'],
+       [ceo, 'Aunty comes early to clean.'],
+       [aunty, 'At 2 am I come to sleep with you. Cleaning starts at 8.']],
+      [[wife, 'How long has this been going on?'],
+       [aunty, 'Since he asked me to stay back for OT.'],
+       ['OT Ghost', 'He approved yours?!']],
+      [[ceo, 'Darling, why can’t I get in?'],
+       [wife, 'Smart lock issue.'],
+       ['IT Raj', 'Resolved. Closing ticket.']]
+    ]},
+    { lover: kak, scenes: [
+      [[ceo, 'Please accept the recurring one-to-one. Same hotel, same room.'],
+       ['Ah Lian', 'Boss, you invited All Staff.'],
+       ['Kopi Uncle', 'Breakfast included?']],
+      [[kak, 'Everyone decline except me.'],
+       [wife, 'Is HR investigating my husband?'],
+       [kak, 'No, we’ve been sleeping together since April. I’m just fixing the invite.']],
+      [[ceo, 'I deleted the whole series.'],
+       [kak, 'You deleted one occurrence.'],
+       ['Ah Lian', 'Wah, got until 2029.']],
+      [[wife, 'I accepted the next one.'],
+       [ceo, 'Why?'],
+       [wife, 'You’ve never planned three years ahead with me.']]
+    ]},
+    { lover: dino, scenes: [
+      [['Kopi Uncle', 'Boss, your phone connected to the pantry speaker.'],
+       [ceo, 'What did you hear?'],
+       ['Kopi Uncle', 'Nothing. We all heard it twice.']],
+      [[dino, 'Hensen, delete my voice note.'],
+       [wife, 'What voice note?'],
+       [dino, 'I asked him to stop saying “another record quarter” every time we sleep together.']],
+      [[ceo, 'Can everyone please keep this within these four walls?'],
+       ['IT Raj', 'Your mic is still live.'],
+       ['Ah Beng', 'Investor call got 800 people, boss.']],
+      [[wife, 'Anyone recorded the call?'],
+       [ceo, 'Please don’t.'],
+       [wife, 'Too late. I’m reading the analyst report. “Weak performance, strong guidance.”']]
     ]}
   ];
 

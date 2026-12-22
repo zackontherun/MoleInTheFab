@@ -241,7 +241,7 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
 .home .btns{margin-top:4px}
 .home .fine{margin:4px 0;color:#d0c9db}
 .home .links button{font-size:14px;padding:8px}
-.editions{margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;max-width:370px;padding:4px;border-radius:16px;border:1px solid #ffffff29;background:#08091770}
+.editions{margin:auto;display:grid;grid-template-columns:repeat(2,1fr);gap:2px;max-width:370px;padding:4px;border-radius:16px;border:1px solid #ffffff29;background:#08091770}
 .editions button{color:#e2dce9;background:none;min-height:46px;font-size:15px;padding:5px 3px;border-radius:12px;line-height:1.15}
 .editions button small{display:block;font-size:11px;font-weight:700;opacity:.8}
 .editions b{font-size:12px;background:#34182f;color:#fff;padding:2px 5px;border-radius:7px;margin-left:3px}
@@ -380,6 +380,57 @@ body:has(.late){background:radial-gradient(ellipse at 50% 6%,#693051 0,#281c38 4
  .orderSlip>div+div{padding-left:7px}.orderSlip span{font-size:12px}.orderSlip strong{font-size:17px}
  .salesChat{padding:9px}.simple .race{gap:6px}.simple .race strong{font-size:13px}
  .practiceRoles button{font-size:13px}
+}
+
+/* Party controls */
+.home .links{gap:1px;align-items:center;justify-content:center;flex-wrap:wrap}
+.home .links button{padding:5px 7px;min-height:44px}
+.home .links button[aria-pressed=true]{color:var(--gold)}
+.home .links .meetCast span{display:none}
+.home .btns .big{margin-top:5px}
+.editions button{min-height:50px}
+.editions [aria-pressed=true]{box-shadow:0 3px 0 #0004}
+.simple .bar h2{font-size:20px}
+.orderSlip strong{font-size:15px;color:#77501c}
+.simple .pk.freshPick{box-shadow:inset 0 0 0 2px #66bfa0;background:#e1f7ee}
+.simple .pk.freshPick small{font-weight:800;color:#116445}
+.simple .voteBtns button.huge{font-size:17px!important;line-height:1.17;padding:8px;min-height:56px!important}
+.simple .voteBtns.three button{padding:8px}
+.simple .hrClock{padding:9px;margin:8px auto}
+.simple .hrClock .ring{flex-basis:54px;height:54px}
+.hrClock .clkBtns[hidden]{display:none}
+.simple .question p{background:#ffe3ed}
+.simple .question b{color:#9b1b4b}
+.options{display:grid;gap:4px;margin:12px 0}
+.options b{background:#ddf6e9;padding:8px;border-radius:12px;color:#126942}
+.options b+b{background:#ffe4e9;color:#9e2246}
+#reveal{position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:2;font-size:16px}
+#reveal:disabled{opacity:1;background:#e7dfce;box-shadow:none;color:#625840}
+#allYes{padding:8px;font-size:16px}
+.offline{color:var(--gold);width:100%}
+.recap,.voteRecord,.secretTip{padding:10px 12px;border-radius:12px;background:#ffffff14;margin:10px 0;overflow-wrap:anywhere}
+.voteRecord,.secretTip{background:#e4f1fc;color:#1f4164;font-size:14px}
+.voteRecord p{border-top:1px solid #0002;padding-top:6px}
+summary{font-weight:800;cursor:pointer}
+.share{display:flex;gap:10px;justify-content:center}
+#qrBox{max-width:310px;margin:12px auto;background:#fff;color:#223}
+#qrBox svg{height:auto;fill:#0a1925}
+.ending{text-align:center}
+.ending h2{font-size:clamp(24px,7vw,34px)}
+.ending p{margin:8px auto 16px}
+.culprits{display:flex;justify-content:center;gap:6px;margin:5px 0 15px}
+.culprits>div{width:24%;display:grid;justify-items:center;align-content:start;font-size:13px;color:#922043;overflow-wrap:anywhere}
+.culprits svg{width:min(100%,58px);height:auto;margin-bottom:4px}
+.quip{margin:10px 0;padding:9px 12px;background:#ffe0ed;color:#791747;border-radius:12px;font-size:14px;font-weight:700}
+.publicChat{background:#101824;animation:none}
+.publicChat .sheet{animation:none}
+#shield{position:fixed;inset:0;width:100%;height:100%;border-radius:0;z-index:15000;background:#10202a;color:#ffdc7e;font-size:20px}
+#shield:active{transform:none}
+body:has(#shield) #app,body:has(#shield) #veil{visibility:hidden}
+@media(max-width:360px){
+ .home .links button{font-size:13px;padding:4px}
+ .editions button small{font-size:10px}
+ .simple .voteBtns button.huge{font-size:15px!important}
 }
 </style>
 </head>

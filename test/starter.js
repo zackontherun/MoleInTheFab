@@ -61,6 +61,7 @@ for (const role1 of ['eng','mole']) for (const role2 of ['eng','mole']) {
 }
 {
   const s = game();
+  delete s.runoff; // Legacy saves keep unlimited rejection rounds.
   everyone(s,'seen');
   for (let n=0;n<10;n++) {
     act(s,s.lead,'nominate',M.partnerChoices(s)[0]);

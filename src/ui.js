@@ -43,7 +43,7 @@
   const afterHours = () => edMode() === 'night';
   const starterOn = () => edMode() === 'starter';
   const salesMode = () => starterOn() || afterHours();
-  const edition = (night, starter) => starter ? 'Starter rules' : night ? 'After Hours · 18+' : 'Classic';
+  const edition = (night, starter) => starter ? 'Standard' : night ? 'After Hours · 18+' : 'Classic';
   function deal(names) {
     hrClock = null;
     const recentAffairs = Array.isArray(prefs.recentAffairs) ? prefs.recentAffairs : [];
@@ -58,9 +58,8 @@
   function modeHtml() {
     const ed = edMode();
     return `<div class="editions" role="group" aria-label="Game edition">
-      <button data-edition="starter" aria-pressed="${ed === 'starter'}">Starter<small>Chip sales</small></button>
-      <button data-edition="classic" aria-pressed="${ed === 'classic'}">Classic<small>File rules</small></button>
-      <button data-edition="night" aria-pressed="${ed === 'night'}">After Hours<small>Chip sales · 18+</small></button>
+      <button data-edition="starter" aria-pressed="${ed === 'starter'}">Standard<small>Sell chips · Catch Spies</small></button>
+      <button data-edition="night" aria-pressed="${ed === 'night'}">After Hours · 18+<small>Same rules, adult jokes</small></button>
     </div>`;
   }
   function sms(record, title) {
@@ -149,6 +148,15 @@
   function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* ignore */ } }
 
   // ---------- sheets (popups); every sheet has a way out ----------
+  function coverScreen() {
+    if (screen !== 'game' || !curView() || curView().phase === 'over' || $('#shield')) return;
+    const b = document.createElement('button');
+    b.id = 'shield';
+    b.textContent = 'Private game · Tap to reveal';
+    b.onclick = () => b.remove();
+    document.body.appendChild(b);
+    b.focus();
+  }
   function openSheet(html, bind, opt = {}) {
     closeSheet();
     const w = document.createElement('div');
@@ -202,13 +210,13 @@
     const night = screen === 'game' ? Boolean(curView()?.night) : afterHours();
     if (screen === 'game' ? curView()?.direct : salesMode()) {
       const adult = screen === 'game' ? curView()?.adult : afterHours();
-      openSheet(`<h2>${adult ? 'After Hours · 18+' : 'Starter'} rules</h2>
+      openSheet(`<h2>${adult ? 'After Hours · 18+' : 'Standard'} rules</h2>
         <p>${CEO} runs Quarkwell, a company that sells AI chips. <b>Loyal Employees</b> win with 5 delivered orders. <b>Spies</b> win with 5 shipments smuggled to China.</p>
         <ol class="steps">
-          <li>The team leader picks a teammate. Everyone votes. A majority approves the pair. Otherwise the next player proposes a pair for the same order.</li>
+          <li>The team leader picks a teammate. Everyone votes. A majority approves the pair. A rejection passes the pick to the next player. ${screen !== 'game' || curView()?.runoff ? 'After two rejections, choose between the previous pair and a new one. A tie picks the new pair.' : ''}</li>
           <li>Both choose in secret. Loyal Employees always deliver. Spies know one another and can deliver or smuggle.</li>
           <li>Both deliver? The customer gets the chips. Even one Spy choosing to smuggle steals the entire shipment. Every order is worth one point.</li>
-          <li>After a theft, HR questions the pair. Vote to suspend one of them for two rounds or choose Nobody. The option with the most votes wins. A tie suspends nobody.</li>
+          <li>After a theft, HR questions the pair. Vote to suspend one of them for two team picks, including rejected picks, or choose Nobody. The option with the most votes wins. A tie suspends nobody.</li>
         </ol>
         <p class="small">Suspended players still vote. Roles and individual decisions are revealed at the end.${adult ? ' Hensen’s affairs unfold in the staff chat. The gossip never gives away a Spy.' : ''}</p>
         <button class="go big" id="next">Got it</button>`, (m, close) => { $('#next', m).onclick = close; }, { onClose: onDone });
@@ -251,6 +259,7 @@
   function render() {
     const a = app();
     if (castFromHost && (!NET || NET.host)) ownCast();
+    if (screen !== 'game') $('#shield')?.remove();
     if (screen === 'home') a.innerHTML = homeHtml();
     else if (screen === 'cast') a.innerHTML = castHtml();
     else if (screen === 'setup') a.innerHTML = setupHtml();
@@ -266,7 +275,8 @@
 
   function homeHtml() {
     const saved = store.get(SAVE, null);
-    const sess = store.get(SESS, null);
+    const backup = recovery();
+    const sess = savedGuest();
     const night = afterHours();
     const showLesson = salesMode() && !prefs.salesLearned;
     return `<main class="home${night ? ' late' : ''}">
@@ -276,16 +286,17 @@
       </header>
       ${modeHtml()}
       ${salesMode() ? `<p class="tag"><b>Deliver 5 orders</b> before the Spies smuggle<br>5 shipments of AI chips to China.</p>
-      ${night ? `<button class="teaser" id="preview"><span>${Art.role('ceo')}</span><span><b>${CEO} · CEO <small>11:48 PM</small></b>${esc(window.AfterHours.affairs[0].scenes[0][0][1])}<em>Sent to All Staff · Read replies →</em></span></button>` : ''}` : `
+      ${night ? `<button class="teaser" id="preview"><span>${gossipFace(window.AfterHours.affairs[teaserIndex()].scenes[0][0][0])}</span><span><b>${esc(window.AfterHours.affairs[teaserIndex()].scenes[0][0][0])} · All Staff <small>11:48 PM</small></b>${esc(window.AfterHours.affairs[teaserIndex()].scenes[0][0][1])}<em>Sent to All Staff · Read replies →</em></span></button>` : ''}` : `
       <p class="tag">The original file game with a Fixer, the Mailroom and special powers. Find the Spies before 5 chip secrets get out.</p>`}
       <div class="btns">
+        ${backup && !NET ? `<button class="go big" id="recover">Restore room ${esc(backup.code)}<small>Resume hosting on this phone</small></button>` : ''}
         ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Resume saved game<small>${saved.night ? 'Previous After Hours · File rules' : saved.starter && !saved.direct ? 'Previous Starter rules' : edition(saved.adult, saved.starter)}</small></button>` : ''}
         ${sess && sess.code && !NET ? `<button class="go big" id="rejoin">Rejoin room ${esc(sess.code)}</button>` : ''}
-        ${showLesson ? `<button class="${saved && saved.phase !== 'over' ? 'ghost' : 'go'} big" id="learn">Try a practice round<small>Learn to spot a Spy in 7 short steps</small></button>` : ''}
-        <button class="${(saved && saved.phase !== 'over') || showLesson ? 'ghost' : 'go'} big" id="local">Play on one phone<small>Pass the phone around the table</small></button>
-        <button class="ghost big" id="online">Play online<small>Everyone on their own phone, with a room code</small></button>
-        <button class="ghost big" id="bots">Practice with bots<small>${salesMode() ? 'Choose your role and play a full match' : 'Play a full match on your own'}</small></button>
-        <div class="row links">${salesMode() && !showLesson ? '<button class="link" id="learn">Tutorial</button>' : ''}<button class="link" id="how">How to play</button><button class="link meetCast" id="roster"><span>${av(0)}${av(1)}${av(5)}</span>Meet the cast</button></div>
+        <button class="go big" id="online">Play with friends<small>Host, join or share one phone</small></button>
+        <button class="ghost big" id="bots">Play against bots<small>${salesMode() ? 'Pick a role or try a random deal' : 'Play Classic on your own'}</small></button>
+        ${salesMode() ? `<button class="ghost big" id="learn">${showLesson ? 'Learn in one round' : 'Replay tutorial'}<small>Catch a Spy, then try the bluff</small></button>` : ''}
+        <div class="row links"><button class="link" id="how">How to play</button><button class="link meetCast" id="roster"><span>${av(0)}${av(1)}${av(5)}</span>Meet the cast</button>
+        <button class="link" data-edition="classic" aria-pressed="${edMode() === 'classic'}">${salesMode() ? 'Classic' : '✓ Classic'}</button></div>
       </div>
       <p class="fine">5–10 players · 20–30 min · Fictional ${night ? 'adults' : 'cast'}</p>
     </main>`;
@@ -419,13 +430,14 @@
     const link = `${location.origin}${location.pathname}?join=${NET.code}&v=${APP_VER}`;
     return `<main class="lobby"><header class="bar"><button class="ghost sm" id="leave">Leave</button><h2>Room</h2><span></span></header>
       <p class="modeLabel">${edition(L.night, L.starter)}${L.night ? ' · Adult comedy' : ''}</p>
-      <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><button class="ghost sm" id="copy">Copy invite link</button></div>
+      <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><div class="share"><button class="ghost sm" id="copy">Copy invite link</button><button class="ghost sm" id="qr">Show QR</button></div></div>
       ${host && NET.room && NET.room.relays != null ? `<p class="fine netStat">v${APP_VER} · ${NET.room.relays ? 'online relays ready: ' + NET.room.relays + ' of 2' : 'relays not reachable, direct link only'}</p>` : ''}
-      <p class="hint">Friends tap Play online, then type this code.${n < M.MIN ? ` Need ${M.MIN - n} more to start${host ? ', or add bots' : ''}.` : ''}</p>
+      <p class="hint"><b>${L.players.filter(p=>p.online).length}/${n} connected</b> · ${L.players.some(p=>!p.online) ? 'Waiting for offline players to return.' : n < M.MIN ? `Need ${M.MIN - n} more${host ? ' or add bots' : ''}.` : 'Ready to play'}</p>
+      ${L.recap ? `<details class="recap"><summary>Last game · ${esc(L.recap.score)}</summary><p>${esc(L.recap.line)}</p></details>` : ''}
       <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${av(p.av)}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.bot ? ' <em>bot</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
       ${host && n < M.MAX ? `<button class="ghost big" id="addbot">+ Add a bot<small>${n < M.MIN ? 'Fill empty seats. Bots play on your phone.' : 'Bots play on your phone.'}</small></button>` : ''}
-      ${host ? `<button class="go big" id="ostart" ${n < M.MIN || n > M.MAX ? 'disabled' : ''}>Start with ${n} players</button>` : '<p class="wait">Waiting for the host to start…</p>'}
-      <p class="fine">Take turns leading in the order shown above. Your portrait stays with you. Your role is secret.</p>
+      ${host ? `<button class="go big" id="ostart" ${n < M.MIN || n > M.MAX || L.players.some(p=>!p.online) ? 'disabled' : ''}>Start with ${n} players</button>` : '<p class="wait">Waiting for the host to start…</p>'}
+      <p class="fine">${host ? 'Keep this tab open while hosting. If you refresh, tap Restore room.' : 'Share the code with your friends. Keep this tab open to rejoin.'}</p>
       <input type="hidden" id="link" value="${esc(link)}">
     </main>`;
   }
@@ -437,7 +449,12 @@
     return V;
   }
   function withOnline(v) {
-    if (NET && NET.host) v.online = NET.seats.map((s) => !!s.online);
+    if (NET?.host) {
+      v.online = NET.seats.map(s => !!s.online);
+      v.deadline = NET.deadline || 0;
+      v.hostNow = Date.now();
+      v.match = NET.match;
+    }
     return v;
   }
   // local mode: which seat must hold the phone right now
@@ -470,7 +487,7 @@
   const qty = order => order.quantity.toLocaleString('en-US');
   const price = order => '$' + order.millions + 'M';
   function orderSlip(order, n) {
-    return `<div class="orderSlip">${chipIcon}<div><small>Sales order #${100+n}</small>
+    return `<div class="orderSlip">${chipIcon}<div><small>Order ${n} · 1 point</small>
       <b>${esc(order.customer)}</b></div><div><strong>${price(order)}</strong>
       <span>${qty(order)} AI chips</span></div></div>`;
   }
@@ -486,8 +503,12 @@
         ${gossipFace(author)}<p><b>${esc(author)}</b> ${esc(text)}</p></div>`).join('')}</section>`;
   }
   const gossipLabel = i => i === 3 ? 'The morning after' : `Office gossip · Part ${i + 1}`;
+  function teaserIndex() {
+    const last = prefs.recentAffairs?.at(-1);
+    return last == null ? 0 : (last + 1) % window.AfterHours.affairs.length;
+  }
   function gossipPreview() {
-    const sample = window.AfterHours.affairs[0].scenes;
+    const sample = window.AfterHours.affairs[teaserIndex()].scenes;
     if (!prefs.recentAffairs?.length) { prefs.recentAffairs = [0]; savePrefs(); }
     openSheet(`<h2>Hensen’s group chat</h2>
       ${officeGossip(sample[0].concat(sample[1]), '11:48 PM · 18+')}
@@ -497,10 +518,10 @@
     });
   }
   function readGossip(v) {
-    openSheet(`<h2>Hensen’s group chat</h2><p class="small">Office gossip · Just for laughs</p>
+    openSheet(`<h2>Hensen’s group chat</h2><p class="small">Public chat · Safe to show the table</p>
       ${v.gossip.map((lines, i) => officeGossip(lines, gossipLabel(i))).join('')}
       <button class="go big" id="backToTable">Back to the game</button>`,
-      (m, close) => { $('#backToTable', m).onclick = close; });
+      (m, close) => { m.parentNode.classList.add('publicChat'); $('#backToTable', m).onclick = close; });
   }
   function salesChat(v, record) {
     if (v.adult && v.gossip?.length) {
@@ -547,19 +568,81 @@
   function recordFor(v, seat, before = Infinity) {
     const games = v.projects.filter(r => r.round < before && [r.lead, r.partner].includes(seat));
     if (!v.projects.length) return '';
-    if (!games.length) return 'First order';
+    if (!games.length) return 'First turn';
     const missing = games.filter(r => r.kind === 'leak').length;
-    return `${missing} of ${games.length} lost`;
+    return missing ? `${missing} of ${games.length} stolen` : `${games.length} delivered`;
   }
   function projectLog(v) {
     if (!v.projects.length) return '';
     const over = v.phase === 'over';
     const replay = v.adult && v.gossip?.length
       ? `<button class="link readGossip" id="readGossip">${bubbleIcon} Read Hensen’s group chat</button>` : '';
-    return `${replay}<details class="projects" ${over ? 'open' : ''}><summary>${over && v.leaks ? 'Who stole the chips?' : 'Order history'} · ${v.projects.length}</summary>
-      ${v.projects.slice().reverse().map(r => `<div><span>R${r.round}</span><b>${esc(nm(v,r.lead))} + ${esc(nm(v,r.partner))}</b>
+    return `${replay}<details class="projects"><summary>${over && v.leaks ? 'Who stole the chips?' : 'Order history'} · ${v.projects.length}</summary>
+      ${v.projects.slice().reverse().map((r,i) => `<div><span>#${v.projects.length - i}</span><b>${esc(nm(v,r.lead))} + ${esc(nm(v,r.partner))}</b>
       <em class="${r.kind}">${r.kind === 'clean' ? 'Delivered' : 'Stolen'}</em>
       <small>${esc(r.order.customer)} · ${price(r.order)}${over && r.saboteurs.length ? ` · Stolen by ${r.saboteurs.map(i => esc(nm(v,i))).join(' &amp; ')}` : ''}</small></div>`).join('')}</details>`;
+  }
+  const onOrder = (r,i) => r.lead === i || r.partner === i;
+  const pairNames = (v,ids) => ids.map(i=>esc(nm(v,i))).join(' + ');
+  function playerRecord(v,i) {
+    const rows = v.ballots.filter(b=>b.votes[i] != null).reverse();
+    return `<p class="small">${recordFor(v,i) || 'No completed orders yet'}</p>` +
+      (rows.length ? `<details class="voteRecord"><summary>Public votes · ${rows.length}</summary>${rows.map(b=>{
+        const r = v.projects.find(x=>x.round===b.round);
+        return `<p><b>#${b.order} · ${b.votes[i]?'Backed':b.final?'Preferred the other pair':'Rejected'}</b><br>${pairNames(v,[b.lead,b.partner])} · ${r ? r.kind==='leak' ? 'Stolen':'Delivered' : b.ok ? 'Approved':'Rejected'}</p>`;
+      }).join('')}</details>` : '');
+  }
+  function evidence(v) {
+    const pair = [v.lead,v.partner];
+    const prior = [...v.projects].reverse();
+    const r = prior.find(r=>r.kind==='leak' && pair.some(i=>onOrder(r,i))) || prior.find(r=>pair.some(i=>onOrder(r,i)));
+    if (!r) return 'No track record yet. Watch who backs this pair.';
+    const b = v.ballots.find(b=>b.round===r.round);
+    const backers = b ? Object.keys(b.votes).filter(i=>b.votes[i]).map(i=>esc(nm(v,i))) : [];
+    return `Order ${v.projects.indexOf(r)+1} · ${pairNames(v,[r.lead,r.partner])} · ${r.kind==='leak'?'Stolen':'Delivered'}${backers.length?`<br>Backed by ${backers.join(', ')}`:''}`;
+  }
+  function hrQuestion(v) {
+    for (const i of [v.lead,v.partner]) {
+      const lost=v.projects.filter(r=>r.kind==='leak' && onOrder(r,i));
+      const different = new Set(lost.map(r=>r.lead===i?r.partner:r.lead)).size;
+      if (different>1) return `${esc(nm(v,i))}, ${lost.length} orders missing with ${different} different partners. Everybody else’s fault ah?`;
+      if (lost.length>1) return 'Same pair, another missing order. Who approved this reunion?';
+    }
+    const b=v.ballots.at(-1);
+    const bystander=b && v.players.findIndex((p,i)=>!p.out && !onOrder(v.ship,i) && b.votes[i]);
+    return bystander>=0 ? `${esc(nm(v,bystander))}, you backed this pair. Who do you believe now?` :
+      'You both had the chips. Why should we believe your side of the story?';
+  }
+  function punchline(v) {
+    if (!v.adult) return '';
+    const stolen=v.ship?.kind==='leak';
+    const suspect=v.inqShown?.who;
+    const prior=v.projects.filter(r=>onOrder(r,v.lead) && onOrder(r,v.partner));
+    let line='';
+    if(v.phase==='voted' && !v.voteShown.ok && v.blocks===1) line='Hensen · Two rejections in a row? Who gave my wife voting rights?';
+    if(v.phase==='inquired' && suspect!=null) line=`Kak HR · ${esc(nm(v,suspect))}, your access card still works. Just for the canteen.`;
+    if(v.phase==='result' && stolen && v.leaks===4) line='Mrs Juang · You losing the company also? I haven’t finished dividing the assets.';
+    else if(v.phase==='result' && !stolen && v.launches===4) line='Hensen · Everyone gets a bonus!    Finance · He means himself.';
+    else if(v.phase==='result' && prior.length===2) line=`Kak HR · ${pairNames(v,[v.lead,v.partner])} again? Who booked the ROM slot?`;
+    return line ? `<p class="quip">${line}</p>` : '';
+  }
+  function ending(v) {
+    const last = v.projects.at(-1);
+    const spies = v.players.filter(p=>p.role==='mole');
+    let line=esc(v.why);
+    if(last && Math.max(v.launches,v.leaks)===5) {
+      if (last.kind==='leak') {
+        const names=pairNames(v,last.saboteurs);
+        const count=v.projects.filter(r=>r.kind==='clean' && onOrder(r,last.saboteurs[0])).length;
+        line=`<b>${names}</b> stole the final shipment.` + (count && last.saboteurs.length===1 ? ` They helped deliver ${count} earlier order${count===1?'':'s'}.` : '');
+      } else {
+        const b=v.ballots.find(b=>b.round===last.round);
+        line=`<b>${pairNames(v,[last.lead,last.partner])}</b> delivered the winning order.` + (b ? ` ${b.backs} backed them.` : '');
+      }
+    }
+    return `<div class="ending ${v.winner==='eng'?'goodT':'badT'}"><h2>${v.winner==='eng'?'Loyal Employees win!':v.winner==='spy'?'Spies win!':'Game over'}</h2>
+      <p>${line}</p><div class="eyebrow">The Spies</div>
+      <div class="culprits">${spies.map(p=>`<div>${av(p.av)}<b>${esc(p.name)}</b></div>`).join('')}</div></div>`;
   }
   function pair(v) {
     return `<div class="duo">${[v.lead,v.partner].map(i => `<div>${av(v.players[i].av)}<b>${esc(nm(v,i))}</b><small>${recordFor(v,i,v.nom)}</small></div>`).join('<strong>+</strong>')}</div>`;
@@ -573,16 +656,22 @@
     if (me && me.role === 'mole') return me.played === 1
       ? 'You smuggled the chips. The group only knows who handled the order. What’s your alibi?'
       : 'Can you protect your fellow Spies without giving yourself away?';
-    return 'At least one of these two is a Spy. You can vote Nobody if you need more evidence.';
+    return 'At least one of these two is a Spy. You can vote to suspend nobody.';
   }
   function botDefence(v, i, j) {
     const who = esc(nm(v, j));
     const earlier = v.projects.filter(r => r.round < v.nom);
     const prior = earlier.find(r => r.kind === 'leak' && [r.lead, r.partner].includes(j));
     const alibi = earlier.find(r => r.kind === 'clean' && [r.lead, r.partner].includes(i));
-    const words = prior ? `Another shipment went missing with ${who} in round ${prior.round}. Coincidence?`
+    const replies = [
+      `I signed for delivery. Check ${who}’s story first.`,
+      `I picked the customer. ${who}, you dare say the same?`,
+      `I sent the chips out. Ask ${who} where the lorry went.`,
+      `I delivered lah. ${who}, want to explain the detour?`
+    ];
+    const words = prior ? `Another order went missing with ${who} on order ${earlier.indexOf(prior)+1}. Coincidence?`
       : alibi ? `I delivered to ${esc(alibi.order.customer)}. Why would I steal this one?`
-      : i === v.lead ? `I trusted ${who}. Big mistake. I chose delivery.` : `I picked delivery. Ask ${who} where the chips went.`;
+      : replies[(v.players[i].av + v.nom + Number(i===v.lead)) % replies.length];
     return `<div class="bub">${av(v.players[i].av)}<p><b>${esc(nm(v,i))}</b>${words}</p></div>`;
   }
   function starterStage(v, local, bots) {
@@ -595,9 +684,9 @@
         const pick = local || seat === L;
         return `<div class="say"><span class="eyebrow">${seat === L ? 'You’re team leader' : `Team leader · ${lead}`}</span>
           <h2>${pick ? 'Pick a teammate' : `${lead} is picking a teammate`}</h2>
-          <p>${pick ? 'Who do you trust with this order?' : 'You’ll vote on the pair next.'}</p></div>
-          ${pick ? `<div class="pickGrid">${v.choices.map(i => `<button class="pk" data-nom="${i}">${av(v.players[i].av)}<b>${esc(nm(v,i))}</b><small>${recordFor(v,i)}</small></button>`).join('')}</div>` : ''}
-          ${hint(me?.role === 'mole' ? 'You can smuggle with any teammate. Picking another Spy may draw attention.' : !v.projects.length ? 'Nobody has a track record yet. The first order gives you a clue.' : 'Look for repeat losses. Even a Spy can choose to deliver.') }`;
+          <p>${v.alternative ? `Final pick. Vote between this team and ${pairNames(v,v.alternative)}.` : pick ? 'Who do you trust with this order?' : 'You’ll vote on the pair next.'}</p></div>
+          ${pick ? `<div class="pickGrid">${v.choices.map(i => `<button class="pk ${v.projects.length && v.fresh[i] ? 'freshPick':''}" data-nom="${i}">${av(v.players[i].av)}<b>${esc(nm(v,i))}</b><small>${recordFor(v,i)}</small></button>`).join('')}</div>` : ''}
+          ${hint(pick && v.projects.length && v.choices.some(i=>v.fresh[i]) ? 'Try someone on their first turn. A new pair gives everyone a new clue.' : me?.role === 'mole' ? 'You can smuggle with any teammate. Picking another Spy may draw attention.' : !v.projects.length ? 'Nobody has a track record yet. The first order gives you a clue.' : 'Look for repeat losses. Even a Spy can choose to deliver.') }`;
       }
       case 'play':
         if (me && team.includes(seat) && me.played == null) return privateMove(me.role === 'eng', local, v.order);
@@ -609,25 +698,28 @@
         return `<div class="say ${stolen ? 'badT' : 'goodT'}"><span class="eyebrow">${stolen ? 'Spies +1' : 'Loyal Employees +1'}</span>
           <h2>${stolen ? 'Smuggled to China!' : 'Order delivered!'}</h2>
           <p><b>${lead} + ${partner}</b> · ${esc(v.order.customer)} · ${price(v.order)}</p>
-          <p>${stolen ? deduction(v) : 'Both chose delivery. A Spy can do that too.'}</p></div>
+          <p>${stolen ? 'At least one of the pair is a Spy.' : 'Both chose delivery. A Spy can do that too.'}</p></div>
+          ${stolen && me && (team.includes(seat) || me.role==='mole') ? `<details class="secretTip"><summary>Private · Your clue</summary>${deduction(v)}</details>` : ''}
+          ${punchline(v)}
           ${salesChat(v,v.projects.at(-1))}
-          <button class="go big" id="cont">${stolen ? 'Call HR' : 'Next order'}</button>`;
+          <button class="go big" id="cont">${stolen ? 'Question the pair' : 'Next order'}</button>`;
       }
       case 'inquiry': {
         const mine = me?.myInq;
         const btn = (id, name) => `<button class="${mine === id ? 'on' : ''}" data-iq="${id}">${name}</button>`;
         return `<div class="say"><span class="eyebrow">HR investigation</span><h2>Who stole the chips?</h2></div>
-          ${bots ? team.filter(i => i !== seat).map(i => botDefence(v, i, i === L ? P : L)).join('') : clockHtml(v)}
-          ${hint(deduction(v))}
-          <p class="small">${local ? 'Vote by show of hands. Tap the winner below. ' : ''}Whoever gets the most votes sits out the next two rounds of shipments. A tie suspends nobody.</p>
-          <div class="voteBtns three">${btn('lead', 'Suspend ' + lead)}${btn('partner','Suspend ' + partner)}${btn('none',local ? 'Nobody or a tie' : 'Nobody')}</div>
+          <div class="bub question">${Art.avatar(7,true)}<p><b>Kak HR</b>${hrQuestion(v)}</p></div>
+          ${team.filter(i => (bots && i!==seat) || v.players[i].bot).map(i=>botDefence(v,i,i===L?P:L)).join('')}
+          ${bots ? hint(deduction(v)) : clockHtml(v)}
+          <p class="small">${local ? 'Show hands and tap the winning choice. ' : ''}The player with the most votes misses two team picks. A tie suspends nobody.</p>
+          <div class="voteBtns three">${btn('lead', 'Suspend ' + lead)}${btn('partner','Suspend ' + partner)}${btn('none',local ? 'Nobody or a tie' : 'Suspend nobody')}</div>
           ${local ? '' : `<p class="wait">${v.inqd.length}/${v.players.filter(p => p.why !== 'left').length} voted</p>`}`;
       }
       case 'inquired': {
         const i = v.inqShown.who;
         return `<div class="say"><h2>${i == null ? 'Nobody suspended' : `${esc(nm(v,i))} is suspended`}</h2>
-          <p>${i == null ? 'Both players can still handle orders.' : 'They can vote, but can’t handle shipments for two rounds.'}</p>
-          <p class="small">Roles stay secret until the end. The Spies keep their point.</p></div>
+          <p>${i == null ? 'Both players can still handle orders.' : `They can still vote. Back after two team picks, even if rejected.`}</p>
+          <p class="small">Roles stay secret. The Spies keep their point.</p></div>${punchline(v)}
           <button class="go big" id="cont">Next order</button>`;
       }
     }
@@ -652,7 +744,7 @@
       if (i === v.lead && v.phase !== 'over') tags.push(`<em class="t lead">${v.direct ? 'Leader' : 'Lead'}</em>`);
       if (i === v.partner && v.phase !== 'over') tags.push(`<em class="t part">${v.direct ? 'Teammate' : 'Partner'}</em>`);
       if (v.mail && v.mail.clerks.includes(i) && ['mail', 'give', 'play', 'result', 'hr', 'inquiry', 'inquired'].includes(v.phase)) tags.push('<em class="t mail">Mailroom</em>');
-      if (p.susp) tags.push('<em class="t susp">Suspended</em>');
+      if (p.susp) tags.push(`<em class="t susp">${v.direct ? 'Out · ' + (p.returns-v.nom) + ' picks' : 'Suspended'}</em>`);
       if (p.out) tags.push(`<em class="t out">${p.why === 'left' ? 'Left' : 'Fired'}</em>`);
       if (v.online && !v.online[i] && !p.out) tags.push('<em class="t off">Offline</em>');
       const done = (v.phase === 'receipt' && v.night.receipt.done.includes(i)) || (v.phase === 'vote' && v.voted.includes(i)) || (v.phase === 'inquiry' && v.inqd.includes(i)) || (v.phase === 'roles' && v.seen.includes(i));
@@ -706,25 +798,40 @@
           ${v.lastTeam.length ? `<p class="small">Can't pick last round's team: ${v.lastTeam.filter((i) => i !== L).map((i) => esc(nm(v, i))).join(', ') || 'nobody'}.</p>` : ''}`;
       }
       case 'vote': {
-        const advice = me?.role === 'mole'
-          ? ([L,P].some(i => i === mySeat || me.knows.some(k => k.p === i)) ? 'This pair includes a Spy. Backing them gives you a shot at stealing this order.' : 'They’re both loyal. Block to give a Spy a chance.')
-          : v.projects?.length ? 'Back a pair you trust. A repeat suspect is a reason to block.' : 'There’s no evidence yet. Back the first pair to learn from the result.';
-        const head = v.direct ? `<div class="say"><h2>Approve this pair?</h2>${pair(v)}
-          <p class="small">A majority approves this pair. Otherwise the next player picks a new pair.</p></div>${hint(advice)}` : `<div class="say"><h2>Vote: ${lead} + ${part}?</h2><p>Back the team or block it. ${v.grid === 2 ? '<b>One more block and a random file ships by itself!</b>' : ''}</p></div>`;
+        const alt = v.alternative;
+        const need = Math.floor(v.players.filter(p=>!p.out).length/2)+1;
+        const next = v.players.map((_,i)=>(L+i+1)%v.n).find(i=>!v.players[i].out && !(v.players[i].returns>v.nom+1));
+        const yes = alt ? 'New pair' : v.direct ? 'Approve pair' : 'Back';
+        const no = alt ? 'Previous pair' : v.direct ? 'Reject pair' : 'Block';
+        const head = v.direct ? `<div class="say"><div class="eyebrow">Attempt ${v.blocks+1}${alt?' · Final vote':''}</div>
+          <h2>${alt?'Which pair handles it?':'Approve this pair?'}</h2>
+          ${alt ? `<div class="options"><b>New · ${pairNames(v, [L,P])}</b><b>Previous · ${pairNames(v,alt)}</b></div><p class="small">Most votes wins. A tie picks the new pair.</p>` :
+          `${pair(v)}<p class="small">${need} approvals needed. ${esc(nm(v,next))} picks next if rejected.${v.blocks===1 && v.runoff ? ' Then vote between the two pairs.' : ''}</p>`}</div>
+          ${hint(evidence(v))}` : `<div class="say"><h2>Vote: ${lead} + ${part}?</h2><p>Back the team or block it. ${v.grid === 2 ? '<b>One more block and a random file ships by itself!</b>' : ''}</p></div>`;
         if (local) {
           const al = v.players.map((p, i) => i).filter((i) => !v.players[i].out);
           const all = al.every((i) => tallies[i] != null);
-          return `${head}<p class="small">On three, everyone shows thumbs up or down. Then tap each vote in.</p>
-            <div class="tally">${al.map((i) => `<div class="trow">${av(v.players[i].av)}<b>${esc(nm(v, i))}</b><button class="yes ${tallies[i] === true ? 'on' : ''}" data-ty="${i}">Back</button><button class="no ${tallies[i] === false ? 'on' : ''}" data-tn="${i}">Block</button></div>`).join('')}</div>
-            <button class="go big" id="reveal" ${all ? '' : 'disabled'}>Count the votes</button>`;
+          const count = al.filter(i=>tallies[i]===true).length;
+          const entered = al.filter(i=>tallies[i]!=null).length;
+          return `${head}<p class="small">${alt ? 'Thumbs up for new, down for previous.' : 'Show thumbs up or down together.'}</p>
+            <button class="ghost big" id="allYes">${alt?'All choose new':'All approve'}<small>Tap any exception below</small></button>
+            <div class="tally">${al.map((i) => `<div class="trow">${av(v.players[i].av)}<b>${esc(nm(v, i))}</b><button class="yes ${tallies[i] === true ? 'on' : ''}" data-ty="${i}">${alt?"New":"Yes"}</button><button class="no ${tallies[i] === false ? 'on' : ''}" data-tn="${i}">${alt?"Prior":"No"}</button></div>`).join('')}</div>
+            <button class="go big" id="reveal" ${all ? '' : 'disabled'}>Confirm · ${count} ${alt?'new':'yes'}, ${entered-count} ${alt?'previous':'no'}${all?'':` · ${al.length-entered} left`}</button>`;
         }
         if (v.players[mySeat] && v.players[mySeat].out) return `${head}<p class="wait">You're out, so you can't vote.</p>`;
         const mv = me && me.myVote;
-        return `${head}<div class="voteBtns"><button class="yes huge ${mv === true ? 'on' : ''}" data-v="1">👍 Back</button><button class="no huge ${mv === false ? 'on' : ''}" data-v="0">👎 Block</button></div>
+        return `${head}<div class="voteBtns"><button class="yes huge ${mv === true ? 'on' : ''}" data-v="1">${yes}</button><button class="no huge ${mv === false ? 'on' : ''}" data-v="0">${no}</button></div>
           <p class="wait">${v.voted.length}/${v.players.filter((p) => !p.out).length} voted${mv != null ? '. You can still change your vote.' : ''}</p>`;
       }
       case 'voted': {
         const r = v.voteShown;
+        if (v.direct) {
+          const verdict = r.final ? (r.backs===r.blocks ? 'Tie · New pair wins' : r.swapped ? 'Previous pair wins' : 'New pair wins') : r.ok ? 'Pair approved' : 'Pair rejected';
+          return `<div class="say ${r.ok?'goodT':'badT'}"><h2>${verdict}</h2>
+            <p>${r.backs}–${r.blocks} · ${r.ok ? `${lead} and ${part} choose in private.` : v.blocks===1 && v.runoff ? 'Next vote decides between two pairs.' : 'Same order, next leader.'}</p></div>
+            <div class="votes">${Object.entries(r.votes).map(([i,ok])=>`<span class="${ok?'yes':'no'}">${av(v.players[i].av)}${esc(nm(v,i))}<em>${ok?'For':r.final?'Other pair':'Against'}</em></span>`).join('')}</div>
+            ${punchline(v)}<button class="go big" id="cont">${r.ok?'Handle shipment':'Pick a new pair'}</button>`;
+        }
         return `<div class="say ${r.ok ? 'goodT' : 'badT'}"><h2>${r.ok ? 'Approved!' : 'Blocked!'}</h2><p>${r.backs} back, ${r.blocks} block.${r.ok ? (v.direct ? ` ${lead} and ${part} will choose in secret.` : ` ${lead} and ${part} will ship the next chip.`) : v.grid >= 2 ? ' Deadlock is at the limit: the next file ships by itself!' : ' The next player leads.'}</p></div>
           <div class="votes">${Object.keys(r.votes).map((i) => `<span class="${r.votes[i] ? 'yes' : 'no'}">${av(v.players[i].av)}${esc(nm(v, i))}<em>${r.votes[i] ? 'Back' : 'Block'}</em></span>`).join('')}</div>
           <button class="go big" id="cont">${v.direct ? (r.ok ? 'Handle shipment' : 'Choose a new pair') : 'Carry on'}</button>`;
@@ -826,11 +933,13 @@
       }
       case 'over': {
         const win = v.winner;
-        return `<div class="over ${win === 'eng' ? 'goodT' : 'badT'}"><div class="rArt">${Art.role(win === 'eng' ? 'eng' : win === 'spy' ? v.direct ? 'mole' : (v.leaks >= 5 ? 'congress' : 'fixer') : 'ceo')}</div><h2>${win === 'eng' ? 'Loyal Employees win!' : win === 'spy' ? ('Spies win!') : 'Game over'}</h2><p>${esc(v.why)}</p></div>
-          ${v.direct ? `${salesChat(v, v.projects.at(-1))}${projectLog(v)}` : finalChat(v)}
+        return `${v.direct ? ending(v) : `<div class="over ${win === 'eng' ? 'goodT' : 'badT'}"><div class="rArt">${Art.role(win === 'eng' ? 'eng' : win === 'spy' ? v.direct ? 'mole' : (v.leaks >= 5 ? 'congress' : 'fixer') : 'ceo')}</div><h2>${win === 'eng' ? 'Loyal Employees win!' : win === 'spy' ? ('Spies win!') : 'Game over'}</h2><p>${esc(v.why)}</p></div>
+          ${finalChat(v)}`}
+          ${v.direct ? salesChat(v,v.projects.at(-1)) : ''}
           <div class="reveals">${v.players.map((p, i) => `<span class="${p.role === 'eng' ? 'good' : 'bad'}">${av(p.av)}<b>${esc(p.name)}</b><em>${ROLE[p.role] ? ROLE[p.role].name : ''}</em></span>`).join('')}</div>
           ${v.awards && v.awards.length ? `<section class="review"><h3>${esc(CO)} performance review</h3>${v.awards.map((w) => `<div class="aw">${w.p >= 0 ? av(v.players[w.p].av) : `<span class="ceoAv">${Art.role('ceo')}</span>`}<div><b>${esc(w.title)}</b><small>${w.p >= 0 ? esc(v.players[w.p].name) : ''}</small><p>${esc(w.line)}</p></div></div>`).join('')}</section>` : ''}
           ${v.missions && v.missions.some(Boolean) ? `<section class="review"><h3>Side missions</h3>${v.players.map((p, i) => { const m = v.missions[i]; if (!m) return ''; const d = m.done === true ? '<em class="ok">Done ✓</em>' : m.done === false ? '<em class="no">Missed</em>' : '<em>Table decides</em>'; return `<div class="ms"><b>${esc(p.name)}</b><span>${esc(m.name)}: ${esc(m.text)}</span>${d}</div>`; }).join('')}</section>` : ''}
+          ${v.direct ? projectLog(v) : ''}
           <div class="row">${MODE === 'local' || (NET && NET.host) ? '<button class="go big" id="again">Play again</button>' : '<p class="wait">The host can start a new game.</p>'}<button class="ghost big" id="home">Home</button></div>`;
       }
       default: return '';
@@ -838,22 +947,43 @@
   }
 
   function clockHtml(v) {
-    const sh = v.ship;
-    if (!hrClock || hrClock.round !== `${v.nom}:${v.leaks}:${sh.lead}:${sh.partner}`) hrClock = { round: `${v.nom}:${v.leaks}:${sh.lead}:${sh.partner}`, end: Date.now() + CLOCK * 1000, buzzed: false, skip: false };
+    const key = `${v.nom}:${v.leaks}:${v.ship.lead}:${v.ship.partner}`;
+    if (MODE === 'online') {
+      if (hrClock?.key !== key || hrClock.deadline !== v.deadline) {
+        hrClock = { key, deadline: v.deadline, end: Date.now() + Math.max(0, v.deadline - v.hostNow) };
+      }
+    } else if (hrClock?.key !== key) hrClock = { key, end: Date.now() + CLOCK*1000 };
+    const controls = MODE !== 'online' || NET.host;
     const left = clockLeft();
-    const lN = esc(nm(v, sh.lead)), pN = esc(nm(v, sh.partner));
-    return `<div class="hrClock ${left <= 0 ? 'done' : left <= 10 ? 'low' : ''}" id="hrClock"><div class="ring"><b id="clkN">${left > 0 ? left : '0'}</b><small>sec</small></div><div class="ct"><h3 id="clkH">${left > 0 ? 'HR clock is running' : 'Time\'s up!'}</h3><p id="clkP">${left > 0 ? `${lN} and ${pN}, explain yourselves. Everyone else, grill them.` : 'Talk is over. Vote now.'}</p><div class="clkBtns"><button class="link" id="clkAgain">Restart</button><button class="link" id="clkSkip">Skip</button></div></div></div>`;
+    return `<div class="hrClock" id="hrClock"><div class="ring"><b id="clkN">${left}</b><small>sec</small></div>
+      <div class="ct"><h3 id="clkH">Hear both sides</h3><p id="clkP">${esc(nm(v,v.ship.lead))} and ${esc(nm(v,v.ship.partner))}, explain yourselves.</p>
+      ${controls ? '<div class="clkBtns"><button class="link" id="clkSkip">Vote now</button><button class="link" id="clkAgain">Restart</button></div>' : ''}
+      </div></div>`;
   }
-  function clockLeft() { if (!hrClock || hrClock.skip) return 0; return Math.max(0, Math.ceil((hrClock.end - Date.now()) / 1000)); }
+  function clockLeft() { return hrClock ? Math.max(0, Math.ceil((hrClock.end - Date.now())/1000)) : 0; }
+  function setClock(seconds) {
+    if (!hrClock || (MODE === 'online' && !NET.host)) return;
+    hrClock.end = Date.now() + seconds*1000;
+    hrClock.buzzed = false;
+    if (MODE === 'online') { NET.deadline = seconds ? hrClock.end : 0; hostSync(); }
+    render();
+  }
   function tickClock() {
-    const el = document.getElementById('hrClock'); if (!el || !hrClock) return;
+    const el = $('#hrClock');
+    if (!el || !hrClock) return;
     const left = clockLeft();
-    const n = document.getElementById('clkN'); if (n && n.textContent !== String(left)) n.textContent = String(left);
-    el.classList.toggle('low', left > 0 && left <= 10); el.classList.toggle('done', left <= 0);
-    if (left <= 0) {
-      const h = document.getElementById('clkH'), p = document.getElementById('clkP');
-      if (h && h.textContent !== 'Time\'s up!') { h.textContent = 'Time\'s up!'; if (p) p.textContent = 'Talk is over. Vote now.'; }
-      if (!hrClock.buzzed) { hrClock.buzzed = true; if (!hrClock.skip) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { /* no vibrate */ } } }
+    if (el.dataset.left === String(left)) return;
+    el.dataset.left = left;
+    $('#clkN').textContent = left;
+    el.classList.toggle('low',left>0 && left<=10);
+    el.classList.toggle('done',!left);
+    document.querySelectorAll('[data-iq]').forEach(b => b.disabled = !!left);
+    if (!left) {
+      $('#clkH').textContent = 'Vote now';
+      $('#clkP').textContent = 'Most votes wins. A tie suspends nobody.';
+      const buttons = $('.clkBtns',el); if (buttons) buttons.hidden = true;
+      if (!hrClock.buzzed) { hrClock.buzzed = true; buzz(100); }
+      if (MODE === 'online' && NET.host) scheduleBots();
     }
   }
   setInterval(tickClock, 250);
@@ -863,8 +993,9 @@
     if (!v) return '<main><p class="wait">Connecting…</p></main>';
     const last = v.log.slice(-1)[0] || '';
     const slip = v.direct && ['nominate','vote','voted','play'].includes(v.phase) ? orderSlip(v.order, v.projects.length + 1) : '';
-    return `<main class="game${v.direct ? ' simple' : ''}${(MODE === 'local' ? S?.botMode : v.players.some(p => p.bot)) ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>Round ${Math.max(1, v.nom)}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
+    return `<main class="game${v.direct ? ' simple' : ''}${(MODE === 'local' ? S?.botMode : v.players.some(p => p.bot)) ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>${v.direct ? (v.phase === 'over' ? 'Final score' : v.phase === 'roles' ? 'Your role' : `Order ${Math.max(1,v.projects.length + (['result','inquiry','inquired'].includes(v.phase) ? 0 : 1))}`) : `Round ${Math.max(1,v.nom)}`}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
       ${tracksHtml(v)}${v.direct && ['roles','over'].includes(v.phase) ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Hensen’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
+      ${NET?.host && v.players.some((p,i)=>!p.out && !v.online[i]) ? '<button class="link offline" id="connections">Someone is offline · Manage players</button>' : ''}
       ${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
   }
 
@@ -905,7 +1036,7 @@
   let T = null;
   function learnHtml() {
     const name = i => esc(Art.CHARS[i]?.name || `Player ${i}`);
-    const other = name(T.p || 1);
+    const other = name(T.k === 7 || T.k === 8 ? 5 : T.p || 1);
     const sample = window.AfterHours.orders[0];
     const next = text => `<button class="big go" id="lnext">${text}</button>`;
     const choice = (id, label) => `<button data-answer="${id}">${label}</button>`;
@@ -921,8 +1052,8 @@
         break;
       case 1:
         body = `<div class="say"><h2>Approve this pair?</h2><p>You and <b>${other}</b> need a majority to start.</p></div>
-          <div class="voteBtns"><button class="yes" data-demo="yes">👍 Back</button><button class="no" data-demo="no">👎 Block</button></div>
-          <p class="brief">Back means yes. If the vote fails, another player proposes a new pair.</p>`;
+          <div class="voteBtns"><button class="yes" data-demo="yes">Approve pair</button><button class="no" data-demo="no">Reject pair</button></div>
+          <p class="brief">Three approvals out of five are enough. If the pair loses, the next player picks.</p>`;
         break;
       case 2:
         body = `<p class="approved">Approved · ${T.yes ? '4 to 1' : '3 to 2'}${T.yes ? '' : ' despite your vote'}</p>
@@ -938,7 +1069,7 @@
       case 4:
         body = `<div class="say"><div class="rArt">${Art.role('mole')}</div><h2>You caught a Spy</h2>
           <p>You chose delivery, so ${other} must have stolen the chips.</p>
-          <p class="small">In a match, roles stay hidden until the end. A suspension lasts two rounds.</p></div>
+          <p class="small">In a match, roles stay hidden until the end. A suspension lasts two team picks.</p></div>
           ${afterHours() ? salesChat({ adult: true, players: [{name: 'You'}, {name: Art.CHARS[T.p].name}] },
             { order: sample, lead: 0, partner: 1, kind: 'leak', chat: 0 }) : ''}
           ${next('Try watching from the sidelines')}`;
@@ -951,11 +1082,22 @@
         body = `<div class="say"><h2>Right. You need more clues.</h2>
           <p>Look for someone involved in several missing shipments. You can vote <b>Nobody</b> if you’re unsure.</p>
           <p class="small">Play a full match as a Loyal Employee, or try being a Spy and decide when to steal.</p></div>
+          ${next('Try one turn as a Spy')}`;
+        break;
+      case 7:
+        body = `<div class="say"><span class="eyebrow">Private · You’re a Spy</span><h2>You got the order.</h2>
+          <p>${other} is loyal and will deliver. Steal a point now or earn their trust?</p></div>
+          <button class="big deliver" data-bluff="pass">Deliver this one</button>
+          <button class="big sabotage" data-bluff="steal">Smuggle to China</button>`;
+        break;
+      case 8:
+        body = `<div class="say"><h2>${T.steal ? 'Spies +1' : 'Loyal Employees +1'}</h2>
+          <p>${T.steal ? `${other} knows you stole it. Everyone else only knows it was one of you. What’s your alibi?` : `${other} may pick you again. You gave the other team a point to build that trust.`}</p></div>
           <button class="go big" id="lbots">Practice with bots</button><button class="ghost big" id="lhome">Play with friends</button>`;
         break;
     }
-    return `<main class="learn simple"><header class="bar"><button class="ghost sm" id="lback">${T.k ? '‹ Back' : '‹ Home'}</button><h2>Practice · ${T.k + 1} of 7</h2><button class="ghost sm" id="lexit">Exit</button></header>
-      ${starterScore(0, T.k >= 5 ? 2 : T.k >= 3 ? 1 : 0)}
+    return `<main class="learn simple"><header class="bar"><button class="ghost sm" id="lback">${T.k ? '‹ Back' : '‹ Home'}</button><h2>Practice · ${T.k + 1}/9</h2><button class="ghost sm" id="lexit">Exit</button></header>
+      ${starterScore(T.k === 8 && !T.steal ? 1 : 0, T.k === 8 && T.steal ? 3 : T.k >= 5 ? 2 : T.k >= 3 ? 1 : 0)}
       ${T.k < 3 ? orderSlip(sample, 1) : ''}
       <section class="stage">${body}</section></main>`;
   }
@@ -970,9 +1112,10 @@
       if (b.id === 'lback') return go(T.k - 1);
       if (b.id === 'lbots' || b.id === 'lhome') {
         home(true);
-        if (b.id === 'lbots') botSheet();
+        if (b.id === 'lbots') botSheet(); else onlineSheet();
         return;
       }
+      if (b.dataset.bluff) T.steal = b.dataset.bluff === 'steal';
       if (b.dataset.tp) T.p = +b.dataset.tp;
       if (b.dataset.demo) T.yes = b.dataset.demo === 'yes';
       if (b.dataset.answer === 'none' || ['a','b'].includes(b.dataset.answer)) {
@@ -999,8 +1142,9 @@
       on('#bots', () => botSheet());
       on('#how', () => howSheet());
       on('#roster', () => meetCast());
+      on('#recover', recoverRoom);
       on('#resume', () => { const s = store.get(SAVE, null); if (s) { S = s; MODE = 'local'; holder = S.botMode ? 0 : null; tallies = {}; screen = 'game'; render(); } });
-      on('#rejoin', () => { const ss = store.get(SESS, null); if (ss) joinRoom(ss.code, ss.name, ss.av, ss.token); });
+      on('#rejoin', () => { const ss = savedGuest(); if (ss) joinRoom(ss.code, ss.name, ss.av, ss.token); });
       return;
     }
     if (screen === 'cast') {
@@ -1038,6 +1182,7 @@
     }
     if (screen === 'lobby') {
       on('#leave', () => confirmSheet('Leave the room?', NET && NET.host ? 'Everyone in the room will be sent home.' : 'You can rejoin with the same code.', 'Leave', () => { netLeave(true); screen = 'home'; render(); }));
+      on('#qr', () => showInvite($('#link').value));
       on('#copy', () => copyText($('#link').value, 'Invite link copied'));
       on('#ostart', () => hostStart());
       on('#addbot', () => hostAddBot());
@@ -1045,6 +1190,7 @@
       return;
     }
     if (screen === 'game') {
+      on('#connections', hostPlayersSheet);
       on('#menu', () => menuSheet());
       on('#myrole', () => myRoleSheet());
       a.querySelectorAll('[data-p]').forEach((el) => { el.onclick = () => playerSheet(+el.dataset.p); });
@@ -1063,16 +1209,24 @@
     on('#seen', () => doAct('seen'));
     a.querySelectorAll('[data-nom]').forEach((b) => { b.onclick = () => doAct('nominate', +b.dataset.nom, v.lead); });
     a.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { buzz(15); doAct('vote', b.dataset.v === '1'); }; });
-    a.querySelectorAll('[data-ty]').forEach((b) => { b.onclick = () => { tallies[+b.dataset.ty] = true; render(); }; });
-    a.querySelectorAll('[data-tn]').forEach((b) => { b.onclick = () => { tallies[+b.dataset.tn] = false; render(); }; });
+    on('#allYes', () => {
+      v.players.forEach((p,i) => { if (!p.out) tallies[i] = true; });
+      keepScroll = true; render();
+    });
+    a.querySelectorAll('[data-ty]').forEach((b) => { b.onclick = () => { tallies[+b.dataset.ty] = true; keepScroll = true; render(); }; });
+    a.querySelectorAll('[data-tn]').forEach((b) => { b.onclick = () => { tallies[+b.dataset.tn] = false; keepScroll = true; render(); }; });
     on('#reveal', () => {
       const t = tallies; tallies = {};
       Object.keys(t).forEach((i) => { if (S.phase === 'vote') M.act(S, +i, 'vote', t[i]); });
       afterLocal();
     });
     on('#cont', () => doAct('cont'));
-    on('#clkSkip', () => { if (hrClock) { hrClock.skip = true; hrClock.buzzed = true; } tickClock(); });
-    on('#clkAgain', () => { if (hrClock) { hrClock.skip = false; hrClock.buzzed = false; hrClock.end = Date.now() + CLOCK * 1000; } const h = document.getElementById('clkH'), p = document.getElementById('clkP'); if (h) h.textContent = 'HR clock is running'; if (p && curView()) { const v = curView(); p.textContent = `${nm(v, v.ship.lead)} and ${nm(v, v.ship.partner)}, explain yourselves. Everyone else, grill them.`; } tickClock(); });
+    on('#clkSkip', () => setClock(0));
+    on('#clkAgain', () => setClock(CLOCK));
+    if (MODE === 'online' && !NET.host && $('#cont',a)) {
+      $('#cont',a).outerHTML = '<p class="wait">Waiting for the host to continue…</p>';
+    }
+    tickClock();
     on('#mailok', () => { buzz(15); doAct('mailSeen'); });
     a.querySelectorAll('[data-f]').forEach((b) => {
       b.onclick = () => {
@@ -1099,9 +1253,15 @@
     });
     on('#pdone', () => doAct('powerDone', null, v.power.by));
     on('#again', () => {
-      if (MODE === 'local' && S.botMode) { startBots(S.players[0].name, S.players.length); }
+      if (MODE === 'local' && S.botMode) { startBots(S.players[0].name, S.players.length, S.practiceRole, S.players[0].av); }
       else if (MODE === 'local') { const names = S.players.map((p) => p.name); startLocal(names); }
-      else if (NET && NET.host) { S = null; screen = 'lobby'; hostSync(); render(); }
+      else if (NET && NET.host) {
+        NET.recap = {score: `${v.winner === 'spy' ? 'Spies' : v.winner === 'eng' ? 'Loyal Employees' : 'Game over'} · ${v.launches} delivered, ${v.leaks} ${v.direct ? 'smuggled' : 'leaked'}`,
+          line: `${v.why} Spies · ${v.players.filter(p=>M.isSpy(p.role)).map(p=>p.name).join(', ')}`};
+        NET.seats = NET.seats.filter((_,i) => S.players[i].why !== 'left');
+        for (const s of NET.seats) if (s.cover) s.online = s.bot = s.cover = false;
+        S = null; screen = 'lobby'; hostSync(); render();
+      }
     });
     on('#home', () => { if (MODE === 'local') store.del(SAVE); netLeave(true); MODE = null; S = null; screen = 'home'; render(); });
   }
@@ -1118,7 +1278,7 @@
       return;
     }
     if (NET && NET.host) { hostAct(0, name, arg); return; }
-    if (NET && NET.c) NET.c.send({ t: 'act', a: name, arg });
+    if (NET && NET.c) NET.c.send({ t: 'act', turn: turnKey(V), a: name, arg });
   }
   function afterLocal(fromBot) {
     const v = M.viewFor(S, -1);
@@ -1149,7 +1309,7 @@
   // ---------- practice with bots ----------
   function botSheet(portrait = null) {
     let botName = prefs.botName || '';
-    let n = prefs.botN || 6, practiceRole = 'eng';
+    let n = prefs.botN || 5, practiceRole = 'eng';
     const draw = () => openSheet(`<h2>Practice with bots</h2><p class="modeLabel">${edition(afterHours(), starterOn())}</p><p class="small">${salesMode() ? 'Choose a role to lead the first round, or pick Random for a normal deal.' : 'You play one seat. Bots play the rest and move on their own.'}</p>
       ${salesMode() ? `<div class="row practiceRoles">${[['eng','Loyal Employee'],['mole','Spy'],['any','Random']].map(([id,name])=>`<button class="${practiceRole === id ? 'go' : 'ghost'}" aria-pressed="${practiceRole === id}" data-practice="${id}">${name}</button>`).join('')}</div>` : ''}
       <div class="me"><button class="avBtn" id="pickFace" aria-label="Pick a character">${portrait == null ? Art.mystery() : av(portrait)}</button>
@@ -1200,6 +1360,7 @@
     });
     S = deal(names);
     S.botMode = true;
+    S.practiceRole = practiceRole;
     if (S.direct && ['eng', 'mole'].includes(practiceRole)) {
       // Choose the practice seat before play. Multiplayer always uses the original deal.
       const possible = M.alive(S).filter(i => S.players[i].role === practiceRole);
@@ -1222,6 +1383,7 @@
       if (!botsOn() || screen !== 'game') return;
       if (MODE === 'local') { if (document.querySelector('#veil')) { scheduleBots(); return; } if (botStep()) { keepScroll = true; afterLocal(true); } return; }
       // online: the host's phone plays the bot seats and sends the result to everyone
+      if (S.phase === 'inquiry' && NET.deadline > Date.now()) return;
       if (botStep()) { keepScroll = true; hostSync(); render0(); }
     }, MODE === 'local' ? 900 : 1100);
   }
@@ -1242,6 +1404,16 @@
       return x;
     };
     const friends = (i) => M.knows(S, i).map((k) => k.p);
+    // Prefer new teammates early. Smaller tables need more aggressive Spies.
+    // Per size: new teammate, split up Spies, block Loyal pairs, steal.
+    const [freshRate, split, block, steal] = ({
+      5: [.55, .80, .68, .84],
+      6: [.82, .99, .93, .985],
+      7: [.53, .46, .55, .78],
+      8: [.68, .78, .63, .82],
+      9: [.72, .30, .50, .71],
+      10: [.81, .46, .53, .77],
+    })[S.players.length];
     let did = false;
     const A = (seat, name, arg) => { if (!M.act(S, seat, name, arg)) did = true; };
     switch (S.phase) {
@@ -1251,6 +1423,16 @@
         let p;
         if (spy(L)) { const f = c.filter((i) => friends(L).includes(i)); p = f.length && R() < 0.5 ? pickR(f) : pickR(c); }
         else p = c.slice().sort((a, b) => sus(L, a) - sus(L, b) + (R() - 0.5))[0];
+        if (S.direct) {
+          const fresh = c.filter(i => S.players[i].st.teams === 0);
+          const pool = fresh.length && R() < freshRate ? fresh : c;
+          if (spy(L)) {
+            const allies = friends(L);
+            const splitRoll = R() < split;
+            const preferred = pool.filter(i => allies.includes(i) !== splitRoll);
+            p = pickR(preferred.length ? preferred : pool);
+          } else if (pool !== c) p = pickR(pool);
+        }
         A(L, 'nominate', p);
       } break;
       case 'vote': S.players.forEach((p, i) => {
@@ -1259,6 +1441,18 @@
         let yes;
         if (spy(i)) yes = team.some((t) => t === i || friends(i).includes(t)) ? R() < 0.9 : R() < (S.grid >= 2 ? 0.2 : 0.45);
         else { const s = Math.max(sus(i, team[0]), sus(i, team[1])); yes = team.includes(i) ? true : s >= 10 ? false : s >= 2 ? R() < 0.3 : R() < (S.grid >= 2 ? 0.85 : 0.65); }
+        if (S.direct && S.players.length === 6 && !spy(i) && !team.includes(i)) {
+          const risk = Math.max(...team.map(t => sus(i,t)));
+          yes = risk < 10 && R() < (risk >= 2 ? .60 : .77);
+        }
+        if (S.direct && spy(i)) {
+          const hasSpy = pair => pair.some(t => i === t || friends(i).includes(t));
+          yes = hasSpy(team) ? R() < .94 : R() >= block;
+          if (S.alternative && hasSpy(team) !== hasSpy(S.alternative)) yes = hasSpy(team);
+        } else if (S.alternative) {
+          const risk = pair => Math.max(...pair.map(t => sus(i,t)));
+          yes = risk(team) <= risk(S.alternative);
+        }
         A(i, 'vote', yes);
       }); break;
       case 'mail': S.mail.clerks.forEach((i) => { if (isBot(i) && !S.mail.seen.includes(i)) A(i, 'mailSeen'); }); break;
@@ -1275,7 +1469,7 @@
       case 'play': if (S.direct) {
         for (const [key, i] of [['lead', S.lead], ['partner', S.partner]]) {
           if (!isBot(i) || S.plays[key] != null) continue;
-          const betray = spy(i) && (S.leaks === 4 || S.launches === 4 || R() < 0.76);
+          const betray = spy(i) && (S.leaks === 4 || S.launches === 4 || R() < steal);
           A(i, 'play', betray ? 1 : 0);
         }
         break;
@@ -1340,7 +1534,7 @@
       $('#mc', m).onclick = close;
       $('#mq', m).onclick = () => confirmSheet(MODE === 'local' ? 'Quit this game?' : 'Leave?', MODE === 'local' ? 'The game on this phone will be deleted.' : NET && NET.host ? 'The game ends for everyone.' : 'You can rejoin with the room code while the game is on.', 'Yes, quit', () => {
         if (MODE === 'local') store.del(SAVE);
-        netLeave(true); MODE = null; S = null; screen = 'home'; render();
+        netLeave(MODE !== 'online' || NET?.host === true); MODE = null; S = null; screen = 'home'; render();
       });
     });
   }
@@ -1369,11 +1563,30 @@
     const character = Art.CHARS[p.av];
     openSheet(`<div class="pinfo">${av(p.av)}<h2>${esc(p.name)}</h2>
       ${character ? `<div class="bio">${p.name !== character.name ? `<b>${esc(character.name)}</b>` : ''}${esc(character.line)}</div>` : ''}
-      <p>${p.out ? (p.why === 'left' ? 'Left the game.' : 'Fired. Still votes in HR inquiries.') : p.susp ? 'Suspended. Can still vote.' : i === v.lead ? 'Team leader this round.' : 'In the game.'}</p>
+      ${v.direct ? playerRecord(v,i) : ''}
+      <p>${p.out ? (p.why === 'left' ? 'Left the game.' : 'Fired. Still votes in HR inquiries.') : p.susp ? `Can vote. Back after ${p.returns-v.nom} more team pick(s).` : i === v.lead ? 'Team leader this round.' : 'In the game.'}</p>
       ${ch.length ? `<p class="small">Background-checked by ${esc(ch.join(', '))}.</p>` : ''}
       ${host ? `<button class="bad" id="kick">Remove ${esc(p.name)} (left the game)</button>` : ''}</div>`, (m) => {
       const k = $('#kick', m); if (k) k.onclick = () => confirmSheet(`Remove ${p.name}?`, v.direct ? 'Their votes will stop counting.' : 'Use this only if they left. Their votes stop counting. If they were the Fixer, the Loyal Employees win.', 'Remove', () => hostAct(0, 'remove', i, true));
     });
+  }
+
+  async function showInvite(link) {
+    openSheet(`<h2>Scan to join ${esc(NET.code)}</h2><div id="qrBox">Preparing QR…</div>
+      <p class="small">Or open Play with friends and enter the code.</p>`);
+    const box = $('#qrBox');
+    try {
+      if (!window.RoomQR) await new Promise((ok,no) => {
+        const script = document.createElement('script');
+        script.src = 'room-qr.js'; script.onload = ok; script.onerror = no; document.head.appendChild(script);
+      });
+      const qr = new window.RoomQR(-1,0);
+      qr.addData(link); qr.make();
+      let path = '';
+      qr.modules.forEach((row,y) => row.forEach((bit,x) => { if (bit) path += `M${x} ${y}h1v1h-1z`; }));
+      const width = qr.modules.length + 8;
+      box.innerHTML = `<svg role="img" aria-label="Room invite" viewBox="-4 -4 ${width} ${width}" shape-rendering="crispEdges"><path d="${path}"/></svg>`;
+    } catch { box.textContent = 'QR unavailable. Use the room code or copy the invite link.'; }
   }
 
   function copyText(t, ok) {
@@ -1424,7 +1637,7 @@
   // Online relay: phones on 4G often can't link directly, so moves go through a free public
   // MQTT relay (like a normal game server). Two relays at once, so one being down doesn't stop a game.
   // The direct PeerJS link is only the last backup. Anyone who knows the room code could read the moves and names.
-  const APP_VER = '2.2.1';
+  const APP_VER = '2.5.0';
   const RELAY_URL = 'wss://public.cloud.shiftr.io';
   const RELAY_URL2 = 'wss://broker.emqx.io:8084/mqtt';
   const RELAY_STALE = 120000;
@@ -1571,6 +1784,13 @@
       const taken = all.some((x) => x.status === 'rejected' && x.reason && x.reason.type === 'unavailable-id');
       const shut = () => { closed = true; all.forEach((x) => { if (x.status === 'fulfilled') x.value.close(); }); if (late) late.close(); };
       if (taken) { shut(); r2p.then((x) => x.close(), () => {}); throw Object.assign(new Error('taken'), { type: 'unavailable-id' }); }
+      if (r1.status === 'rejected' && d.status === 'rejected' && r2.wait) {
+        // Do not discard the only working relay just because it took over three seconds.
+        const only = await settle(r2p);
+        if (only.status === 'fulfilled') {
+          r2.wait = false; r2.v = only.value; all.push(only);
+        }
+      }
       if (r1.status === 'rejected' && d.status === 'rejected' && !r2.v) {
         r2p.then((x) => x.close(), () => {});
         const e = Object.assign(new Error('network'), { type: 'network' }); e.detail = 'host relay ' + errTag(r1.reason) + '/' + (r2.e ? errTag(r2.e) : 'slow') + ', direct ' + errTag(d.reason); throw e;
@@ -1596,9 +1816,20 @@
         }));
       });
       if (winner) {
-        probes.forEach((p, i) => { if (i !== winner.i) p.then((r) => r.quit && r.quit()); });
-        if (winner.r.v !== APP_VER) { winner.r.quit(); throw Object.assign(new Error('version'), { type: 'version', detail: 'host v' + winner.r.v + ', you v' + APP_VER }); }
-        try { return await winner.r.link(); } catch (e) { rErr = e; tags[winner.i] = 'found, ' + errTag(e); }
+        const spare = probes[1-winner.i];
+        if (winner.r.v === APP_VER) {
+          try {
+            const conn = await winner.r.link();
+            spare.then(r => r.quit?.());
+            return conn;
+          } catch (e) { rErr = e; tags[winner.i] = 'found, ' + errTag(e); }
+        } else winner.r.quit();
+        // A cached announcement may outlive the host's connection. Try the second relay too.
+        const other = await spare;
+        if (other.seen && other.v === APP_VER) {
+          try { return await other.link(); } catch (e) { rErr = e; }
+        } else other.quit?.();
+        if (!rErr) throw Object.assign(new Error('version'), { type:'version', detail:'host v'+winner.r.v+', you v'+APP_VER });
       }
       // 2. Neither relay worked: try the direct link.
       try {
@@ -1652,51 +1883,117 @@
 
   function onlineSheet(code, err) {
     const st = { name: prefs.netName || '', av: Math.floor(Math.random() * Art.CHARS.length) };
-    const draw = (note) => openSheet(`<h2>Play online</h2><p class="small">Each person uses their own phone. One person hosts and shares the room code.</p>
+    const draw = (note) => openSheet(`<h2>Play with friends</h2><p class="small">On separate phones? One person hosts. Everyone else joins with the code.</p>
       <div class="me"><span class="avBtn mys">${Art.mystery()}</span><input id="onm" maxlength="14" placeholder="Your name" value="${esc(st.name)}" aria-label="Your name"></div>
-      <button class="go big" id="hostB">Host a room<small>${edition(afterHours(), starterOn())}</small></button>
+      <button class="${code?'ghost':'go'} big" id="hostB">Host a room<small>${edition(afterHours(), starterOn())}</small></button>
       <div class="or">or join a friend's room</div>
       <div class="joinRow"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" value="${esc(code || '')}" aria-label="Room code"><button class="go" id="joinB">Join</button></div>
+      <button class="ghost big" id="local">Play on one phone<small>Pass it around the table</small></button>
       <p class="err" id="oerr" aria-live="polite">${esc(note || '')}</p>`, (m, close) => {
+      $('#local',m).onclick = () => { close(); startSetup(); };
       const nameNow = () => ($('#onm', m).value || '').trim().slice(0, 14);
       $('#onm', m).oninput = () => { st.name = $('#onm', m).value; };
       const save = () => { prefs.netName = nameNow(); savePrefs(); };
+      const dismiss = $('#sx', m);
+      if (dismiss) dismiss.addEventListener('click', () => { if (NET?.host && !NET.room) NET = null; });
       $('#hostB', m).onclick = () => {
         const name = nameNow(); if (!name) { $('#oerr', m).textContent = 'Type your name first.'; return; }
+        $('#local',m).disabled = $('#hostB',m).disabled = $('#joinB',m).disabled = true;
         save(); $('#oerr', m).textContent = 'Opening a room…'; hostRoom(name, st.av, (e) => draw(netErrFull(e)));
       };
       $('#joinB', m).onclick = () => {
         const name = nameNow(); const c = ($('#code', m).value || '').trim().toUpperCase();
         if (!name) { $('#oerr', m).textContent = 'Type your name first.'; return; }
         if (!/^[A-Z]{4}$/.test(c)) { $('#oerr', m).textContent = 'Room codes are 4 letters.'; return; }
+        code = c;
+        $('#local',m).disabled = $('#hostB',m).disabled = $('#joinB',m).disabled = true;
         save(); $('#oerr', m).textContent = 'Joining…';
-        const old = store.get(SESS, null);
-        joinRoom(c, name, st.av, old && old.code === c ? old.token : token(), (e) => draw(netErrFull(e)));
+        const old = savedGuest();
+        joinRoom(c, name, st.av, old && old.code === c && old.name === name ? old.token : token(), (e) => draw(netErrFull(e)));
       };
     });
     draw(err);
   }
 
+  const turnKey = v => [NET.host ? NET.match : v.match, v.nom, v.phase].join('/');
+  // Same-tab refresh should keep this player's seat even when other tabs share storage.
+  function savedGuest() {
+    try {
+      const seat = JSON.parse(sessionStorage.getItem(SESS));
+      if (seat?.token) return seat;
+    } catch {}
+    return store.get(SESS, null);
+  }
+  function clearGuest() {
+    const g = savedGuest();
+    if (g?.token === store.get(SESS,null)?.token) store.del(SESS);
+    try { sessionStorage.removeItem(SESS); } catch {}
+  }
+  const HOST_SAVE = 'hr.host.v1';
+  function recovery() {
+    try {
+      const b = JSON.parse(sessionStorage.getItem(HOST_SAVE));
+      if (b?.version === APP_VER && Date.now() - b.time < 6*3600000) return b;
+    } catch {}
+    return null;
+  }
+  function snapshotHost() {
+    if (!NET?.host || !NET.room) return;
+    const {code, match, deadline, recap} = NET;
+    const seats = NET.seats.map(({name,av,token,bot,cover}) => ({name,av,token,bot,cover}));
+    try {
+      sessionStorage.setItem(HOST_SAVE, JSON.stringify({version:APP_VER,time:Date.now(),code,match,deadline,recap,
+        seats, ed:edMode(), state:S}));
+    } catch { if (!NET.warned) { NET.warned=true; toast('Keep this tab open. Room backup unavailable.'); } }
+  }
+  async function recoverRoom() {
+    const b = recovery();
+    if (!b || NET) return;
+    const el = $('#recover');
+    el.disabled = true; el.textContent = 'Restoring room…';
+    await hostRoom('',0, e => { render(); toast(netErr(e)); },0,b);
+  }
   // host
-  async function hostRoom(name, avi, onErr, tries = 0) {
+  async function hostRoom(name, avi, onErr, tries = 0, backup = null) {
     let code = ''; for (let i = 0; i < 4; i++) code += ABC[Math.floor(Math.random() * ABC.length)];
     NET = { host: true, code, seat: 0, seats: [{ name, av: avi, token: 'host', online: true, c: null }], room: null };
+    if (backup) {
+      code = NET.code = backup.code;
+      NET.seats = backup.seats.map((s,i) => ({...s,c:null,online:!i || !!s.bot}));
+      NET.match = backup.match;
+      NET.deadline = backup.deadline;
+      NET.recap = backup.recap;
+      S = backup.state;
+      prefs.ed = backup.ed;
+    }
+    const room = NET;
     try {
-      NET.room = await netLib().host(code, onGuest);
+      const connection = await netLib().host(code, c => room === NET ? onGuest(c) : c.close());
+      if (room !== NET) { connection.close(); return; }
+      NET.room = connection;
       NET.room.onChange = () => { if (screen === 'lobby') render0(); };
     } catch (e) {
-      NET = null;
-      if (e && e.type === 'unavailable-id' && tries < 3) return hostRoom(name, avi, onErr, tries + 1);
+      if (room !== NET) return;
+      NET = null; S = null;
+      if (!backup && e && e.type === 'unavailable-id' && tries < 3) return hostRoom(name, avi, onErr, tries + 1);
       onErr(e); return;
     }
-    MODE = 'online'; S = null; closeSheet(); screen = 'lobby'; hostSync(); render();
+    MODE = 'online'; S = backup?.state || null;
+    closeSheet(); screen = S ? 'game' : 'lobby'; hostSync(); render();
+    if (backup && S) coverScreen();
   }
   function onGuest(c) {
     if (!NET || !NET.host) { c.close(); return; }
-    let seatIdx = -1;
+    // Array indices change when an earlier guest leaves. Resolve the live connection each time.
+    const room = NET;
+    const currentSeat = () => room === NET ? room.seats.findIndex(s => s.c === c) : -1;
+    let greeted = false;
     c.on('data', (m) => {
-      if (!NET || !m) return;
+      if (NET !== room || !m) return;
       if (m.t === 'hello') {
+        if (greeted || !m.token || typeof m.token !== 'string' || m.token === 'host' || m.token.startsWith('bot-')) return;
+        greeted = true;
+        if (m.version !== APP_VER) { c.send({t:'err',msg:netErr({type:'version'})}); setTimeout(() => c.close(), 300); return; }
         const name = String(m.name || '').trim().slice(0, 14) || 'Player';
         let i = NET.seats.findIndex((s) => s.token === m.token);
         if (i < 0) {
@@ -1706,16 +2003,29 @@
           let a0 = m.av | 0; if (!Art.CHARS[a0] || NET.seats.some((s) => s.av === a0)) { const fr = Art.CHARS.map((_, k) => k).filter((k) => !NET.seats.some((s) => s.av === k)); if (fr.length) a0 = fr[Math.floor(Math.random() * fr.length)]; }
           NET.seats.push({ name: nn, av: a0, token: m.token, online: true, c });
           i = NET.seats.length - 1;
-        } else { const s = NET.seats[i]; if (s.c && s.c !== c) try { s.c.close(); } catch (e) { /* ignore */ } s.c = c; s.online = true; }
-        seatIdx = i;
+        } else {
+          const s = NET.seats[i], old = s.c;
+          if (S?.players[i]?.why === 'left') { c.send({t:'kicked'}); setTimeout(() => c.close(), 300); return; }
+          s.c = c;
+          s.online = true;
+          if (s.cover) {
+            s.bot = false;
+            s.cover = false;
+            if (S) S.players[i].bot = false;
+          }
+          if (old && old !== c) { old.send({ t:'replaced' }); old.close(); }
+        }
         castMsgs((x) => c.send(x));
         hostSync(); render0();
         return;
       }
-      if (m.t === 'act' && seatIdx >= 0 && S) { hostAct(seatIdx, m.a, m.arg); return; }
+      const seatIdx = currentSeat();
+      if (seatIdx <= 0 || S?.players[seatIdx]?.why === 'left') return;
+      if (m.t === 'sync') { hostSync(); return; }
+      if (m.t === 'act' && S && m.turn === turnKey(S)) { hostAct(seatIdx, m.a, m.arg); return; }
       if (m.t === 'bye' && seatIdx >= 0) { dropSeat(seatIdx, c, true); }
     });
-    c.on('close', () => { if (seatIdx >= 0) dropSeat(seatIdx, c, false); });
+    c.on('close', () => { const i = currentSeat(); if (i > 0) dropSeat(i, c, false); });
   }
   function dropSeat(i, c, left) {
     if (!NET || !NET.host) return;
@@ -1737,21 +2047,32 @@
     hostSync(); render();
   }
   function hostStart() {
-    const n = NET.seats.length; if (n < M.MIN || n > M.MAX) return;
+    const n = NET.seats.length; if (n < M.MIN || n > M.MAX || NET.seats.some(s => !s.online)) return;
+    NET.match = token();
     S = deal(NET.seats.map((s) => s.name));
     S.players.forEach((p, i) => { p.av = NET.seats[i].av; if (NET.seats[i].bot) p.bot = true; });
     screen = 'game'; hostSync(); render();
   }
   function hostAct(seat, name, arg, quiet) {
-    if (!S) return;
-    if (name === 'remove' && seat !== 0) return;
+    if (!S || (seat !== 0 && ['remove','cont'].includes(name))) return;
+    if (name === 'remove' && (arg === 0 || !NET.seats[arg])) return;
+    if (name === 'inq' && NET.deadline > Date.now()) return;
     const err = M.act(S, seat, name, arg);
     if (err) { if (seat === 0) toast(err); else { const s = NET.seats[seat]; if (s && s.c) s.c.send({ t: 'err', msg: err, soft: true }); } return; }
+    if (name === 'remove') {
+      const seat = NET.seats[arg], conn = seat.c;
+      seat.online = false; seat.c = null;
+      if (conn) { conn.send({t:'kicked'}); setTimeout(()=>conn.close(),300); }
+    }
     hostSync(); closeSheetIfStale(); render0(); scheduleBots();
   }
   function hostSync() {
     if (!NET || !NET.host) return;
-    const lobby = { night: afterHours(), starter: starterOn(), players: NET.seats.map((s) => ({ name: s.name, av: s.av, online: !!s.online, bot: !!s.bot })) };
+    if (S?.phase === 'inquiry') {
+      if (NET.deadline == null) NET.deadline = Date.now() + CLOCK * 1000;
+    } else NET.deadline = null;
+    snapshotHost();
+    const lobby = { recap: NET.recap, night: afterHours(), starter: starterOn(), players: NET.seats.map((s) => ({ name: s.name, av: s.av, online: !!s.online, bot: !!s.bot })) };
     NET.lobby = lobby;
     NET.seats.forEach((s, i) => {
       if (!s.c) return;
@@ -1760,35 +2081,55 @@
     });
   }
   function render0() { // re-render without wiping an open sheet the user is reading
-    if (screen === 'game' && sheetOpen) { const st = $('#stage'); if (st) { const a = app(); a.innerHTML = gameHtml(); bindScreen(); return; } }
+    if (screen === 'game' && sheetOpen && $('#stage')) {
+      app().innerHTML = gameHtml(); bindScreen(); scheduleBots(); return;
+    }
     render();
   }
   function closeSheetIfStale() { /* sheets stay open; the stage updates behind them */ }
 
   // guest
+  let joining = false;
   async function joinRoom(code, name, avi, tok, onErr) {
+    if (NET?.host || joining) return;
+    joining = true;
     netLeave(false);
     let c;
-    try { c = await netLib().join(code); } catch (e) { if (onErr) onErr(e); else { store.del(SESS); toast(netErrFull(e)); render(); } return; }
+    try { c = await netLib().join(code); } catch (e) {
+      if (onErr) onErr(e);
+      else { render(); toast(netErrFull(e)); }
+      return;
+    } finally { joining = false; }
+    if (screen !== 'home' || NET || (onErr && !$('#joinB'))) { c.close(); return; }
     NET = { host: false, code, seat: null, c, lobby: null };
     MODE = 'online'; V = null;
-    store.set(SESS, { code, name, av: avi, token: tok });
+    const guest = { code, name, av: avi, token: tok };
+    try { sessionStorage.setItem(SESS, JSON.stringify(guest)); } catch {}
+    store.set(SESS, guest);
     c.on('data', (m) => {
-      if (!m || !NET) return;
+      if (!m || NET?.c !== c) return;
+      if (m.t === 'replaced') { NET = null; MODE = null; screen = 'home'; render(); toast('Seat open on another tab.'); return; }
       if (m.t === 'castReset') { Art.setCast([]); castFromHost = true; return; }
       if (m.t === 'castOne') { if (castFromHost) { Art.setOne(m.i | 0, m.c); if (screen === 'lobby' || screen === 'game') render0(); } return; }
       if (m.t === 'lobby') { NET.seat = m.seat; NET.lobby = m.lobby; if (screen !== 'lobby') { closeSheet(); screen = 'lobby'; } render(); }
       else if (m.t === 'view') { const was = V && V.phase; NET.seat = m.seat; V = m.V; if (screen !== 'game') { closeSheet(); screen = 'game'; render(); } else render0(); if (was !== V.phase && V.me && isMyTurn(V)) buzz(40); }
-      else if (m.t === 'err') { if (m.soft) toast(m.msg); else { store.del(SESS); NET = null; MODE = null; screen = 'home'; render(); openSheet(`<h2>Can't join</h2><p>${esc(m.msg)}</p>`); } }
-      else if (m.t === 'kicked') { store.del(SESS); NET = null; MODE = null; screen = 'home'; render(); openSheet('<h2>Removed</h2><p>The host removed you from the room.</p>'); }
-      else if (m.t === 'bye') { store.del(SESS); NET = null; MODE = null; screen = 'home'; render(); openSheet('<h2>Room closed</h2><p>The host ended the room.</p>'); }
+      else if (m.t === 'err') { if (m.soft) toast(m.msg); else { clearGuest(); NET = null; MODE = null; screen = 'home'; render(); openSheet(`<h2>Can't join</h2><p>${esc(m.msg)}</p>`); } }
+      else if (m.t === 'kicked') { clearGuest(); NET = null; MODE = null; screen = 'home'; render(); openSheet('<h2>Removed</h2><p>The host removed you from the room.</p>'); }
+      else if (m.t === 'bye') { clearGuest(); NET = null; MODE = null; screen = 'home'; render(); openSheet('<h2>Room closed</h2><p>The host ended the room.</p>'); }
     });
     c.on('close', () => {
       if (!NET || NET.c !== c) return;
       NET = null; MODE = null; screen = 'home'; render();
-      openSheet(`<h2>Connection lost</h2><p>You dropped out of room ${esc(code)}. Tap Rejoin to get back in where you left off.</p><button class="go big" id="rj">Rejoin</button>`, (m, close) => { $('#rj', m).onclick = () => { close(); joinRoom(code, name, avi, tok); }; });
+      const retry = () => { if ($('#rj') && !NET && !joining) { closeSheet(); joinRoom(code,name,avi,tok); } };
+      setTimeout(retry, 2500);
+      openSheet(`<h2>Connection lost</h2><p>You dropped out of room ${esc(code)}. Reconnecting shortly. You can also tap Rejoin.</p><button class="go big" id="rj">Rejoin</button>`, (m, close) => { $('#rj', m).onclick = () => { close(); joinRoom(code, name, avi, tok); }; });
     });
-    c.send({ t: 'hello', name, av: avi, token: tok });
+    c.send({ t: 'hello', name, av: avi, token: tok, version: APP_VER });
+    setTimeout(() => {
+      if (NET?.c === c && NET.seat == null) {
+        NET = null; MODE = null; screen = 'home'; c.close(); render(); toast('No reply from the host. Tap Rejoin.');
+      }
+    }, 12000);
     closeSheet();
   }
   function isMyTurn(v) {
@@ -1796,17 +2137,27 @@
     return (v.phase === 'receipt' && !v.night.receipt.done.includes(s)) || (v.phase === 'nominate' && v.lead === s) || (v.phase === 'vote' && v.me.myVote == null) || (v.phase === 'give' && v.lead === s) || (v.phase === 'play' && (v.me.two || (v.direct && [v.lead,v.partner].includes(s))) && v.me.played == null) || (v.phase === 'inquiry' && v.me.myInq == null && v.players[s].why !== 'left') || (v.phase === 'mail' && v.me.mailCount != null && !v.mail.seen.includes(s)) || (v.phase === 'power' && v.power.by === s);
   }
   function netLeave(clearSess) {
-    if (!NET) { if (clearSess) store.del(SESS); return; }
+    if (!NET) { if (clearSess) clearGuest(); return; }
     const n = NET; NET = null;
+    if (n.host && clearSess) try { sessionStorage.removeItem(HOST_SAVE); } catch {}
     try {
       if (n.host) { n.seats.forEach((s) => { if (s.c) { s.c.send({ t: 'bye' }); setTimeout(() => s.c && s.c.close(), 300); } }); if (n.room) setTimeout(() => n.room.close(), 400); }
       else if (n.c) { n.c.send({ t: 'bye' }); setTimeout(() => n.c.close(), 200); }
     } catch (e) { /* ignore */ }
-    if (clearSess) store.del(SESS);
+    if (clearSess && !n.host) clearGuest();
     if (MODE === 'online') { MODE = null; S = null; V = null; }
   }
+  function standIn(i) {
+    const s = NET?.host && NET.seats[i];
+    if (!s || s.online || !S || S.players[i].out || S.phase === 'over') return;
+    s.cover = s.bot = s.online = S.players[i].bot = true;
+    hostSync(); closeSheet(); render();
+  }
   function hostPlayersSheet() {
-    openSheet(`<h2>Players</h2><ol class="seats lob">${NET.seats.map((s, i) => `<li class="${s.online ? '' : 'off'}">${av(s.av)}<span>${esc(s.name)}${i === 0 ? ' <em>host</em>' : ''}${s.online ? '' : ' <em>offline</em>'}${S && S.players[i].out ? ' <em>out</em>' : ''}</span>${i > 0 && S && !S.players[i].out && S.phase !== 'over' ? `<button class="rm" data-rmv="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol><p class="small">If someone has left for good, remove them so the game doesn't wait for them. They can rejoin with the code if they just dropped out.</p>`, (m) => {
+    const offline = NET.seats.map((s,i) => !s.online && S && !S.players[i].out && S.phase !== 'over'
+      ? `<button class="ghost big" data-cover="${i}">Let a bot cover ${esc(s.name)}</button>` : '').join('');
+    openSheet(`<h2>Players · ${esc(NET.code)}</h2>${offline}<ol class="seats lob">${NET.seats.map((s, i) => `<li class="${s.online ? '' : 'off'}">${av(s.av)}<span>${esc(s.name)}${i === 0 ? ' <em>host</em>' : ''}${s.online ? '' : ' <em>offline</em>'}${S && S.players[i].out ? ' <em>out</em>' : ''}</span>${i > 0 && S && !S.players[i].out && S.phase !== 'over' ? `<button class="rm" data-rmv="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol><p class="small">If someone has left for good, remove them so the game doesn't wait for them. They can rejoin with the code if they just dropped out.</p>`, (m) => {
+      m.querySelectorAll('[data-cover]').forEach(b => b.onclick = () => confirmSheet('Use a stand-in?', 'A bot will play this seat until the player rejoins. Completed moves stay locked.', 'Use bot', () => standIn(+b.dataset.cover)));
       m.querySelectorAll('[data-rmv]').forEach((b) => { b.onclick = () => { const i = +b.dataset.rmv; confirmSheet(`Remove ${NET.seats[i].name}?`, S.direct ? 'Their votes will stop counting.' : 'Their votes stop counting. If they were the Fixer, the Loyal Employees win.', 'Remove', () => hostAct(0, 'remove', i)); }; });
     });
   }
@@ -1846,10 +2197,16 @@
     if (q.get('mode') === 'after-hours' || q.get('v') === 'after-hours') prefs.ed = 'night';
     render();
     const j = (q.get('join') || '').toUpperCase();
-    if (/^[A-Z]{4}$/.test(j)) onlineSheet(j);
+    if (/^[A-Z]{4}$/.test(j) && !recovery() && savedGuest()?.code !== j) onlineSheet(j);
     else if (q.get('cast') === '1') meetCast();
     else if (q.get('gossip') === '1' && afterHours()) gossipPreview();
-    window.addEventListener('beforeunload', () => { if (NET && NET.host) netLeave(false); });
+    window.addEventListener('pagehide', e => {
+      if (!e.persisted && NET?.host) { snapshotHost(); NET.room?.close(); }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { snapshotHost(); coverScreen(); }
+      else if (NET && !NET.host) NET.c.send({ t:'sync' });
+    });
     checkUpdate();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (newVer) showUpdate(); else checkUpdate(); } });
   }
