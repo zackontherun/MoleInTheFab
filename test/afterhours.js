@@ -44,6 +44,16 @@ for (const adult of [false, true]) {
     act(s,s.lead,'play',0);
     act(s,s.partner,'play',Number(theft));
     const v=pub(s), r=v.projects.at(-1);
+    if (adult) {
+      const unlocked=[1,1,2,2,2,2,3,3,4][i];
+      assert.deepEqual(v.gossip, stories.affairs[s.affair].scenes.slice(0,unlocked));
+    } else assert.equal(v.gossip, undefined);
+    if (r.witness!=null) {
+      assert.equal(theft,true);
+      assert.ok(![r.lead,r.partner].includes(r.witness));
+      assert.equal(v.ballots.at(-1).votes[r.witness],true);
+    }
+    if (!i) assert.ok(r.witness!=null);
     assert.deepEqual(v.order,order);
     assert.deepEqual(r.order,order);
     assert.equal(r.kind,theft ? 'leak' : 'clean');
@@ -107,7 +117,7 @@ for (let seed=1; seed<=36; seed++) {
     act(s,s.lead,'play',0);
     assert.deepEqual(pub(s).gossip,before);
     act(s,s.partner,'play',0);
-    const expected=script.scenes.slice(0,i===5 ? 4 : Math.min(i,3));
+    const expected=script.scenes.slice(0,[0,1,1,2,3,4][i]);
     for(const seat of [-1,...M.alive(s)]) assert.deepEqual(M.viewFor(s,seat).gossip,expected);
     const copy=JSON.parse(JSON.stringify(s));
     assert.deepEqual(pub(copy).gossip,expected);

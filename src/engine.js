@@ -1,4 +1,4 @@
-// HR Has Entered the Chat: game rules. Pure state + actions, no DOM.
+// Internal Affairs: game rules. Pure state + actions, no DOM.
 // The host (or the one shared phone) keeps the full state; each phone only sees viewFor(S, seat).
 (function (root) {
   'use strict';
@@ -314,19 +314,18 @@
         .sort((a,b) => b.value - a.value);
       if (eligible.length) awards.push({ p: eligible[0].i, title, line: line(eligible[0].value) });
     };
-    best((p, i) => S.projects.filter(r => r.saboteurs.includes(i)).length, 'Exporter of the Year',
-      n => `Smuggled ${n} shipment${n === 1 ? '' : 's'} to China. Beijing sent a hamper.`);
-    best(p => p.role === 'eng' ? p.st.leakBacked : 0, 'Most Trusting Colleague',
-      n => `Voted yes to ${n} stolen shipment${n === 1 ? '' : 's'}. Still believes in people.`);
-    best(p => p.st.cleanTeams, 'Salesperson of the Year',
-      n => `Delivered ${n} order${n === 1 ? '' : 's'}. Hensen took the commission.`);
-    best(p => p.role === 'eng' ? p.st.susp : 0, 'Office Scapegoat',
-      n => `Loyal all along. Suspended ${n} time${n === 1 ? '' : 's'}. HR owes you kopi.`);
-    best((p,i) => p.role === 'eng' ? S.projects.filter(r => r.kind === 'leak' &&
-      S.ballots?.some(b => b.round === r.round && b.votes[i] === false)).length : 0,
-      'Told You So', n => `Voted against ${n} pair${n === 1 ? '' : 's'} that lost the chips. Check the minutes.`);
-    return awards;
+    const times=n=>n===1?'once':n===2?'twice':n+' times';
+    best((p,i) => p.role==='mole' ? S.projects.filter((r,j)=>r.saboteurs.includes(i) && S.projects.slice(0,j).some(x=>x.kind==='clean' && [x.lead,x.partner].includes(i))).length : 0,
+      'Excellent references', n=>`Helped deliver, then left ${n} shipment${n===1?'':'s'} off the books.`);
+    best(p => p.role==='eng' && p.st.leakBacked>=2 ? p.st.leakBacked : 0, 'A vote of confidence',
+      n=>`Backed ${n} shipments that went missing.`);
+    best(p => p.role==='eng' ? p.st.susp : 0, 'Cleared on appeal',
+      n=>`Suspended ${times(n)}. Loyal all along.`);
+    best(p => p.st.cleanTeams>=2 ? p.st.cleanTeams : 0, 'On the record',
+      n=>`Delivered ${n} orders. Hensen signed the thank-you card.`);
+    return awards.slice(0,3);
   }
+
   function missionDone(S, p) {
     const m = MISSIONS[p.mission]; if (!m || !m.track) return null;
     const st = p.st;
@@ -442,6 +441,19 @@
   }
 
   // Only the pair and the destination are public. Two Spies can steal a batch only once.
+  // Name a witness using only public votes, handling history and previous questions.
+  function chooseWitness(S) {
+    const prior=S.projects.filter(r=>r.kind==='leak');
+    if (prior.some(r=>[S.lead,S.partner].some(i=>r.lead===i || r.partner===i))) return undefined;
+    const pool = alive(S).filter(i=>i!==S.lead && i!==S.partner && S.votes[i]);
+    const bot = i=>Number(S.botMode ? i!==0 : !!S.players[i].bot);
+    const asked = i=>prior.filter(r=>r.witness===i).length;
+    const distance = i=>(i-S.lead+S.players.length)%S.players.length;
+    return pool.sort((a,b)=>bot(a)-bot(b) || asked(a)-asked(b) ||
+      S.players[a].st.teams-S.players[b].st.teams || distance(a)-distance(b))[0];
+  }
+
+
   function resolveProject(S) {
     const { lead, partner } = S;
     const saboteurs = [S.plays.lead ? lead : null, S.plays.partner ? partner : null].filter(i => i != null);
@@ -450,7 +462,7 @@
     const order = orderFor(S, S.projects.length);
     const pool = S.adult ? stories.afterDark : stories.banter;
     const chat = fresh(S, 'sale-' + kind, pool[kind]);
-    S.projects.push({ round: S.nom, lead, partner, kind, chat, saboteurs });
+    S.projects.push({ round: S.nom, lead, partner, kind, chat, saboteurs, witness: leak ? chooseWitness(S) : undefined });
     S.ship = { lead, partner, kind };
     if (leak) S.leaks++; else S.launches++;
     for (const i of [lead, partner]) {
@@ -860,11 +872,11 @@
       adult: !!S.adult,
       // Only completed shipments release messages. Neither the script ID nor future replies are sent.
       gossip: S.adult && stories.affairs[S.affair]
-        ? stories.affairs[S.affair].scenes.slice(0, over && S.projects.length >= 3 ? 4 : Math.min(S.projects.length, 3))
+        ? stories.affairs[S.affair].scenes.slice(0, stories.beats(S.projects, over))
         : undefined,
       order: S.direct ? activeOrder(S) : undefined,
-      projects: S.direct ? S.projects.map(({ round, lead, partner, kind, chat, saboteurs }, index) =>
-        ({ round, lead, partner, kind, chat, order: orderFor(S, index),
+      projects: S.direct ? S.projects.map(({ round, lead, partner, kind, chat, saboteurs, witness }, index) =>
+        ({ round, lead, partner, kind, chat, ...(witness!=null?{witness}:{}), order: orderFor(S, index),
            ...(over ? { saboteurs: saboteurs.slice() } : {}) })) : undefined,
       stmtDone: S.stmt ? { lead: S.stmt.lead != null, partner: S.stmt.partner != null } : null,
       stmtShown: S.stmtShown,

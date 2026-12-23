@@ -1,4 +1,4 @@
-/* HR Has Entered the Chat: screens, pass-and-play, online rooms. */
+/* Internal Affairs: screens, pass-and-play, online rooms. */
 (() => {
   'use strict';
   const M = window.Mole;
@@ -56,11 +56,21 @@
   }
   const bubbleIcon = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h18q5 0 5 5v12q0 5-5 5H14l-8 5v-5q-4 0-4-5V8q0-5 5-5" fill="#ff81ab"/><path d="M16 21C4 13 12 6 16 11c4-5 12 2 0 10" fill="#351c40"/></svg>`;
   function modeHtml() {
-    const ed = edMode();
-    return `<div class="editions" role="group" aria-label="Game edition">
-      <button data-edition="starter" aria-pressed="${ed === 'starter'}">Standard<small>Sell chips · Catch Spies</small></button>
-      <button data-edition="night" aria-pressed="${ed === 'night'}">After Hours · 18+<small>Same rules, adult jokes</small></button>
-    </div>`;
+    const options = [
+      ['starter','Standard','Sell chips and catch the Spies.'],
+      ['night','After Hours · 18+','Same rules. A private affair goes public.'],
+      ['classic','Classic','Original file game with extra roles.']
+    ];
+    return `<div class="edPanel" role="group" aria-label="Game edition">${options.map(([id,title,tip]) =>
+      `<button data-edition="${id}" aria-pressed="${edMode()===id}">${title}<small>${tip}</small></button>`).join('')}</div>`;
+  }
+  function bindModes(m,redraw) {
+    m.querySelectorAll('[data-edition]').forEach(b => b.onclick = () => {
+      prefs.ed = b.dataset.edition; prefs.night = afterHours(); savePrefs(); redraw();
+    });
+  }
+  function beginLesson() {
+    closeSheet(); T = { k: 0 }; screen = 'learn'; render();
   }
   function sms(record, title) {
     return `<section class="dm"><div class="dmTop">${bubbleIcon}<b>${esc(title)}</b><span>Round ${record.round}</span></div>
@@ -208,18 +218,21 @@
     <p>The deck has 11 clean and 9 leaky files. Talk, bluff and accuse out loud: the phones only keep the secrets.</p>`;
   function howSheet(onDone) {
     const night = screen === 'game' ? Boolean(curView()?.night) : afterHours();
-    if (screen === 'game' ? curView()?.direct : salesMode()) {
-      const adult = screen === 'game' ? curView()?.adult : afterHours();
-      openSheet(`<h2>${adult ? 'After Hours · 18+' : 'Standard'} rules</h2>
-        <p>${CEO} runs Quarkwell, a company that sells AI chips. <b>Loyal Employees</b> win with 5 delivered orders. <b>Spies</b> win with 5 shipments smuggled to China.</p>
+    if (screen === 'game' ? curView()?.direct : (screen==='home' || salesMode())) {
+      const adult = screen === 'game' ? curView()?.adult : screen!=='home' && afterHours();
+      openSheet(`<h2>${adult ? 'After Hours · 18+' : 'How to play'}</h2>
+        ${screen==='home'?'<button class="go big" id="learn">Learn in one round<small>Try both sides of a theft</small></button>':''}
+        <p><b>First to five wins.</b> Loyal Employees deliver AI chips to customers. Spies smuggle them to China.</p>
         <ol class="steps">
-          <li>The team leader picks a teammate. Everyone votes. A majority approves the pair. A rejection passes the pick to the next player. ${screen !== 'game' || curView()?.runoff ? 'After two rejections, choose between the previous pair and a new one. A tie picks the new pair.' : ''}</li>
-          <li>Both choose in secret. Loyal Employees always deliver. Spies know one another and can deliver or smuggle.</li>
-          <li>Both deliver? The customer gets the chips. Even one Spy choosing to smuggle steals the entire shipment. Every order is worth one point.</li>
-          <li>After a theft, HR questions the pair. Vote to suspend one of them for two team picks, including rejected picks, or choose Nobody. The option with the most votes wins. A tie suspends nobody.</li>
+          <li><b>Pick two.</b> The leader chooses a teammate. Vote to approve the pair. If they lack a majority, the next leader picks.${screen !== 'game' || curView()?.runoff ? ' After two rejections, choose between the last pair and a new pair. A tie picks the new pair.' : ''}</li>
+          <li><b>Send the chips.</b> Both decide in private. Loyal players always deliver. Spies know each other and can deliver to earn trust. One Spy can steal the whole shipment.</li>
+          <li><b>Question a theft.</b> Hear both sides, then vote to suspend one suspect or nobody. Most votes wins. A tie suspends nobody.</li>
         </ol>
-        <p class="small">Suspended players still vote. Roles and individual decisions are revealed at the end.${adult ? ' Hensen’s affairs unfold in the staff chat. The gossip never gives away a Spy.' : ''}</p>
-        <button class="go big" id="next">Got it</button>`, (m, close) => { $('#next', m).onclick = close; }, { onClose: onDone });
+        <p class="small">Suspended players miss two team picks, even rejected ones. They can still vote.${adult ? ' Staff gossip never reveals a Spy.' : ''}</p>
+        <button class="go big" id="next">Got it</button>`, (m, close) => {
+          $('#next', m).onclick = close;
+          if ($('#learn',m)) $('#learn',m).onclick = beginLesson;
+        }, { onClose: onDone });
       return;
     }
     const pages = HOW.slice();
@@ -256,8 +269,16 @@
 
   // ---------- rendering ----------
   const app = () => $('#app');
+  let lastDecision='';
   function render() {
     const a = app();
+    const view = screen==='game' ? curView() : null;
+    const decision = view ? [view.match,view.nom,view.phase].join('/') : '';
+    const same = decision && lastDecision===decision;
+    const oldTop = window.scrollY;
+    const historyOpen = same && a.querySelector('.projects[open]');
+    const clueOpen = same && a.querySelector('.secretTip[open]');
+    lastDecision = decision;
     if (castFromHost && (!NET || NET.host)) ownCast();
     if (screen !== 'game') $('#shield')?.remove();
     if (screen === 'home') a.innerHTML = homeHtml();
@@ -266,42 +287,46 @@
     else if (screen === 'lobby') a.innerHTML = lobbyHtml();
     else if (screen === 'game') a.innerHTML = gameHtml();
     else if (screen === 'learn') a.innerHTML = learnHtml();
+    if (historyOpen && a.querySelector('.projects')) a.querySelector('.projects').open=true;
+    if (clueOpen && a.querySelector('.secretTip')) a.querySelector('.secretTip').open=true;
+    if (same && a.querySelector('.game')) a.querySelector('.game').classList.add('noReplay');
     bindScreen();
-    if (!keepScroll) window.scrollTo && window.scrollTo(0, 0);
+    if (view?.direct && !same && !document.hidden) {
+      if (view.phase==='result') buzz(35);
+      if (view.phase==='over') buzz([40,80,65]);
+    }
+    if(!keepScroll) window.scrollTo(0,same && ['vote','inquiry','result','over'].includes(view.phase) ? oldTop : 0);
     keepScroll = false;
     scheduleBots();
   }
   let keepScroll = false;
 
+  // Three staff badges use the same atlas as the table. Real player photos stay in the game.
+  function employeeCard(i,number,featured=false) {
+    const x=40*(i%4),y=40*Math.floor(i/4);
+    return `<span class="staffID" aria-hidden="true"><span class="employee"><b>QW</b><i></i>${number}</span>
+      <svg viewBox="${x+.45} ${y+.45} 39.1 39.1"><use href="#castFaces"/></svg>
+      ${featured?`<strong>${esc(Art.BASE[i].name)}</strong>`:'<span class="redacted"></span>'}<i class="bars"></i></span>`;
+  }
   function homeHtml() {
-    const saved = store.get(SAVE, null);
-    const backup = recovery();
-    const sess = savedGuest();
-    const night = afterHours();
-    const showLesson = salesMode() && !prefs.salesLearned;
-    return `<main class="home${night ? ' late' : ''}">
-      <header class="gameBrand">
-        <img class="gameLogo" src="data:image/webp;base64,/*OFFICE_LOGO*/" width="1921" height="819" fetchpriority="high" alt="CEO ${CEO} kisses a woman in his office as the stock price soars.">
-        <h1>HR Has Entered<br>the Chat</h1>
-      </header>
-      ${modeHtml()}
-      ${salesMode() ? `<p class="tag"><b>Deliver 5 orders</b> before the Spies smuggle<br>5 shipments of AI chips to China.</p>
-      ${night ? `<button class="teaser" id="preview"><span>${gossipFace(window.AfterHours.affairs[teaserIndex()].scenes[0][0][0])}</span><span><b>${esc(window.AfterHours.affairs[teaserIndex()].scenes[0][0][0])} · All Staff <small>11:48 PM</small></b>${esc(window.AfterHours.affairs[teaserIndex()].scenes[0][0][1])}<em>Sent to All Staff · Read replies →</em></span></button>` : ''}` : `
-      <p class="tag">The original file game with a Fixer, the Mailroom and special powers. Find the Spies before 5 chip secrets get out.</p>`}
-      <div class="btns">
-        ${backup && !NET ? `<button class="go big" id="recover">Restore room ${esc(backup.code)}<small>Resume hosting on this phone</small></button>` : ''}
-        ${saved && saved.phase !== 'over' ? `<button class="go big" id="resume">Resume saved game<small>${saved.night ? 'Previous After Hours · File rules' : saved.starter && !saved.direct ? 'Previous Starter rules' : edition(saved.adult, saved.starter)}</small></button>` : ''}
-        ${sess && sess.code && !NET ? `<button class="go big" id="rejoin">Rejoin room ${esc(sess.code)}</button>` : ''}
-        <button class="go big" id="online">Play with friends<small>Host, join or share one phone</small></button>
-        <button class="ghost big" id="bots">Play against bots<small>${salesMode() ? 'Pick a role or try a random deal' : 'Play Classic on your own'}</small></button>
-        ${salesMode() ? `<button class="ghost big" id="learn">${showLesson ? 'Learn in one round' : 'Replay tutorial'}<small>Catch a Spy, then try the bluff</small></button>` : ''}
-        <div class="row links"><button class="link" id="how">How to play</button><button class="link meetCast" id="roster"><span>${av(0)}${av(1)}${av(5)}</span>Meet the cast</button>
-        <button class="link" data-edition="classic" aria-pressed="${edMode() === 'classic'}">${salesMode() ? 'Classic' : '✓ Classic'}</button></div>
-      </div>
-      <p class="fine">5–10 players · 20–30 min · Fictional ${night ? 'adults' : 'cast'}</p>
+    const saved=store.get(SAVE,null), backup=recovery(), sess=savedGuest();
+    return `<main class="cover">
+      <header><div class="company"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#f7c983" stroke-width="1.8"><path d="M6 2v4M12 2v4M18 2v4M6 18v4M12 18v4M18 18v4M2 6h4M2 12h4M2 18h4M18 6h4M18 12h4M18 18h4"/><rect x="5" y="5" width="14" height="14" rx="2"/><circle cx="12" cy="12" r="3.1"/><path d="M13.5 13.5l3 3"/></svg>QUARKWELL</div>
+        <button id="how"><span aria-hidden="true">?</span>How to play</button></header>
+      <h1>Internal<br><i>Affairs</i></h1>
+      <button class="staffCards" aria-label="Meet the cast" id="roster">${employeeCard(9,'071')}${employeeCard(1,'028')}${employeeCard(7,'004',true)}</button>
+      <p class="hook">The chips are missing.<br>The paperwork is in order.</p>
+      <div class="facts">Bluffing game<i></i>5–10 players<i></i>20–30 min</div>
+      ${backup && !NET ? `<button class="resume" id="recover">Restore room ${esc(backup.code)}</button>` : ''}
+      ${sess?.code && !NET ? `<button class="resume" id="rejoin">Rejoin room ${esc(sess.code)}</button>` : ''}
+      ${saved && saved.phase !== 'over' ? '<button class="resume" id="resume">Resume saved game</button>' : ''}
+      <nav class="entry">
+        <button class="go" id="online">Host a game<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        <button class="ghost" id="join">Join with a code</button>
+      </nav>
+      <div class="extras"><button class="subtle" id="bots">Practise with bots</button><button class="subtle" id="meet">Meet the cast</button></div>
     </main>`;
   }
-
   function pubBoxHtml() {
     const draft = !sameCast(Art.castOf(), PUB);
     const tok = !!store.get(GHT, '');
@@ -429,7 +454,7 @@
     const n = L.players.length;
     const link = `${location.origin}${location.pathname}?join=${NET.code}&v=${APP_VER}`;
     return `<main class="lobby"><header class="bar"><button class="ghost sm" id="leave">Leave</button><h2>Room</h2><span></span></header>
-      <p class="modeLabel">${edition(L.night, L.starter)}${L.night ? ' · Adult comedy' : ''}</p>
+      <p class="modeLabel">${edition(L.night, L.starter)}${L.night ? '' : ''}</p>
       <div class="code"><small>Room code</small><b>${esc(NET.code)}</b><div class="share"><button class="ghost sm" id="copy">Copy invite link</button><button class="ghost sm" id="qr">Show QR</button></div></div>
       ${host && NET.room && NET.room.relays != null ? `<p class="fine netStat">v${APP_VER} · ${NET.room.relays ? 'online relays ready: ' + NET.room.relays + ' of 2' : 'relays not reachable, direct link only'}</p>` : ''}
       <p class="hint"><b>${L.players.filter(p=>p.online).length}/${n} connected</b> · ${L.players.some(p=>!p.online) ? 'Waiting for offline players to return.' : n < M.MIN ? `Need ${M.MIN - n} more${host ? ' or add bots' : ''}.` : 'Ready to play'}</p>
@@ -498,25 +523,11 @@
     return i >= 0 ? Art.avatar(i, true) : Art.role('wife');
   }
   function officeGossip(lines, label) {
-    return `<section class="salesChat adult gossip"><header>${bubbleIcon} All Staff <small>${esc(label)}</small></header>
-      ${lines.map(([author, text]) => `<div class="gLine${author === CEO ? ' boss' : ''}">
+    return `<section class="salesChat adult gossip"><header>${bubbleIcon} Staff chat <small>${esc(label)}</small></header>
+      ${lines.map(([author, text]) => author === 'System' ? `<div class="systemLine">${esc(text)}</div>` : `<div class="gLine${author === CEO ? ' boss' : ''}">
         ${gossipFace(author)}<p><b>${esc(author)}</b> ${esc(text)}</p></div>`).join('')}</section>`;
   }
-  const gossipLabel = i => i === 3 ? 'The morning after' : `Office gossip · Part ${i + 1}`;
-  function teaserIndex() {
-    const last = prefs.recentAffairs?.at(-1);
-    return last == null ? 0 : (last + 1) % window.AfterHours.affairs.length;
-  }
-  function gossipPreview() {
-    const sample = window.AfterHours.affairs[teaserIndex()].scenes;
-    if (!prefs.recentAffairs?.length) { prefs.recentAffairs = [0]; savePrefs(); }
-    openSheet(`<h2>Hensen’s group chat</h2>
-      ${officeGossip(sample[0].concat(sample[1]), '11:48 PM · 18+')}
-      <p class="small">A new scandal unfolds over the first three shipments. The gossip never gives away a Spy.</p>
-      <button class="go big" id="tryBots">Practice with bots</button>`, (m, close) => {
-      $('#tryBots', m).onclick = () => { close(); botSheet(); };
-    });
-  }
+  const gossipLabel = i => ['All staff', 'Replies', 'Later that night', 'The morning after'][i];
   function readGossip(v) {
     openSheet(`<h2>Hensen’s group chat</h2><p class="small">Public chat · Safe to show the table</p>
       ${v.gossip.map((lines, i) => officeGossip(lines, gossipLabel(i))).join('')}
@@ -525,12 +536,14 @@
   }
   function salesChat(v, record) {
     if (v.adult && v.gossip?.length) {
-      const chapter = v.phase === 'over' ? 3 : v.projects.length - 1;
-      if (v.gossip[chapter]) return officeGossip(v.gossip[chapter], gossipLabel(chapter));
+      const before = window.AfterHours.beats(v.projects.slice(0,-1), false);
+      const chapter = v.gossip.length-1;
+      return v.gossip.length > before ? officeGossip(v.gossip[chapter], gossipLabel(chapter)) : '';
     }
+    if (v.direct && v.projects.length % 2 === 0) return '';
     if (!record?.order || record.chat == null) return '';
     const pool = v.adult ? window.AfterHours.afterDark : window.AfterHours.banter;
-    const lines = pool[record.kind][record.chat];
+    const lines = pool[record.kind][record.chat % pool[record.kind].length];
     if (!lines) return '';
     const { order } = record;
     const fields = { lead: nm(v, record.lead), partner: nm(v, record.partner), client: order.customer, qty: qty(order), price: price(order) };
@@ -576,7 +589,7 @@
     if (!v.projects.length) return '';
     const over = v.phase === 'over';
     const replay = v.adult && v.gossip?.length
-      ? `<button class="link readGossip" id="readGossip">${bubbleIcon} Read Hensen’s group chat</button>` : '';
+      ? `<button class="link readGossip" id="readGossip">${bubbleIcon} Staff chat history</button>` : '';
     return `${replay}<details class="projects"><summary>${over && v.leaks ? 'Who stole the chips?' : 'Order history'} · ${v.projects.length}</summary>
       ${v.projects.slice().reverse().map((r,i) => `<div><span>#${v.projects.length - i}</span><b>${esc(nm(v,r.lead))} + ${esc(nm(v,r.partner))}</b>
       <em class="${r.kind}">${r.kind === 'clean' ? 'Delivered' : 'Stolen'}</em>
@@ -596,7 +609,7 @@
     const pair = [v.lead,v.partner];
     const prior = [...v.projects].reverse();
     const r = prior.find(r=>r.kind==='leak' && pair.some(i=>onOrder(r,i))) || prior.find(r=>pair.some(i=>onOrder(r,i)));
-    if (!r) return 'No track record yet. Watch who backs this pair.';
+    if (!r) return 'One Spy can steal the order. If you reject this pair, who would you pick?';
     const b = v.ballots.find(b=>b.round===r.round);
     const backers = b ? Object.keys(b.votes).filter(i=>b.votes[i]).map(i=>esc(nm(v,i))) : [];
     return `Order ${v.projects.indexOf(r)+1} · ${pairNames(v,[r.lead,r.partner])} · ${r.kind==='leak'?'Stolen':'Delivered'}${backers.length?`<br>Backed by ${backers.join(', ')}`:''}`;
@@ -605,45 +618,157 @@
     for (const i of [v.lead,v.partner]) {
       const lost=v.projects.filter(r=>r.kind==='leak' && onOrder(r,i));
       const different = new Set(lost.map(r=>r.lead===i?r.partner:r.lead)).size;
-      if (different>1) return `${esc(nm(v,i))}, ${lost.length} orders missing with ${different} different partners. Everybody else’s fault ah?`;
-      if (lost.length>1) return 'Same pair, another missing order. Who approved this reunion?';
+      if (different>1) return `${esc(nm(v,i))}, ${lost.length} orders missing with ${different} different partners. What should we make of that?`;
+      if (lost.length>1) return 'Same pair, another missing order. Who backed them both times?';
     }
-    const b=v.ballots.at(-1);
-    const bystander=b && v.players.findIndex((p,i)=>!p.out && !onOrder(v.ship,i) && b.votes[i]);
-    return bystander>=0 ? `${esc(nm(v,bystander))}, you backed this pair. Who do you believe now?` :
-      'You both had the chips. Why should we believe your side of the story?';
+    const bystander=v.projects.at(-1).witness;
+    if (bystander!=null && !v.players[bystander].out) {
+      const backed = v.projects.filter(r => r.kind==='leak' && v.ballots.some(b=>b.round===r.round && b.votes[bystander])).length;
+      const name=esc(nm(v,bystander));
+      if (backed>1) return `${name}, you backed ${backed} orders that went missing. Who keeps convincing you?`;
+      return `${name}, you backed them. Which one would you trust with the next order?`;
+    }
+    return 'You both signed for it. Tell us where the chips went.';
   }
   function punchline(v) {
-    if (!v.adult) return '';
-    const stolen=v.ship?.kind==='leak';
-    const suspect=v.inqShown?.who;
-    const prior=v.projects.filter(r=>onOrder(r,v.lead) && onOrder(r,v.partner));
-    let line='';
-    if(v.phase==='voted' && !v.voteShown.ok && v.blocks===1) line='Hensen · Two rejections in a row? Who gave my wife voting rights?';
-    if(v.phase==='inquired' && suspect!=null) line=`Kak HR · ${esc(nm(v,suspect))}, your access card still works. Just for the canteen.`;
-    if(v.phase==='result' && stolen && v.leaks===4) line='Mrs Juang · You losing the company also? I haven’t finished dividing the assets.';
-    else if(v.phase==='result' && !stolen && v.launches===4) line='Hensen · Everyone gets a bonus!    Finance · He means himself.';
-    else if(v.phase==='result' && prior.length===2) line=`Kak HR · ${pairNames(v,[v.lead,v.partner])} again? Who booked the ROM slot?`;
-    return line ? `<p class="quip">${line}</p>` : '';
+    if(!v.adult) return '';
+    if(v.phase==='voted' && !v.voteShown.ok && v.blocks===1 && !v.projects.length)
+      return '<p class="quip">Minutes of the meeting · No chips have moved.</p>';
+    if(v.phase==='inquired' && v.inqShown.who!=null && v.leaks===1)
+      return `<p class="quip">Kak HR · ${esc(nm(v,v.inqShown.who))}, your pass still works at the canteen.</p>`;
+    return '';
+  }
+  function receipt(v) {
+    const stolen=v.ship.kind==='leak';
+    const urgent=Math.max(v.launches,v.leaks)===4;
+    const outcome=stolen?'Smuggled':'Delivered';
+    const line=v.launches===4 && v.leaks===4 ? '4–4. The next order decides the game.' :
+      urgent ? (v.leaks===4?'One more theft and the Spies win.':'One more delivery and the Loyal Employees win.') :
+      stolen ? 'At least one of the pair is a Spy.' : 'Both chose delivery. A Spy can do that too.';
+    return `<div class="receipt ${stolen?'diverted':'received'}">
+      <div class="receiptMeta"><b>Order ${String(v.projects.length).padStart(2,'0')}</b><span>${esc(v.order.customer)} · ${price(v.order)}</span></div>
+      <h2 class="stamp">${outcome}</h2>
+      <strong>${stolen?'To China · Spies +1':'To customer · Loyal Employees +1'}</strong>
+      <div class="handled">${pairNames(v,[v.lead,v.partner])}</div></div>
+      <p class="resultReason">${line}</p>`;
+  }
+  // Facts used by both the live reveal and the keepsake. Read these only at game over.
+  function caseSummary(v) {
+    const last=v.projects.at(-1);
+    const lines=[];
+    if(last && Math.max(v.launches,v.leaks)===5){
+      const names=ids=>ids.map(i=>nm(v,i)).join(' and ');
+      if(last.kind==='leak'){
+        lines.push(`${names(last.saboteurs)} stole the final shipment.`);
+        if(last.saboteurs.length===1) {
+          const thief=last.saboteurs[0];
+          const clean=v.projects.filter(r=>r.kind==='clean' && onOrder(r,thief)).length;
+          if(clean)lines.push(`${nm(v,thief)} delivered ${clean} earlier order${clean===1?'':'s'}.`);
+        }
+      } else lines.push(`${names([last.lead,last.partner])} delivered the winning order.`);
+      const backers=v.players.map((p,i)=>({i, count:v.projects.filter(r=>r.kind==='leak' && !onOrder(r,i) && v.ballots.some(b=>b.round===r.round && b.votes[i])).length}))
+        .filter(a=>v.players[a.i].role==='eng' && a.count>=2).sort((a,b)=>b.count-a.count);
+      if(backers.length) {
+        const a=backers[0];
+        lines.push(`${nm(v,a.i)} backed ${a.count} pairs that lost chips. Still loyal.`);
+      } else if (lines.length === 1) {
+        const spy = [last.lead,last.partner].find(i=>v.players[i].role==='mole');
+        const ballot = v.ballots.find(b=>b.round===last.round);
+        if (last.kind==='clean' && spy!=null) lines.push(`${nm(v,spy)} was a Spy and chose delivery.`);
+        else if (ballot && ballot.blocks===0) lines.push('Everyone approved the final pair.');
+        else if (ballot && ballot.backs===ballot.blocks+1) lines.push('One vote decided the final pair.');
+        else if (last.kind==='leak' && last.saboteurs.length===1) {
+          const thief=last.saboteurs[0];
+          const count=v.projects.filter(r=>r.saboteurs?.includes(thief)).length;
+          if(count>1) lines.push(`${nm(v,thief)} smuggled ${count} of the 5 missing shipments.`);
+        }
+      }
+    } else lines.push(v.why);
+    return {title:v.winner==='eng'?'Loyal Employees win':v.winner==='spy'?'Spies win':'Game over', lines};
   }
   function ending(v) {
-    const last = v.projects.at(-1);
-    const spies = v.players.filter(p=>p.role==='mole');
-    let line=esc(v.why);
-    if(last && Math.max(v.launches,v.leaks)===5) {
-      if (last.kind==='leak') {
-        const names=pairNames(v,last.saboteurs);
-        const count=v.projects.filter(r=>r.kind==='clean' && onOrder(r,last.saboteurs[0])).length;
-        line=`<b>${names}</b> stole the final shipment.` + (count && last.saboteurs.length===1 ? ` They helped deliver ${count} earlier order${count===1?'':'s'}.` : '');
-      } else {
-        const b=v.ballots.find(b=>b.round===last.round);
-        line=`<b>${pairNames(v,[last.lead,last.partner])}</b> delivered the winning order.` + (b ? ` ${b.backs} backed them.` : '');
-      }
-    }
-    return `<div class="ending ${v.winner==='eng'?'goodT':'badT'}"><h2>${v.winner==='eng'?'Loyal Employees win!':v.winner==='spy'?'Spies win!':'Game over'}</h2>
-      <p>${line}</p><div class="eyebrow">The Spies</div>
-      <div class="culprits">${spies.map(p=>`<div>${av(p.av)}<b>${esc(p.name)}</b></div>`).join('')}</div></div>`;
+    const {title,lines}=caseSummary(v);
+    const spies=v.players.filter(p=>p.role==='mole');
+    return `<div class="ending ${v.winner==='eng'?'goodT':'badT'}"><span class="fileTag">Case closed · ${v.projects.length} orders</span>
+      <h2>${title}</h2><p>${esc(lines.slice(0,2).join(' '))}</p>
+      <div class="eyebrow">The Spies</div>
+      <div class="culprits">${spies.map((p,i)=>`<div style="--delay:${100+i*100}ms">${av(p.av)}<b>${esc(p.name)}</b></div>`).join('')}</div>
+      ${lines.length>2?`<p class="aside">${esc(lines[2])}</p>`:''}
+      <button id="keepsake" class="ghost big">View match card</button></div>`;
   }
+  // A finished game's public record only. No join codes, photos, tokens or hidden votes.
+  function matchCard(v) {
+    if (v.phase!=='over' || !v.direct) return;
+    const {title,lines}=caseSummary(v);
+    const spies=v.players.filter(p=>p.role==='mole');
+    const atlas=new Image();
+    atlas.src=$('#castFaces').getAttribute('href');
+    openSheet(`<h2>Match card</h2>
+      <p class="small">Includes player names and the final reveal.</p>
+      <canvas id="souvenir" width="1080" height="1350" aria-label="${esc(title)}"></canvas>
+      <p class="err" id="cardError" aria-live="polite"></p>
+      <a id="saveCard" download="Internal-Affairs.png" class="go big">Preparing…</a>`, async m=>{
+      const canvas=$('#souvenir',m), download=$('#saveCard',m);
+      try {
+        await Promise.all([atlas.decode(),document.fonts.ready]);
+        if (!m.isConnected) return;
+        const c=canvas.getContext('2d');
+        c.scale(2,2);
+        const paper='#fff6de',gold='#ffcb7e',mint='#b3d3c4',ink='#142f2e';
+        const font=(size,face='QuarkSans',weight='700')=>{c.font=weight+' '+size+'px '+face+', sans-serif';};
+        const write=(s,x,y,col=paper,align='center',width=475)=>{
+          c.fillStyle=col; c.textAlign=align; c.fillText(s,x,y,width);
+        };
+        const rule=y=>{c.fillStyle='#fcf3ce42'; c.fillRect(30,y,480,1);};
+        const wash=c.createLinearGradient(0,0,470,650);
+        wash.addColorStop(0,'#1a5049');wash.addColorStop(1,'#061e22');
+        c.fillStyle=wash;c.fillRect(0,0,540,675);
+        c.fillStyle='#ffffff06';for(let i=12;i<540;i+=26)c.fillRect(i,0,1,675);
+        font(13);write('Q U A R K W E L L',30,41,gold,'left');
+        write('CASE CLOSED     /     '+v.projects.length+' ORDERS',510,41,mint,'right');
+        rule(59);
+        font(46,'QuarkDisplay');write(title,270,120);
+        font(19);write(v.launches+' delivered    /    '+v.leaks+' smuggled',270,158,gold);
+        const gap=spies.length>=4?115:140;
+        const size=spies.length>=4?104:127;
+        const tile=atlas.naturalWidth/4;
+        font(13);write('T H E   S P I E S',270,206,mint);
+        spies.forEach((p,i)=>{
+          const n=p.av ?? i;
+          const offset=i-(spies.length-1)/2;
+          c.save(); c.translate(270+gap*offset,319); c.rotate(offset*.055);
+          c.shadowColor='#051b1b99'; c.shadowBlur=15;c.shadowOffsetY=8;
+          c.fillStyle=paper;c.beginPath();
+          c.roundRect(-size/2,-85,size,170,7);c.fill();
+          c.shadowColor='transparent';
+          c.fillStyle=ink;c.fillRect(-11,-77,22,4);
+          c.drawImage(atlas,n%4*tile+3,Math.floor(n/4)*tile+3,tile-6,tile-6,8-size/2,-65,size-16,size-16);
+          font(16); write(p.name,0,size-62,ink,'center',size-12);
+          c.fillStyle=ink;
+          for(let j=0;j<34;j++)c.fillRect(j*2.2-37,71,(j+n)%3===0?1.9:1,6);
+          c.restore();
+        });
+        const step=Math.min(45,432/Math.max(v.projects.length,1));
+        v.projects.forEach((r,i)=>{
+          const x=270+(i-(v.projects.length-1)/2)*step;
+          c.beginPath();c.roundRect(x-step*.42,431,step*.84,8,3);
+          c.fillStyle=r.kind==='clean'?'#89d9ab':'#fb8f7b';c.fill();
+        });
+        font(21);write(lines[0],270,487,paper,'center',464);
+        font(17,'QuarkSans','400');lines.slice(1).forEach((s,i)=>write(s,270,517+27*i,mint,'center',465));
+        rule(578);
+        font(35,'QuarkDisplay');write('Internal',267,633,paper,'right');
+        font(35,'QuarkDisplay','italic 700');write('Affairs',275,633,gold,'left');
+        download.href=canvas.toDataURL('image/png');
+        download.textContent='Save match card';
+      } catch(e) {
+        $('#cardError',m).textContent='Couldn’t prepare this card. Your results are still on the table.';
+        canvas.remove();download.remove();
+      }
+    });
+  }
+
+
   function pair(v) {
     return `<div class="duo">${[v.lead,v.partner].map(i => `<div>${av(v.players[i].av)}<b>${esc(nm(v,i))}</b><small>${recordFor(v,i,v.nom)}</small></div>`).join('<strong>+</strong>')}</div>`;
   }
@@ -665,9 +790,9 @@
     const alibi = earlier.find(r => r.kind === 'clean' && [r.lead, r.partner].includes(i));
     const replies = [
       `I signed for delivery. Check ${who}’s story first.`,
-      `I picked the customer. ${who}, you dare say the same?`,
-      `I sent the chips out. Ask ${who} where the lorry went.`,
-      `I delivered lah. ${who}, want to explain the detour?`
+      `I chose delivery. Did you, ${who}?`,
+      `Ask ${who} where the lorry went. I signed for delivery.`,
+      `I delivered. ${who}, what did you pick?`
     ];
     const words = prior ? `Another order went missing with ${who} on order ${earlier.indexOf(prior)+1}. Coincidence?`
       : alibi ? `I delivered to ${esc(alibi.order.customer)}. Why would I steal this one?`
@@ -686,7 +811,7 @@
           <h2>${pick ? 'Pick a teammate' : `${lead} is picking a teammate`}</h2>
           <p>${v.alternative ? `Final pick. Vote between this team and ${pairNames(v,v.alternative)}.` : pick ? 'Who do you trust with this order?' : 'You’ll vote on the pair next.'}</p></div>
           ${pick ? `<div class="pickGrid">${v.choices.map(i => `<button class="pk ${v.projects.length && v.fresh[i] ? 'freshPick':''}" data-nom="${i}">${av(v.players[i].av)}<b>${esc(nm(v,i))}</b><small>${recordFor(v,i)}</small></button>`).join('')}</div>` : ''}
-          ${hint(pick && v.projects.length && v.choices.some(i=>v.fresh[i]) ? 'Try someone on their first turn. A new pair gives everyone a new clue.' : me?.role === 'mole' ? 'You can smuggle with any teammate. Picking another Spy may draw attention.' : !v.projects.length ? 'Nobody has a track record yet. The first order gives you a clue.' : 'Look for repeat losses. Even a Spy can choose to deliver.') }`;
+          ${hint(pick && v.projects.length && v.choices.some(i=>v.fresh[i]) ? 'Try someone on their first turn. A new pair gives everyone a new clue.' : !v.projects.length ? 'Both team members choose in secret. A single Spy can steal the shipment.' : 'Look for repeat losses. Even a Spy can choose to deliver.') }`;
       }
       case 'play':
         if (me && team.includes(seat) && me.played == null) return privateMove(me.role === 'eng', local, v.order);
@@ -695,23 +820,19 @@
           <p class="small">Both must choose delivery for the customer to get the chips.</p></div>`;
       case 'result': {
         const stolen = v.ship.kind === 'leak';
-        return `<div class="say ${stolen ? 'badT' : 'goodT'}"><span class="eyebrow">${stolen ? 'Spies +1' : 'Loyal Employees +1'}</span>
-          <h2>${stolen ? 'Smuggled to China!' : 'Order delivered!'}</h2>
-          <p><b>${lead} + ${partner}</b> · ${esc(v.order.customer)} · ${price(v.order)}</p>
-          <p>${stolen ? 'At least one of the pair is a Spy.' : 'Both chose delivery. A Spy can do that too.'}</p></div>
-          ${stolen && me && (team.includes(seat) || me.role==='mole') ? `<details class="secretTip"><summary>Private · Your clue</summary>${deduction(v)}</details>` : ''}
-          ${punchline(v)}
+        return `${receipt(v)}
+          ${stolen && me ? `<details class="secretTip"><summary>Private · Your clue</summary>${deduction(v)}</details>` : ''}
           ${salesChat(v,v.projects.at(-1))}
           <button class="go big" id="cont">${stolen ? 'Question the pair' : 'Next order'}</button>`;
       }
       case 'inquiry': {
         const mine = me?.myInq;
         const btn = (id, name) => `<button class="${mine === id ? 'on' : ''}" data-iq="${id}">${name}</button>`;
-        return `<div class="say"><span class="eyebrow">HR investigation</span><h2>Who stole the chips?</h2></div>
+        return `<div class="say"><span class="eyebrow">HR investigation</span><h2>Who should sit out?</h2></div>
           <div class="bub question">${Art.avatar(7,true)}<p><b>Kak HR</b>${hrQuestion(v)}</p></div>
           ${team.filter(i => (bots && i!==seat) || v.players[i].bot).map(i=>botDefence(v,i,i===L?P:L)).join('')}
           ${bots ? hint(deduction(v)) : clockHtml(v)}
-          <p class="small">${local ? 'Show hands and tap the winning choice. ' : ''}The player with the most votes misses two team picks. A tie suspends nobody.</p>
+          <p class="small">${local ? 'Show hands and tap the winning choice. ' : ''}Most votes wins. A suspension lasts two team picks. A tie suspends nobody.</p>
           <div class="voteBtns three">${btn('lead', 'Suspend ' + lead)}${btn('partner','Suspend ' + partner)}${btn('none',local ? 'Nobody or a tie' : 'Suspend nobody')}</div>
           ${local ? '' : `<p class="wait">${v.inqd.length}/${v.players.filter(p => p.why !== 'left').length} voted</p>`}`;
       }
@@ -738,13 +859,14 @@
       <div class="meta"><span>Deadlock <i class="${v.grid >= 1 ? 'on' : ''}"></i><i class="${v.grid >= 2 ? 'on' : ''}"></i><i class="${v.grid >= 3 ? 'on' : ''}"></i></span><span>${v.deckLeft} files in the pile</span>${v.leaks >= 3 ? '<span class="warn">Fixer danger zone</span>' : ''}</div>
     </section>`;
   }
+  const picksLeft=(v,p)=>Math.max(0,p.returns-v.nom-(v.phase==='inquired'?1:0));
   function tableHtml(v) {
     return `<section class="table${v.players.length > 5 ? ' many n' + v.players.length : ''}">${v.players.map((p, i) => {
       const tags = [];
       if (i === v.lead && v.phase !== 'over') tags.push(`<em class="t lead">${v.direct ? 'Leader' : 'Lead'}</em>`);
       if (i === v.partner && v.phase !== 'over') tags.push(`<em class="t part">${v.direct ? 'Teammate' : 'Partner'}</em>`);
       if (v.mail && v.mail.clerks.includes(i) && ['mail', 'give', 'play', 'result', 'hr', 'inquiry', 'inquired'].includes(v.phase)) tags.push('<em class="t mail">Mailroom</em>');
-      if (p.susp) tags.push(`<em class="t susp">${v.direct ? 'Out · ' + (p.returns-v.nom) + ' picks' : 'Suspended'}</em>`);
+      if (p.susp) tags.push(`<em class="t susp">${v.direct ? `Out · ${picksLeft(v,p)} pick${picksLeft(v,p)===1?'':'s'}` : 'Suspended'}</em>`);
       if (p.out) tags.push(`<em class="t out">${p.why === 'left' ? 'Left' : 'Fired'}</em>`);
       if (v.online && !v.online[i] && !p.out) tags.push('<em class="t off">Offline</em>');
       const done = (v.phase === 'receipt' && v.night.receipt.done.includes(i)) || (v.phase === 'vote' && v.voted.includes(i)) || (v.phase === 'inquiry' && v.inqd.includes(i)) || (v.phase === 'roles' && v.seen.includes(i));
@@ -788,7 +910,8 @@
       case 'roles': {
         if (local) return `${roleCard(v, me)}<button class="go big" id="seen">Hide and pass on</button>`;
         const done = v.seen.includes(mySeat);
-        return `${roleCard(v, me)}${done ? `<p class="wait">Waiting for ${v.n - v.seen.length} more to check their role…</p>` : '<button class="go big" id="seen">Got it</button>'}`;
+        if (done) return `<div class="pass"><h2>Role hidden</h2><p class="wait">Waiting for ${v.n-v.seen.length} more to check their role…</p></div>`;
+        return `${roleCard(v,me)}<button class="go big" id="seen">Got it</button>`;
       }
       case 'nominate': {
         const canPick = local || mySeat === L;
@@ -805,9 +928,9 @@
         const no = alt ? 'Previous pair' : v.direct ? 'Reject pair' : 'Block';
         const head = v.direct ? `<div class="say"><div class="eyebrow">Attempt ${v.blocks+1}${alt?' · Final vote':''}</div>
           <h2>${alt?'Which pair handles it?':'Approve this pair?'}</h2>
-          ${alt ? `<div class="options"><b>New · ${pairNames(v, [L,P])}</b><b>Previous · ${pairNames(v,alt)}</b></div><p class="small">Most votes wins. A tie picks the new pair.</p>` :
+          ${alt ? `<div class="options"><b>New · ${pairNames(v, [L,P])}<small>${[L,P].map(i=>recordFor(v,i)||"First turn").join("  /  ")}</small></b><b>Previous · ${pairNames(v,alt)}<small>${alt.map(i=>recordFor(v,i)||"First turn").join("  /  ")}</small></b></div><p class="small">Most votes wins. A tie picks the new pair.</p>` :
           `${pair(v)}<p class="small">${need} approvals needed. ${esc(nm(v,next))} picks next if rejected.${v.blocks===1 && v.runoff ? ' Then vote between the two pairs.' : ''}</p>`}</div>
-          ${hint(evidence(v))}` : `<div class="say"><h2>Vote: ${lead} + ${part}?</h2><p>Back the team or block it. ${v.grid === 2 ? '<b>One more block and a random file ships by itself!</b>' : ''}</p></div>`;
+          ${alt?'':hint(evidence(v))}` : `<div class="say"><h2>Vote: ${lead} + ${part}?</h2><p>Back the team or block it. ${v.grid === 2 ? '<b>One more block and a random file ships by itself!</b>' : ''}</p></div>`;
         if (local) {
           const al = v.players.map((p, i) => i).filter((i) => !v.players[i].out);
           const all = al.every((i) => tallies[i] != null);
@@ -820,7 +943,7 @@
         }
         if (v.players[mySeat] && v.players[mySeat].out) return `${head}<p class="wait">You're out, so you can't vote.</p>`;
         const mv = me && me.myVote;
-        return `${head}<div class="voteBtns"><button class="yes huge ${mv === true ? 'on' : ''}" data-v="1">${yes}</button><button class="no huge ${mv === false ? 'on' : ''}" data-v="0">${no}</button></div>
+        return `${head}<div class="voteBtns"><button class="yes huge ${mv === true ? 'on' : ''}" data-v="1">${alt?pairNames(v,[L,P]):yes}</button><button class="no huge ${mv === false ? 'on' : ''}" data-v="0">${alt?pairNames(v,alt):no}</button></div>
           <p class="wait">${v.voted.length}/${v.players.filter((p) => !p.out).length} voted${mv != null ? '. You can still change your vote.' : ''}</p>`;
       }
       case 'voted': {
@@ -936,11 +1059,12 @@
         return `${v.direct ? ending(v) : `<div class="over ${win === 'eng' ? 'goodT' : 'badT'}"><div class="rArt">${Art.role(win === 'eng' ? 'eng' : win === 'spy' ? v.direct ? 'mole' : (v.leaks >= 5 ? 'congress' : 'fixer') : 'ceo')}</div><h2>${win === 'eng' ? 'Loyal Employees win!' : win === 'spy' ? ('Spies win!') : 'Game over'}</h2><p>${esc(v.why)}</p></div>
           ${finalChat(v)}`}
           ${v.direct ? salesChat(v,v.projects.at(-1)) : ''}
+          ${v.direct?`<div class="row caseButtons">${MODE === 'local' || (NET && NET.host) ? '<button class="go big" id="again">Play again</button>' : '<p class="wait">The host can start a new game.</p>'}<button class="ghost big" id="home">Home</button></div>`:""}
           <div class="reveals">${v.players.map((p, i) => `<span class="${p.role === 'eng' ? 'good' : 'bad'}">${av(p.av)}<b>${esc(p.name)}</b><em>${ROLE[p.role] ? ROLE[p.role].name : ''}</em></span>`).join('')}</div>
           ${v.awards && v.awards.length ? `<section class="review"><h3>${esc(CO)} performance review</h3>${v.awards.map((w) => `<div class="aw">${w.p >= 0 ? av(v.players[w.p].av) : `<span class="ceoAv">${Art.role('ceo')}</span>`}<div><b>${esc(w.title)}</b><small>${w.p >= 0 ? esc(v.players[w.p].name) : ''}</small><p>${esc(w.line)}</p></div></div>`).join('')}</section>` : ''}
           ${v.missions && v.missions.some(Boolean) ? `<section class="review"><h3>Side missions</h3>${v.players.map((p, i) => { const m = v.missions[i]; if (!m) return ''; const d = m.done === true ? '<em class="ok">Done ✓</em>' : m.done === false ? '<em class="no">Missed</em>' : '<em>Table decides</em>'; return `<div class="ms"><b>${esc(p.name)}</b><span>${esc(m.name)}: ${esc(m.text)}</span>${d}</div>`; }).join('')}</section>` : ''}
           ${v.direct ? projectLog(v) : ''}
-          <div class="row">${MODE === 'local' || (NET && NET.host) ? '<button class="go big" id="again">Play again</button>' : '<p class="wait">The host can start a new game.</p>'}<button class="ghost big" id="home">Home</button></div>`;
+          ${v.direct?"":`<div class="row">${MODE === 'local' || (NET && NET.host) ? '<button class="go big" id="again">Play again</button>' : '<p class="wait">The host can start a new game.</p>'}<button class="ghost big" id="home">Home</button></div>`}`;
       }
       default: return '';
     }
@@ -996,7 +1120,7 @@
     return `<main class="game${v.direct ? ' simple' : ''}${(MODE === 'local' ? S?.botMode : v.players.some(p => p.bot)) ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>${v.direct ? (v.phase === 'over' ? 'Final score' : v.phase === 'roles' ? 'Your role' : `Order ${Math.max(1,v.projects.length + (['result','inquiry','inquired'].includes(v.phase) ? 0 : 1))}`) : `Round ${Math.max(1,v.nom)}`}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
       ${tracksHtml(v)}${v.direct && ['roles','over'].includes(v.phase) ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Hensen’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
       ${NET?.host && v.players.some((p,i)=>!p.out && !v.online[i]) ? '<button class="link offline" id="connections">Someone is offline · Manage players</button>' : ''}
-      ${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
+      ${v.direct && v.launches===4 && v.leaks===4 && ['nominate','vote','voted','play'].includes(v.phase)?'<div class="matchPoint">4–4 · This order decides the game</div>':''}${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
   }
 
   // ---------- "Why it matters" tips during a real game ----------
@@ -1093,7 +1217,7 @@
       case 8:
         body = `<div class="say"><h2>${T.steal ? 'Spies +1' : 'Loyal Employees +1'}</h2>
           <p>${T.steal ? `${other} knows you stole it. Everyone else only knows it was one of you. What’s your alibi?` : `${other} may pick you again. You gave the other team a point to build that trust.`}</p></div>
-          <button class="go big" id="lbots">Practice with bots</button><button class="ghost big" id="lhome">Play with friends</button>`;
+          <button class="go big" id="lbots">Practice with bots</button><button class="ghost big" id="lhome">Back to home</button>`;
         break;
     }
     return `<main class="learn simple"><header class="bar"><button class="ghost sm" id="lback">${T.k ? '‹ Back' : '‹ Home'}</button><h2>Practice · ${T.k + 1}/9</h2><button class="ghost sm" id="lexit">Exit</button></header>
@@ -1112,7 +1236,7 @@
       if (b.id === 'lback') return go(T.k - 1);
       if (b.id === 'lbots' || b.id === 'lhome') {
         home(true);
-        if (b.id === 'lbots') botSheet(); else onlineSheet();
+        if (b.id === 'lbots') botSheet();
         return;
       }
       if (b.dataset.bluff) T.steal = b.dataset.bluff === 'steal';
@@ -1132,18 +1256,14 @@
     const on = (sel, f) => { const el = $(sel, a); if (el) el.onclick = f; };
     if (screen === 'learn') { bindLearn(a); return; }
     if (screen === 'home') {
-      a.querySelectorAll('[data-edition]').forEach(b => b.onclick = () => {
-        prefs.ed = b.dataset.edition; prefs.night = prefs.ed === 'night'; savePrefs(); render();
-      });
-      on('#preview', gossipPreview);
-      on('#local', () => startSetup());
-      on('#learn', () => { T = { k: 0 }; screen = 'learn'; render(); });
       on('#online', () => onlineSheet());
+      on('#join', () => onlineSheet(''));
       on('#bots', () => botSheet());
       on('#how', () => howSheet());
       on('#roster', () => meetCast());
+      on('#meet', () => meetCast());
       on('#recover', recoverRoom);
-      on('#resume', () => { const s = store.get(SAVE, null); if (s) { S = s; MODE = 'local'; holder = S.botMode ? 0 : null; tallies = {}; screen = 'game'; render(); } });
+      on('#resume', () => { const s = store.get(SAVE, null); if (s) { prefs.ed = s.adult ? 'night' : s.starter ? 'starter' : 'classic'; S = s; MODE = 'local'; holder = S.botMode ? 0 : null; tallies = {}; screen = 'game'; render(); } });
       on('#rejoin', () => { const ss = savedGuest(); if (ss) joinRoom(ss.code, ss.name, ss.av, ss.token); });
       return;
     }
@@ -1204,6 +1324,7 @@
     a.querySelectorAll('[data-hold]').forEach((b) => { b.onclick = () => { holder = +b.dataset.hold; window.__giveSel = []; render(); }; });
     on('#hide', () => { holder = null; render(); });
     on('#archive', () => archive(v));
+    on('#keepsake', () => matchCard(v));
     on('#readGossip', () => readGossip(v));
     a.querySelectorAll('[data-release]').forEach(b => b.onclick = () => doAct('release', b.dataset.release === '1'));
     on('#seen', () => doAct('seen'));
@@ -1310,7 +1431,7 @@
   function botSheet(portrait = null) {
     let botName = prefs.botName || '';
     let n = prefs.botN || 5, practiceRole = 'eng';
-    const draw = () => openSheet(`<h2>Practice with bots</h2><p class="modeLabel">${edition(afterHours(), starterOn())}</p><p class="small">${salesMode() ? 'Choose a role to lead the first round, or pick Random for a normal deal.' : 'You play one seat. Bots play the rest and move on their own.'}</p>
+    const draw = () => openSheet(`<h2>Practise with bots</h2>${modeHtml()}<p class="small">${salesMode() ? 'Choose a role to lead the first round, or pick Random for a normal deal.' : 'You play one seat. Bots play the rest and move on their own.'}</p>
       ${salesMode() ? `<div class="row practiceRoles">${[['eng','Loyal Employee'],['mole','Spy'],['any','Random']].map(([id,name])=>`<button class="${practiceRole === id ? 'go' : 'ghost'}" aria-pressed="${practiceRole === id}" data-practice="${id}">${name}</button>`).join('')}</div>` : ''}
       <div class="me"><button class="avBtn" id="pickFace" aria-label="Pick a character">${portrait == null ? Art.mystery() : av(portrait)}</button>
         <div><input id="bnm" maxlength="14" placeholder="${portrait == null ? 'Your name' : esc(Art.CHARS[portrait].name)}" value="${esc(botName)}" aria-label="Your name">
@@ -1318,6 +1439,7 @@
       <p><b>Players at the table</b></p><div class="row nums">${[5, 6, 7, 8, 9, 10].map((k) => `<button class="${k === n ? 'go' : 'ghost'}" data-bn="${k}">${k}</button>`).join('')}</div>
       <p class="err" id="berr"></p>
       <div class="row"><button class="ghost" id="bx">Cancel</button><button class="go" id="bgo">Start</button></div>`, (m, close) => {
+      bindModes(m, () => { botName = $('#bnm', m).value; draw(); });
       $('#pickFace', m).onclick = $('#chooseFace', m).onclick = () => {
         botName = $('#bnm', m).value;
         meetCast(portrait, i => { portrait = i; draw(); }, draw);
@@ -1523,7 +1645,7 @@
     openSheet(`<h2>Menu</h2><div class="col">
       <button class="ghost" id="mh">How to play</button>
       <button class="ghost" id="ml">What happened so far</button>
-      <button class="ghost" id="mt">${prefs.tips === false ? 'Turn on “Why it matters” tips' : 'Turn off “Why it matters” tips'}</button>
+      <button class="ghost" id="mt">${prefs.tips === false ? 'Show playing tips' : 'Hide playing tips'}</button>
       ${NET && NET.host ? '<button class="ghost" id="mp">Players and connections</button>' : ''}
       <button class="bad" id="mq">${MODE === 'local' ? 'Quit this game' : NET && NET.host ? 'End the room' : 'Leave the room'}</button>
       <button class="go" id="mc">Back to the game</button></div>`, (m, close) => {
@@ -1564,7 +1686,7 @@
     openSheet(`<div class="pinfo">${av(p.av)}<h2>${esc(p.name)}</h2>
       ${character ? `<div class="bio">${p.name !== character.name ? `<b>${esc(character.name)}</b>` : ''}${esc(character.line)}</div>` : ''}
       ${v.direct ? playerRecord(v,i) : ''}
-      <p>${p.out ? (p.why === 'left' ? 'Left the game.' : 'Fired. Still votes in HR inquiries.') : p.susp ? `Can vote. Back after ${p.returns-v.nom} more team pick(s).` : i === v.lead ? 'Team leader this round.' : 'In the game.'}</p>
+      <p>${p.out ? (p.why === 'left' ? 'Left the game.' : 'Fired. Still votes in HR inquiries.') : p.susp ? `Can vote. Misses ${picksLeft(v,p)} more team pick${picksLeft(v,p)===1?'':'s'}.` : i === v.lead ? 'Team leader this round.' : 'In the game.'}</p>
       ${ch.length ? `<p class="small">Background-checked by ${esc(ch.join(', '))}.</p>` : ''}
       ${host ? `<button class="bad" id="kick">Remove ${esc(p.name)} (left the game)</button>` : ''}</div>`, (m) => {
       const k = $('#kick', m); if (k) k.onclick = () => confirmSheet(`Remove ${p.name}?`, v.direct ? 'Their votes will stop counting.' : 'Use this only if they left. Their votes stop counting. If they were the Fixer, the Loyal Employees win.', 'Remove', () => hostAct(0, 'remove', i, true));
@@ -1637,7 +1759,7 @@
   // Online relay: phones on 4G often can't link directly, so moves go through a free public
   // MQTT relay (like a normal game server). Two relays at once, so one being down doesn't stop a game.
   // The direct PeerJS link is only the last backup. Anyone who knows the room code could read the moves and names.
-  const APP_VER = '2.5.0';
+  const APP_VER = '2.6.0';
   const RELAY_URL = 'wss://public.cloud.shiftr.io';
   const RELAY_URL2 = 'wss://broker.emqx.io:8084/mqtt';
   const RELAY_STALE = 120000;
@@ -1883,35 +2005,37 @@
 
   function onlineSheet(code, err) {
     const st = { name: prefs.netName || '', av: Math.floor(Math.random() * Art.CHARS.length) };
-    const draw = (note) => openSheet(`<h2>Play with friends</h2><p class="small">On separate phones? One person hosts. Everyone else joins with the code.</p>
+    const join = typeof code === 'string';
+    const draw = (note) => openSheet(`<h2>${join?'Join a game':'Host a game'}</h2>
+      <p class="small">${join?'Enter the four letters on the host’s screen.':'Choose an edition for everyone. You can add bots in the room.'}</p>
+      ${join?'':modeHtml()}
       <div class="me"><span class="avBtn mys">${Art.mystery()}</span><input id="onm" maxlength="14" placeholder="Your name" value="${esc(st.name)}" aria-label="Your name"></div>
-      <button class="${code?'ghost':'go'} big" id="hostB">Host a room<small>${edition(afterHours(), starterOn())}</small></button>
-      <div class="or">or join a friend's room</div>
-      <div class="joinRow"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" value="${esc(code || '')}" aria-label="Room code"><button class="go" id="joinB">Join</button></div>
-      <button class="ghost big" id="local">Play on one phone<small>Pass it around the table</small></button>
+      ${join ? `<div class="joinRow"><input aria-label="Room code" id="code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" value="${esc(code)}"><button class="go" id="joinB">Join</button></div>` :
+        `<button class="go big" id="hostB">Create room<small>Everyone uses their own phone</small></button>
+        <button class="ghost big" id="local">Share one phone</button>`}
       <p class="err" id="oerr" aria-live="polite">${esc(note || '')}</p>`, (m, close) => {
-      $('#local',m).onclick = () => { close(); startSetup(); };
+      bindModes(m, () => draw());
+      const pending=()=>m.querySelectorAll('input,button:not(#sx)').forEach(b=>b.disabled=true);
+      if (!join) $('#local',m).onclick = () => { close(); startSetup(); };
       const nameNow = () => ($('#onm', m).value || '').trim().slice(0, 14);
       $('#onm', m).oninput = () => { st.name = $('#onm', m).value; };
       const save = () => { prefs.netName = nameNow(); savePrefs(); };
-      const dismiss = $('#sx', m);
-      if (dismiss) dismiss.addEventListener('click', () => { if (NET?.host && !NET.room) NET = null; });
-      $('#hostB', m).onclick = () => {
+      if (!join) $('#hostB', m).onclick = () => {
         const name = nameNow(); if (!name) { $('#oerr', m).textContent = 'Type your name first.'; return; }
-        $('#local',m).disabled = $('#hostB',m).disabled = $('#joinB',m).disabled = true;
-        save(); $('#oerr', m).textContent = 'Opening a room…'; hostRoom(name, st.av, (e) => draw(netErrFull(e)));
+        pending();
+        save(); $('#oerr', m).textContent = 'Opening a room…'; hostRoom(name, st.av, (e) => { if (m.isConnected) draw(netErrFull(e)); });
       };
-      $('#joinB', m).onclick = () => {
+      if (join) $('#joinB', m).onclick = () => {
         const name = nameNow(); const c = ($('#code', m).value || '').trim().toUpperCase();
         if (!name) { $('#oerr', m).textContent = 'Type your name first.'; return; }
         if (!/^[A-Z]{4}$/.test(c)) { $('#oerr', m).textContent = 'Room codes are 4 letters.'; return; }
         code = c;
-        $('#local',m).disabled = $('#hostB',m).disabled = $('#joinB',m).disabled = true;
+        pending();
         save(); $('#oerr', m).textContent = 'Joining…';
         const old = savedGuest();
-        joinRoom(c, name, st.av, old && old.code === c && old.name === name ? old.token : token(), (e) => draw(netErrFull(e)));
+        joinRoom(c, name, st.av, old && old.code === c && old.name === name ? old.token : token(), (e) => { if (m.isConnected) draw(netErrFull(e)); });
       };
-    });
+    }, { onClose: () => { if (NET?.host && !NET.room) NET = null; } });
     draw(err);
   }
 
@@ -2080,12 +2204,7 @@
       else s.c.send({ t: 'lobby', lobby, seat: i, code: NET.code });
     });
   }
-  function render0() { // re-render without wiping an open sheet the user is reading
-    if (screen === 'game' && sheetOpen && $('#stage')) {
-      app().innerHTML = gameHtml(); bindScreen(); scheduleBots(); return;
-    }
-    render();
-  }
+  function render0() { render(); }
   function closeSheetIfStale() { /* sheets stay open; the stage updates behind them */ }
 
   // guest
@@ -2199,7 +2318,7 @@
     const j = (q.get('join') || '').toUpperCase();
     if (/^[A-Z]{4}$/.test(j) && !recovery() && savedGuest()?.code !== j) onlineSheet(j);
     else if (q.get('cast') === '1') meetCast();
-    else if (q.get('gossip') === '1' && afterHours()) gossipPreview();
+    else if (q.get('gossip') === '1' && afterHours()) onlineSheet();
     window.addEventListener('pagehide', e => {
       if (!e.persisted && NET?.host) { snapshotHost(); NET.room?.close(); }
     });

@@ -56,7 +56,10 @@ for (const yes of [0,3,4]) {
 }
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f));
 const html=read('index.html').toString();
-for(const file of ['office-logo','juangs','portraits']) assert.ok(html.includes(read('src/'+file+'.webp').toString('base64')));
+assert.ok(html.includes(read('src/staff.webp').toString('base64')));
+assert.ok(html.includes('<title>Internal Affairs</title>') && !html.includes('/*STAFF*/'));
+assert.ok(!html.includes(read('src/office-logo.webp').toString('base64')));
+assert.equal((html.match(/data:font\/woff;base64,/g)||[]).length,4);
 assert.ok(html.includes('Hensen Juang') && html.includes('Mrs Juang'));
 assert.equal(JSON.parse(read('cast.json')).cast.length,12);
 assert.ok(html.includes("const APP_VER = '"+JSON.parse(read('version.json')).v+"'"));

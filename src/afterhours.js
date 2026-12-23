@@ -136,133 +136,62 @@
       [['{client}', 'We ordered {qty} AI chips.'], ['{client}', 'Why is there one bag of sour cream and onion in the box?']]
     ]
   };
-  // Only fictional staff speak here. Three shipment results, then a closing exchange.
-  const wife = 'Mrs Juang', chio = 'Chio Bu', aunty = 'Cleaner Aunty', dino = 'Dinobu', kak = 'Kak HR';
+  // Dialogue is always between fictional staff. Nobody at the table is assigned a romance.
+  const wife='Mrs Juang', chio='Chio Bu', aunty='Cleaner Aunty', dino='Dinobu', kak='Kak HR', it='IT Raj';
   const affairs = [
-    { lover: aunty, scenes: [
-      [[ceo, 'Babe, come back to bed. My wife’s in KL.'],
-       ['Ah Beng', 'Wah, Chio Bu. You and Hensen ah?'],
-       [chio, 'I’m in KL. With his wife.']],
-      [[wife, 'Hensen, why is Cleaner Aunty in your hotel room?'],
-       [ceo, 'She was changing the sheets.'],
-       [aunty, 'After we slept together lah. Before that they were clean.']],
-      [[aunty, 'Anyway, whose green bra was under the pillow?'],
-       [dino, 'Mine. I stayed over on Monday.'],
-       [aunty, 'Girl, you left your EZ-Link card also.']],
-      [[wife, 'I’ve changed the locks.'],
-       [ceo, 'Where am I supposed to sleep?'],
-       [aunty, 'Ask Chio Bu. Only one you haven’t asked.'],
-       [chio, 'He asked.']]
+    {lover:aunty,scenes:[
+      [[ceo,'Can the hotel please stop emailing my receipts to All Staff?'],[it,'They’re coming from your scanner.']],
+      [[ceo,'Cleaner Aunty was in my room because she was cleaning.'],[aunty,'I was on leave.']],
+      [[wife,'Did you enjoy the stay?'],[aunty,'Room was nice. He snores.']],
+      [[ceo,'Can someone remove my wife from this group?'],[it,'She’s the admin.'],['System','Mrs Juang removed Hensen Juang.'],[wife,'Done.']]
     ]},
-    { lover: dino, scenes: [
-      [[ceo, 'Wear that sexy little green number to bed again tonight?'],
-       ['Ah Lian', 'Chio Bu, your green dress ah?'],
-       [chio, 'Mine’s at the dry cleaner.']],
-      [[dino, 'Hensen, I nearly died sleeping with you in that dinosaur suit.'],
-       [ceo, 'You said you were into it.'],
-       [dino, 'I said I was HOT.']],
-      [[aunty, 'He made you wear it too?'],
-       [dino, 'Wait. You slept with him?!'],
-       [aunty, 'Girl, who do you think sewed the zip?']],
-      [[wife, 'You claimed $380 for a dinosaur suit?'],
-       [ceo, 'It was for the company D&D.'],
-       [wife, 'Then why is the zip THERE?']]
+    {lover:dino,scenes:[
+      [['Ah Beng','Chio Bu, your heels are outside the boss’s suite.'],[chio,'I lent them out.']],
+      [[wife,'Dinobu, were you there last night?'],[dino,'Yes. Those aren’t my heels though.']],
+      [[ceo,'Dinobu was helping me rehearse my speech.'],[dino,'You fell asleep halfway through.']],
+      [[wife,'Did he thank you in the speech?'],[dino,'Yes. He called me his wife.']]
     ]},
-    { lover: kak, scenes: [
-      [['Ah Beng', 'Boss put “Sleepover ❤️” on the company calendar.'],
-       ['Ah Lian', 'Chio Bu confirm going.'],
-       [chio, 'I’m the one who clicked Decline.']],
-      [[wife, 'Hensen, who the hell are you sleeping with?'],
-       [ceo, 'I’d like HR present for this conversation.'],
-       [kak, 'I was present last night too, sayang.']],
-      [[kak, 'He gave me a bracelet after. It says “One & Only”.'],
-       [aunty, 'Makcik, I got one too. Turn it over.'],
-       [kak, 'Why does mine say 004?']],
-      [[wife, 'Hensen. Why did you buy twelve “One & Only” bracelets?'],
-       [ceo, 'Minimum order quantity.']]
+    {lover:kak,scenes:[
+      [[ceo,'Please accept the recurring one-to-one. Same hotel.'],['Ah Lian','You invited the whole company.']],
+      [[kak,'Everyone decline except me.'],[wife,'Is this an HR matter?'],[kak,'It is now.']],
+      [[ceo,'I cancelled the series.'],[it,'You cancelled one occurrence.'],[kak,'I’m still seeing him on Thursdays.']],
+      [[wife,'I accepted the next one.'],[ceo,'Why?'],[wife,'You’ve never planned three years ahead with me.']]
     ]},
-    { lover: dino, scenes: [
-      [['Ah Lian', 'Someone spent the night in Hensen’s suite.'],
-       ['Ah Beng', 'Chio Bu lah. Her heels were outside.'],
-       [chio, 'I lent them to someone.']],
-      [[wife, 'Dinobu, did you sleep with my husband?'],
-       [dino, 'Yes, but I wasn’t the one wearing the heels.'],
-       [chio, 'HENSEN. You stretched my fucking shoes.']],
-      [[kak, 'I told him to buy his own pair. Size 43.'],
-       [dino, 'How come you know his size?'],
-       [kak, 'We’ve been sleeping together since the D&D.']],
-      [[chio, 'Mrs Juang, you PayNow’d me double for the heels.'],
-       [wife, 'Keep it.'],
-       [wife, 'I want the lift CCTV.']]
+    {lover:dino,scenes:[
+      [['Kopi Uncle','Boss, your phone is connected to the pantry speaker.'],[ceo,'Did anyone hear that?'],['Kopi Uncle','Twice.']],
+      [[ceo,'Dinobu, please delete that voice note.'],[dino,'Then stop saying “record quarter” in bed.']],
+      [[ceo,'Please keep this within these four walls.'],[it,'Your investor call is still running.']],
+      [[wife,'The analyst report is out.'],[ceo,'And?'],[wife,'Weak performance. Strong guidance.']]
     ]},
-    { lover: aunty, scenes: [
-      [[ceo, 'Darling, your earring’s still under my pillow.'],
-       ['Ah Beng', 'Oi Chio Bu, go collect.'],
-       [chio, 'Both mine are here. Zoom in.']],
-      [[wife, 'That’s Cleaner Aunty’s earring.'],
-       [ceo, 'She dropped it while cleaning our flat.'],
-       [aunty, 'Six months we’ve been sleeping together. When have I ever cleaned your flat?']],
-      [[kak, 'Six months? He told me I was his first.'],
-       [aunty, 'You also slept with him, Makcik?'],
-       [kak, 'Every staff retreat. I organise them.']],
-      [[wife, 'Why does a chip company need a staff retreat every Thursday?'],
-       [kak, 'It doesn’t. I’ve cancelled the next 36.']]
+    {lover:aunty,scenes:[
+      [[ceo,'I left my watch at yours.'],['Wayang King','Checking the meeting rooms now, sir.']],
+      [[aunty,'It’s under my pillow.'],[ceo,'Thank you.'],[aunty,'Same side as last time.']],
+      [[wife,'I bought him that watch for our anniversary.'],[aunty,'I know. He set an alarm for it.']],
+      [[wife,'He forgot anyway.'],[aunty,'Sorry. I hit snooze.']]
     ]},
-    { lover: kak, scenes: [
-      [['Ah Lian', 'Boss bought a Cartier necklace. Who’s he sleeping with?'],
-       ['Ah Beng', 'Chio Bu just posted it on Insta.'],
-       [chio, 'I sell them. You want one?']],
-      [[ceo, 'Yes, I slept with a colleague. I’ve already disclosed it to HR.'],
-       [kak, 'Hensen. You whispered “I love you” in bed.'],
-       [kak, 'That’s not a disclosure.']],
-      [[dino, 'He told me he loved me last night too.'],
-       [kak, 'In bed?'],
-       [dino, 'In the lift. We didn’t make it to the bed.']],
-      [[wife, 'Kak, can I have a copy of his performance review?'],
-       [kak, 'Which one?'],
-       [wife, 'The one where you wrote “finishes well ahead of schedule”.']]
+    {lover:kak,scenes:[
+      [['Ah Lian','Boss put “Sleepover” on the shared calendar.'],['Ah Beng','Chio Bu?'],[chio,'I’m the one who declined.']],
+      [[wife,'Hensen, who were you with?'],[ceo,'I’d like HR present for this conversation.'],[kak,'I was present last night too.']],
+      [[kak,'He gave me a bracelet engraved “One & Only”.'],[aunty,'Turn it over.'],[kak,'004?']],
+      [[wife,'Why did you order twelve?'],[ceo,'Minimum order quantity.']]
     ]},
-    { lover: aunty, scenes: [
-      [[wife, 'Who keeps opening my front door at 2 am?'],
-       [ceo, 'Smart lock issue. IT looking into it.'],
-       ['IT Raj', 'Your wife just added me to the chat. Please don’t do this to me.']],
-      [[aunty, 'Hensen, you changed the PIN?'],
-       [ceo, 'Aunty comes early to clean.'],
-       [aunty, 'At 2 am I come to sleep with you. Cleaning starts at 8.']],
-      [[wife, 'How long has this been going on?'],
-       [aunty, 'Since he asked me to stay back for OT.'],
-       ['OT Ghost', 'He approved yours?!']],
-      [[ceo, 'Darling, why can’t I get in?'],
-       [wife, 'Smart lock issue.'],
-       ['IT Raj', 'Resolved. Closing ticket.']]
+    {lover:aunty,scenes:[
+      [[ceo,'Babe, come back to bed. My wife’s in KL.'],['Ah Beng','Chio Bu?'],[chio,'I’m in KL. With his wife.']],
+      [[aunty,'You said she was in Penang.'],[ceo,'Can we take this offline?']],
+      [[wife,'Aunty, when did this start?'],[aunty,'The day you asked me to keep an eye on him.']],
+      [[wife,'I’ve changed the locks.'],[ceo,'Where am I supposed to sleep?'],[aunty,'I’ve changed mine too.']]
     ]},
-    { lover: kak, scenes: [
-      [[ceo, 'Please accept the recurring one-to-one. Same hotel, same room.'],
-       ['Ah Lian', 'Boss, you invited All Staff.'],
-       ['Kopi Uncle', 'Breakfast included?']],
-      [[kak, 'Everyone decline except me.'],
-       [wife, 'Is HR investigating my husband?'],
-       [kak, 'No, we’ve been sleeping together since April. I’m just fixing the invite.']],
-      [[ceo, 'I deleted the whole series.'],
-       [kak, 'You deleted one occurrence.'],
-       ['Ah Lian', 'Wah, got until 2029.']],
-      [[wife, 'I accepted the next one.'],
-       [ceo, 'Why?'],
-       [wife, 'You’ve never planned three years ahead with me.']]
+    {lover:kak,scenes:[
+      [[kak,'Reminder to declare any close personal relationships at work.'],[ceo,'How close?']],
+      [[kak,'You left your shirt at my place. That close.'],[ceo,'Received, thanks.']],
+      [[wife,'He declared me as a dependent.'],[kak,'He declared me as a mentor.']],
+      [[wife,'Who approved the form?'],[kak,'I’ll recuse myself next year.']]
     ]},
-    { lover: dino, scenes: [
-      [['Kopi Uncle', 'Boss, your phone connected to the pantry speaker.'],
-       [ceo, 'What did you hear?'],
-       ['Kopi Uncle', 'Nothing. We all heard it twice.']],
-      [[dino, 'Hensen, delete my voice note.'],
-       [wife, 'What voice note?'],
-       [dino, 'I asked him to stop saying “another record quarter” every time we sleep together.']],
-      [[ceo, 'Can everyone please keep this within these four walls?'],
-       ['IT Raj', 'Your mic is still live.'],
-       ['Ah Beng', 'Investor call got 800 people, boss.']],
-      [[wife, 'Anyone recorded the call?'],
-       [ceo, 'Please don’t.'],
-       [wife, 'Too late. I’m reading the analyst report. “Weak performance, strong guidance.”']]
+    {lover:dino,scenes:[
+      [[ceo,'Who changed my home address in the taxi app?'],[it,'It learns from where you spend the night.']],
+      [[dino,'That’s my block.'],[ceo,'I can explain.'],[dino,'Use the side gate.']],
+      [[wife,'Does the guard know him?'],[dino,'He has a season parking pass.']],
+      [[ceo,'I’m coming home.'],[wife,'Let’s see where it takes you.']]
     ]}
   ];
 
@@ -276,41 +205,16 @@
     return pool[Math.floor(roll * pool.length)];
   }
 
-  const afterDark = {
-    clean: [
-      [[ceo, 'Room 812. Wear what you wore last night.'], ['Sales', 'Hensen, {client} is in this chat.'], ['{client}', 'I know. I’m in 812.']],
-      [['Finance', 'The {price} landed.'], [ceo, 'I just came.'], ['HR', 'We’ve discussed this. Say “arrived”.']],
-      [[ceo, 'That was the best performance I’ve seen in bed.'], ['HR', 'Boardroom, Hensen.'], [ceo, 'No, the boardroom was yesterday.']],
-      [[ceo, 'I want to thank everyone who stayed late.'], ['Security', 'Especially whoever set off the motion sensor in the stationery cupboard.']],
-      [[ceo, 'My wife thinks I’m in Tokyo closing this deal.'], ['Mrs Juang', 'I’m at arrivals. Take your time.']],
-      [['Finance', 'Why is there a king suite on the client bill?'], [ceo, 'We were negotiating terms.'], ['{client}', 'We signed over Zoom.']],
-      [[ceo, 'Give {lead} and {partner} a raise.'], ['HR', 'In salary, correct?'], [ceo, 'I hate that you have to ask.']],
-      [[ceo, 'Is it too late to pull out?'], ['Legal', 'The contract is signed.'], [ceo, 'Wrong chat.']],
-      [['{client}', 'Excellent service. We’ll come again.'], ['HR', 'Hensen, I can see you typing. Don’t.']],
-      [['HR', 'Who booked the two-hour hotel stay as a sales demo?'], [ceo, 'It was a hands-on session.'], ['Finance', 'You claimed twelve minutes.']],
-      [[ceo, 'The team deserves a proper bonus.'], ['Finance', 'Finally.'], [ceo, 'Sorry. Autocorrect. I meant booze.']],
-      [[ceo, 'Open the champagne. We just made {price}.'], ['Mrs Juang', 'We made half that. Check your email.']],
-      [['HR', 'The client loved the presentation.'], ['IT', 'Next time, stop sharing before you open Tinder.']],
-      [[ceo, 'Great work. I’m getting us a bigger office.'], ['HR', 'Please start with frosted glass. We can see everything.']]
-    ],
-    leak: [
-      [[ceo, 'WHERE THE FUCK ARE MY CHIPS?'], ['Logistics', 'Beijing.'], [ceo, 'WHY DID I GET A THANK-YOU CARD?']],
-      [[ceo, 'We’re missing {price} in chips. Who got rich?'], ['HR', '{lead} and {partner}, please move the matching Porsches out of the fire lane.']],
-      [[ceo, 'Who screwed me on this deal?'], ['HR', 'Professionally?'], [ceo, 'Yes.'], ['HR', 'That narrows it down.']],
-      [['{client}', 'Your CEO promised to deliver personally.'], ['Mrs Juang', 'He’s been promising me that for years.']],
-      [[ceo, 'Come over. My wife’s out.'], ['Security', 'This is the incident channel.'], ['Mrs Juang', 'Leave it here. It’s an incident.']],
-      [['HR', 'Whoever sold the chips on Carousell, take the listing down.'], ['HR', 'And for fuck’s sake, remove “meet at office lobby”.']],
-      [['Security', 'We need the hotel footage from last night.'], [ceo, 'How much to make this go away?'], ['Security', 'We meant the loading bay.']],
-      [[ceo, 'How the hell is China launching our chip before we do?'], ['Sales', 'To be fair, they picked it up themselves.']],
-      [['Finance', 'We lost {price}.'], [ceo, 'I’ll take full responsibility.'], ['HR', 'He’s changed the group name to “Full Responsibility” and left.']],
-      [[ceo, 'Search every bloody bag.'], ['Security', 'Even the pink one under your desk?'], [ceo, 'The chips aren’t that small.']],
-      [[ceo, 'Who gave the buyer my private number?'], ['HR', 'You put it on the invoice.'], [ceo, 'That’s my burner for affairs.']],
-      [['{client}', 'Are we getting screwed here?'], ['Legal', 'We prefer “unexpected change of destination”.']],
-      [[ceo, 'Get {lead} and {partner} in my office. Now.'], ['HR', 'Door open this time, please.']],
-      [['Security', 'Someone flew the chips to Shanghai in a suitcase.'], [ceo, 'Economy?'], ['Finance', 'Business. They claimed the fucking miles.']]
-    ]
-  };
-  const data = { ceo, orders, banter, afterDark, affairs, pickAffair, threads, incidents };
+  // Keep archived chat indices usable without repeating the story between its four beats.
+  const afterDark = banter;
+  function beats(projects, over) {
+    if (!projects.length) return 0;
+    if (over && projects.length >= 4) return 4;
+    const missing=projects.filter(r=>r.kind==='leak').length;
+    if (Math.max(missing,projects.length-missing)>=4) return 3;
+    return projects.length>=3 ? 2 : 1;
+  }
+  const data = { beats, ceo, orders, banter, afterDark, affairs, pickAffair, threads, incidents };
   if (typeof module !== 'undefined' && module.exports) module.exports = data;
   else root.AfterHours = data;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,1 +1,65 @@
-{"v":1,"cast":[{"name":"Chio Bu","line":"Alice said “Can help?” Six guys cancelled their leave.","img":null},{"name":"Cleaner Aunty","line":"“I mop floor only. Why you two under the table?”","img":null},{"name":"Ah Lian","line":"“You CC my boss? I CC your mother.”","img":null},{"name":"Tiong Bu","line":"“Hensen said he’s single. I asked his wife.”","img":null},{"name":"Dinobu","line":"“Laugh what? Your boyfriend liked my story.”","img":null},{"name":"Ah Beng","line":"“Where got rude? I put ‘kind regards’ what.”","img":null},{"name":"MC King","line":"On MC for back pain. Tagged at a foam party in Bali.","img":null},{"name":"Kak HR","line":"“This stays between us.” Creates a group chat.","img":null},{"name":"Kopi Uncle","line":"“Kopi O kosong. Same as your bonus.”","img":null},{"name":"IT Raj","line":"Saw your search history. Calls you Sir now.","img":null},{"name":"Wayang King","line":"Replied “Noted” at 2 am. Scheduled it at 5 pm.","img":null},{"name":"OT Ghost","line":"Died in 2022. Still waiting for her off-in-lieu.","img":null}]}
+{
+  "v": 1,
+  "cast": [
+    {
+      "name": "Chio Bu",
+      "line": "Has never missed a meeting she organised.",
+      "img": null
+    },
+    {
+      "name": "Cleaner Aunty",
+      "line": "Has a key to every office.",
+      "img": null
+    },
+    {
+      "name": "Ah Lian",
+      "line": "Saves the first version of every email.",
+      "img": null
+    },
+    {
+      "name": "Tiong Bu",
+      "line": "Remembers exactly who was at dinner.",
+      "img": null
+    },
+    {
+      "name": "Dinobu",
+      "line": "Knows where the spare access cards are.",
+      "img": null
+    },
+    {
+      "name": "Ah Beng",
+      "line": "Always offers to drive.",
+      "img": null
+    },
+    {
+      "name": "MC King",
+      "line": "On medical leave. Available for lunch.",
+      "img": null
+    },
+    {
+      "name": "Kak HR",
+      "line": "Keeps a second set of minutes.",
+      "img": null
+    },
+    {
+      "name": "Kopi Uncle",
+      "line": "Knows who ordered two coffees.",
+      "img": null
+    },
+    {
+      "name": "IT Raj",
+      "line": "Restores deleted messages on request.",
+      "img": null
+    },
+    {
+      "name": "Wayang King",
+      "line": "Gets in just before the boss.",
+      "img": null
+    },
+    {
+      "name": "OT Ghost",
+      "line": "Last to leave. Usually.",
+      "img": null
+    }
+  ]
+}

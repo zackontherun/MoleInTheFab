@@ -1,4 +1,4 @@
-/* HR Has Entered the Chat art: illustrated cast portraits and SVG role badges. */
+/* Internal Affairs art: illustrated cast portraits and SVG role badges. */
 var Art = (() => {
   const svg = (inner, vb = '0 0 40 40', cls = '') => `<svg viewBox="${vb}" aria-hidden="true"${cls ? ` class="${cls}"` : ''}>${inner}</svg>`;
   // big shiny chibi eyes, blush and a small smile
@@ -95,20 +95,20 @@ var Art = (() => {
     return s;
   }
 
-  // Portrait order follows the four columns of portraits.webp, left to right.
+  // Portrait order follows the top three rows of staff.webp, left to right.
   const CHARS = [
-    { name: 'Chio Bu', line: 'Alice said “Can help?” Six guys cancelled their leave.' },
-    { name: 'Cleaner Aunty', line: '“I mop floor only. Why you two under the table?”' },
-    { name: 'Ah Lian', line: '“You CC my boss? I CC your mother.”' },
-    { name: 'Tiong Bu', line: '“Hensen said he’s single. I asked his wife.”' },
-    { name: 'Dinobu', line: '“Laugh what? Your boyfriend liked my story.”' },
-    { name: 'Ah Beng', line: '“Where got rude? I put ‘kind regards’ what.”' },
-    { name: 'MC King', line: 'On MC for back pain. Tagged at a foam party in Bali.' },
-    { name: 'Kak HR', line: '“This stays between us.” Creates a group chat.' },
-    { name: 'Kopi Uncle', line: '“Kopi O kosong. Same as your bonus.”' },
-    { name: 'IT Raj', line: 'Saw your search history. Calls you Sir now.' },
-    { name: 'Wayang King', line: 'Replied “Noted” at 2 am. Scheduled it at 5 pm.' },
-    { name: 'OT Ghost', line: 'Died in 2022. Still waiting for her off-in-lieu.' },
+    { name: 'Chio Bu', line: 'Has never missed a meeting she organised.' },
+    { name: 'Cleaner Aunty', line: 'Has a key to every office.' },
+    { name: 'Ah Lian', line: 'Saves the first version of every email.' },
+    { name: 'Tiong Bu', line: 'Remembers exactly who was at dinner.' },
+    { name: 'Dinobu', line: 'Knows where the spare access cards are.' },
+    { name: 'Ah Beng', line: 'Always offers to drive.' },
+    { name: 'MC King', line: 'On medical leave. Available for lunch.' },
+    { name: 'Kak HR', line: 'Keeps a second set of minutes.' },
+    { name: 'Kopi Uncle', line: 'Knows who ordered two coffees.' },
+    { name: 'IT Raj', line: 'Restores deleted messages on request.' },
+    { name: 'Wayang King', line: 'Gets in just before the boss.' },
+    { name: 'OT Ghost', line: 'Last to leave. Usually.' },
   ];
   // custom cast: names, lines and photos the owner set on their phone (or the host's, in an online room)
   const BASE = CHARS.map((c) => ({ name: c.name, line: c.line }));
@@ -134,21 +134,20 @@ var Art = (() => {
     return svg(`<g clip-path="url(#avc)">${face}</g>`);
   };
 
-  // Big role portraits (80x80): the same chibi people at double size, with props
+  // The two classic-only roles retain their original badges.
   const big = (bg, p, extra = '') => `<circle cx="40" cy="40" r="39" fill="${bg}"/><g clip-path="url(#pcc)"><g transform="translate(0 2) scale(2)">${person(p)}</g>${extra}</g>`;
+  const staffPortrait = column => `<g clip-path="url(#pcc)"><g transform="scale(2)"><use href="#castFaces" x="${-40*column}" y="-120"/></g></g>`;
   const R = {
-    eng: big('#bde0fe', { hair: 'short', hc: '#4a3426', skin: SKIN[1], top: 'lab', tc: '#3a86ff', head: 'goggles', mouth: 'grin' },
-      `<g transform="rotate(-12 64 64)"><rect x="56" y="54" width="16" height="20" rx="2" fill="#c8a165"/><rect x="58.5" y="57" width="11" height="15" fill="#fff"/><path d="M60.5 61h7M60.5 64.5h7M60.5 68h5" stroke="#9aa9b8" stroke-width="1.2"/><rect x="61" y="52" width="6" height="4" rx="1" fill="#8a96a3"/></g>`),
-    mole: big('#ffadad', { hair: 'short', hc: '#2b2b2b', skin: SKIN[2], top: 'hoodie', tc: '#2b2d42', head: 'beanie', hatc: '#3d405b', gear: ['shades'], mouth: 'smirk' },
-      `<g transform="rotate(-20 62 64)"><rect x="56" y="58" width="12" height="17" rx="2.5" fill="#ffd166" stroke="#b8862f" stroke-width="1.3"/><rect x="59" y="54" width="6" height="5" fill="#adb5bd"/><path d="M60 63h4M60 66h4" stroke="#b8862f" stroke-width="1.2"/></g><ellipse cx="60" cy="74" rx="5.5" ry="4.2" fill="${SKIN[2]}"/>`),
+    eng: staffPortrait(2),
+    mole: staffPortrait(3),
     fixer: big('#cdb4db', { back: 'waves', hair: 'side', hc: '#6b1d2f', skin: SKIN[0], top: 'trench', tc: '#c8a165', head: 'fedora', eyes: 'wink', mouth: 'smirk', gear: ['earring'] },
       `<g transform="translate(58 56)"><rect x="0" y="0" width="14" height="10" rx="2" fill="#2b2d42"/><path d="M4 0v-2.4h6V0" stroke="#2b2d42" stroke-width="1.6" fill="none"/><rect x="5.6" y="3.6" width="2.8" height="2.4" rx=".6" fill="#ffd166"/></g>`),
     congress: big('#c7e8d5', { hair: 'white', hc: '#f1f1f1', skin: SKIN[1], top: 'bowtie', tc: '#1d3557', gear: ['bigglasses', 'mustache'], mouth: 'o' },
       `<rect x="6" y="64" width="68" height="16" rx="3" fill="#8d5a3b"/><rect x="6" y="64" width="68" height="4.5" rx="2" fill="#a86f4b"/><rect x="26" y="68.6" width="28" height="7" rx="1.2" fill="#e9d6b8"/><text x="40" y="73.8" font-size="4.6" text-anchor="middle" fill="#5a3b26" font-family="sans-serif" font-weight="700">SEN. HOOT</text><g transform="rotate(-30 64 56)"><rect x="56" y="51" width="15" height="8" rx="2" fill="#6b3f26"/><rect x="62" y="58" width="3" height="11" rx="1.5" fill="#6b3f26"/></g>`),
-    ceo: '<g clip-path="url(#pcc)"><use href="#juangs"/></g>',
-    wife: '<g clip-path="url(#pcc)"><use href="#juangs" x="-80"/></g>',
+    ceo: staffPortrait(0),
+    wife: staffPortrait(1),
   };
-  const DEFS = `<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true"><defs><image id="juangs" href="data:image/webp;base64,/*JUANGS*/" width="160" height="80"/><image id="castFaces" href="data:image/webp;base64,/*PORTRAITS*/" width="160" height="120"/><linearGradient id="wv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".35" stop-color="#9ad7ff"/><stop offset=".7" stop-color="#b9ffb0"/><stop offset="1" stop-color="#ffe59a"/></linearGradient><clipPath id="avc" clipPathUnits="userSpaceOnUse"><circle cx="20" cy="20" r="19.5"/></clipPath><clipPath id="pcc" clipPathUnits="userSpaceOnUse"><circle cx="40" cy="40" r="39"/></clipPath></defs></svg>`;
+  const DEFS = `<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true"><defs><image id="castFaces" href="data:image/webp;base64,/*STAFF*/" width="160" height="160"/><linearGradient id="wv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset=".35" stop-color="#9ad7ff"/><stop offset=".7" stop-color="#b9ffb0"/><stop offset="1" stop-color="#ffe59a"/></linearGradient><clipPath id="avc" clipPathUnits="userSpaceOnUse"><circle cx="20" cy="20" r="19.5"/></clipPath><clipPath id="pcc" clipPathUnits="userSpaceOnUse"><circle cx="40" cy="40" r="39"/></clipPath></defs></svg>`;
   const role = (k) => svg(R[k], '0 0 80 80', 'portrait');
 
   // files and track icons
