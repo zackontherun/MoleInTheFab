@@ -1046,3 +1046,520 @@ button.ng-file:active:not(:disabled){transform:translateY(2px) rotate(-.6deg)}
 .ng-case__hr{width:min(120px,32vw)}
 .ng-case--inquiry .ng-case__hr{width:min(108px,29vw);margin-top:26px}
 .ng-evidence__card--clash .ng-evidence__say{text-decoration:underline wavy rgba(214,40,70,.45) 1px;text-underline-offset:5px}
+
+/* =====================================================================
+   ROUND 4 — three editions you can tell apart at a glance, phase moods,
+   endings with their own staging, and no dead space
+   ===================================================================== */
+
+/* ---------- edition palettes: main.game.ed-starter / ed-classic / ed-afterhours ---------- */
+main.game{--ea:94,234,212;--eb:96,165,250;--eT:#9ff3e6;--ph-bg:linear-gradient(transparent,transparent)}
+main.game.ed-classic{--ea:255,196,110;--eb:46,160,112;--eT:#ffe1a6}
+main.game.ed-afterhours{--ea:255,77,196;--eb:150,110,255;--eT:#ffb8ec}
+/* phase light, layered under every edition's glass */
+main.game.ph-vote,main.game.ph-nominate{--ph-bg:radial-gradient(80% 22% at 50% 0%,rgba(255,138,80,.2),transparent 72%)}
+main.game.ph-play{--ph-bg:radial-gradient(90% 28% at 50% 100%,rgba(62,224,161,.1),transparent 72%)}
+main.game.ph-inquiry,main.game.ph-hr,main.game.ph-inquired{--ph-bg:radial-gradient(90% 30% at 50% 0%,rgba(180,120,255,.26),transparent 70%),radial-gradient(60% 26% at 0% 40%,rgba(255,45,111,.13),transparent 70%)}
+main.game.ph-roles{--ph-bg:radial-gradient(70% 40% at 50% 35%,rgba(255,201,120,.12),transparent 70%)}
+main.game.ph-vote>.stage,main.game.ph-nominate>.stage{outline:1px solid rgba(255,150,90,.28);outline-offset:4px}
+main.game.ph-inquiry>.stage,main.game.ph-hr>.stage{outline:1px solid rgba(190,140,255,.32);outline-offset:4px}
+
+/* Starter: cool teal and blue night, soft and friendly */
+main.game.ed-starter>.stage{border-radius:24px;
+  background:var(--ph-bg),radial-gradient(140% 55% at 0% 0%,rgba(94,234,212,.12),transparent 60%),radial-gradient(110% 50% at 100% 100%,rgba(96,165,250,.11),transparent 62%),
+   linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.015) 42%,rgba(255,255,255,.03)),rgba(6,18,32,.86);
+  box-shadow:var(--ng-shadow),inset 0 1px 0 rgba(200,255,250,.16),inset 0 0 0 1px rgba(94,234,212,.22)}
+main.game.ed-starter>.stage::before{background:linear-gradient(90deg,transparent,rgba(160,255,240,.7),transparent)}
+main.game.ed-starter .race{box-shadow:var(--ng-shadow),inset 0 1px 0 rgba(200,255,250,.14),inset 0 0 0 1px rgba(94,234,212,.2)}
+main.game.ed-starter .bar h2{text-shadow:0 0 24px rgba(94,234,212,.45)}
+
+/* Classic: the boardroom — deep green panelling framed in brass */
+main.game.ed-classic>.stage{border-radius:12px;
+  background:var(--ph-bg),radial-gradient(120% 34% at 50% 0%,rgba(255,196,110,.14),transparent 62%),repeating-linear-gradient(90deg,rgba(255,226,170,.024) 0 1px,transparent 1px 26px),
+   linear-gradient(180deg,rgba(18,42,32,.94),rgba(8,20,15,.95));
+  box-shadow:var(--ng-shadow),inset 0 0 0 1px rgba(255,206,130,.62),inset 0 0 0 5px rgba(8,18,13,.92),inset 0 0 0 6px rgba(255,206,130,.24)}
+main.game.ed-classic>.stage::before{left:34%;right:34%;top:-1px;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,#9a6b22,#ffe3a0,#9a6b22)}
+main.game.ed-classic>.stage::after{content:'';position:absolute;inset:11px;pointer-events:none;border-radius:4px;
+  --c:rgba(255,206,130,.75);
+  background:linear-gradient(var(--c),var(--c)) 0 0/16px 1.5px,linear-gradient(var(--c),var(--c)) 0 0/1.5px 16px,
+   linear-gradient(var(--c),var(--c)) 100% 0/16px 1.5px,linear-gradient(var(--c),var(--c)) 100% 0/1.5px 16px,
+   linear-gradient(var(--c),var(--c)) 0 100%/16px 1.5px,linear-gradient(var(--c),var(--c)) 0 100%/1.5px 16px,
+   linear-gradient(var(--c),var(--c)) 100% 100%/16px 1.5px,linear-gradient(var(--c),var(--c)) 100% 100%/1.5px 16px;background-repeat:no-repeat}
+main.game.ed-classic .race{border-radius:12px;background:radial-gradient(100% 80% at 50% 0%,rgba(255,196,110,.1),transparent 70%),linear-gradient(180deg,rgba(18,40,31,.94),rgba(9,21,16,.95));
+  box-shadow:var(--ng-shadow),inset 0 0 0 1px rgba(255,206,130,.5),inset 0 0 0 4px rgba(8,18,13,.9),inset 0 0 0 5px rgba(255,206,130,.18)}
+main.game.ed-classic .race strong{color:#ecd7ae}
+main.game.ed-classic .bar h2{color:#ffe7b8;text-shadow:0 1px 0 #5a3a0a,0 0 22px rgba(255,190,90,.5)}
+main.game.ed-classic .bar .ghost.sm{border-radius:10px;color:#ffe7b8;background:linear-gradient(180deg,rgba(255,206,130,.14),rgba(255,206,130,.04));box-shadow:inset 0 0 0 1px rgba(255,206,130,.5),inset 0 1px 0 rgba(255,236,190,.2)}
+main.game.ed-classic .eyebrow,main.game.ed-classic .fileTag{color:#ffd27a!important}
+main.game.ed-classic .pl:not([class*=ng-ring--])>svg{box-shadow:0 0 0 1.5px rgba(255,206,130,.6),0 6px 14px -4px rgba(0,0,0,.7)}
+main.game.ed-classic .ng-meta{color:#cbbf9f}
+
+/* After Hours: neon magenta and violet, late night, rain on the glass */
+main.game.ed-afterhours>.stage{border-radius:28px;
+  background:var(--ph-bg),radial-gradient(120% 42% at 50% 0%,rgba(255,77,196,.18),transparent 60%),radial-gradient(90% 40% at 100% 100%,rgba(120,80,255,.18),transparent 65%),
+   repeating-linear-gradient(104deg,rgba(220,200,255,.03) 0 1px,transparent 1px 11px),linear-gradient(180deg,rgba(30,9,46,.9),rgba(13,5,24,.93));
+  box-shadow:0 0 0 1px rgba(255,90,200,.62),0 0 22px -4px rgba(255,77,196,.6),0 0 60px -18px rgba(140,90,255,.75),var(--ng-shadow),inset 0 1px 0 rgba(255,200,240,.2),inset 0 0 34px -12px rgba(255,77,196,.4)}
+main.game.ed-afterhours>.stage::before{left:14%;right:14%;height:1.5px;background:linear-gradient(90deg,transparent,#ff7ad9,#b49cff,transparent)}
+main.game.ed-afterhours .race{border-radius:22px;background:linear-gradient(180deg,rgba(34,10,50,.9),rgba(16,6,28,.92));
+  box-shadow:0 0 0 1px rgba(180,130,255,.5),0 0 20px -6px rgba(150,110,255,.65),var(--ng-shadow),inset 0 1px 0 rgba(255,210,250,.16)}
+main.game.ed-afterhours .race strong{color:#e6d4ff}
+main.game.ed-afterhours .bar h2{color:#fff;font-style:italic;text-shadow:0 0 3px #ffd6f4,0 0 12px #ff4dc4,0 0 30px #b44dff}
+main.game.ed-afterhours .bar .ghost.sm{border-radius:999px;color:#ffd6f4;background:rgba(40,10,54,.75);box-shadow:inset 0 0 0 1px rgba(255,120,220,.6),0 0 14px -4px rgba(255,77,196,.7)}
+main.game.ed-afterhours .eyebrow,main.game.ed-afterhours .fileTag{color:#ff9be0!important}
+main.game.ed-afterhours .pl:not([class*=ng-ring--])>svg{box-shadow:0 0 0 1.5px rgba(255,120,220,.6),0 0 12px -2px rgba(255,77,196,.5),0 6px 14px -4px rgba(0,0,0,.7)}
+main.game.ed-afterhours .ng-meta{color:#cdb6e6}
+
+/* ---------- the avatar strip: centred rows, never a hole ---------- */
+.table.many,.practice .table.many{display:flex!important;flex-wrap:wrap;justify-content:center;column-gap:0;row-gap:8px;--cols:5}
+.table.many.n6{--cols:6}.table.many.n7,.table.many.n8{--cols:4}.table.many.n9,.table.many.n10{--cols:5}
+.table.many>.pl{flex:0 0 calc(100% / var(--cols));max-width:calc(100% / var(--cols));padding-inline:2px}
+
+/* ---------- no dead space ---------- */
+.ng-centre{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}
+.game>.stage>.ng-centre{flex:1 0 auto;margin-block:8px}
+.game>.stage>.ng-centre~:is(.go,.voteBtns,.deliver,.sabotage){margin-top:0}
+/* the role card fills the panel instead of floating above a gap */
+.game>.stage>.fx-flip{flex:1 0 auto;display:flex;flex-direction:column}
+.game>.stage>.fx-flip>.fx-flip-in{flex:1}
+.game>.stage>.fx-flip .fx-back,.game>.stage>.fx-flip .roleCard{display:grid;align-content:center}
+.game>.stage>.fx-flip~:is(.go,button){margin-top:16px}
+/* the ticket grows into tall screens */
+@media(min-height:760px){
+ .game>.stage>.ng-hero-item:not(.ng-hero-item--compact) .ng-hero-item__ticket{--stub:96px;min-height:160px;padding-block:20px}
+ .game>.stage>.ng-hero-item:not(.ng-hero-item--compact) .ng-hero-item__chip{width:66px;height:66px}
+ .game>.stage>.ng-hero-item:not(.ng-hero-item--compact) .ng-hero-item__val{font-size:clamp(42px,12.5vw,56px)}
+ .game>.stage>.ng-hero-item:not(.ng-hero-item--compact) .ng-hero-item__cust{font-size:22px}
+ .game>.stage>.ng-hero-item:not(.ng-hero-item--compact):has(.ng-hero-item__pair) .ng-hero-item__ticket{padding-bottom:34px}
+ .game>.stage>.ng-hero-item:not(.ng-hero-item--compact) .ng-hero-item__who>svg{width:min(108px,28vw)}
+ .game>.stage>.ng-hero-item:not(.ng-hero-item--compact) .ng-hero-item__plus{margin-top:calc(min(108px,28vw) / 2 - 15px)}
+ .game>.stage>.ng-hero-item:not(.ng-hero-item--compact) .ng-hero-item__who small{font-size:16px}
+ .game>.stage>.files.two .ng-file{min-height:150px}
+}
+/* a lit floor under the pair, tinted by edition */
+.game>.stage>.ng-hero-item::after{content:'';position:absolute;left:8%;right:8%;bottom:-4px;height:44px;z-index:-1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(var(--ea,255,206,130),.26),rgba(var(--ea,255,206,130),.06) 60%,transparent)}
+main.game.ed-starter>.stage>.ng-hero-item::before{background:radial-gradient(60% 46% at 50% 50%,rgba(94,234,212,.12),transparent 72%),radial-gradient(46% 30% at 50% 40%,rgba(255,196,110,.1),transparent 72%)}
+main.game.ed-afterhours>.stage>.ng-hero-item::before{background:radial-gradient(60% 46% at 50% 50%,rgba(255,77,196,.14),transparent 72%),radial-gradient(46% 30% at 50% 40%,rgba(150,110,255,.12),transparent 72%)}
+
+/* ---------- shipment in transit ---------- */
+.ng-transit{position:relative;isolation:isolate;display:grid;grid-template-columns:auto minmax(60px,1fr) auto;align-items:center;gap:4px;margin:14px 0;padding:18px 4px 12px;text-align:center}
+.game>.stage>.ng-transit{flex:1 0 auto;align-content:center;margin-block:8px}
+.ng-transit::before{content:'';position:absolute;left:-16px;right:-16px;top:0;bottom:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 40% at 50% 52%,rgba(255,196,110,.14),transparent 72%),radial-gradient(44% 10% at 50% 78%,rgba(0,0,0,.35),transparent 75%)}
+.ng-transit>:first-child,.ng-transit>:last-child,.ng-transit__who{display:grid;justify-items:center;gap:6px;min-width:0;max-width:30vw}
+.ng-transit>:first-child>svg,.ng-transit>:last-child>svg,.ng-transit__who>svg,.ng-transit__who img{width:min(84px,22vw);height:auto;aspect-ratio:1;border-radius:50%;background:#1a2335;
+  box-shadow:0 0 0 3px #0c1322,0 0 0 5.5px var(--gold),0 0 24px 2px rgba(255,190,90,.45),0 14px 22px -10px #000}
+.ng-transit>:last-child>svg,.ng-transit__who:last-child>svg{box-shadow:0 0 0 3px #0c1322,0 0 0 5.5px var(--ng-cyan),0 0 24px 2px rgba(94,234,212,.42),0 14px 22px -10px #000}
+.ng-transit small,.ng-transit__who b,.ng-transit__who small{font-size:14px;font-weight:800;color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.ng-transit>:nth-child(2):not(:last-child){position:relative;display:grid;place-items:center;min-height:64px;overflow:hidden;margin-top:-22px}
+.ng-transit>:nth-child(2):not(:last-child)::before{content:'';position:absolute;left:-26px;right:0;top:calc(50% + 18px);height:3px;border-radius:2px;
+  background:repeating-linear-gradient(90deg,rgba(255,214,140,.95) 0 12px,transparent 12px 26px);opacity:.9}
+.ng-transit>:nth-child(2):not(:last-child)::after{content:'';position:absolute;left:0;right:0;top:calc(50% + 15px);height:9px;pointer-events:none;
+  background:linear-gradient(90deg,#0d1526,transparent 22%,transparent 78%,#0d1526)}
+.ng-transit>:nth-child(2):not(:last-child)>svg,.ng-transit__truck svg,.ng-transit__crate svg{position:relative;z-index:1;width:min(76px,19vw);height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(255,190,90,.35))}
+@media(prefers-reduced-motion:no-preference){
+ .ng-transit>:nth-child(2):not(:last-child)::before{animation:ngRoad .9s linear infinite;will-change:transform}
+ .ng-transit>:nth-child(2):not(:last-child)>svg{animation:ngBump .45s ease-in-out infinite alternate;will-change:transform}
+ @keyframes ngRoad{to{transform:translateX(26px)}}
+ @keyframes ngBump{from{transform:translateY(0)}to{transform:translateY(-2px)}}
+}
+
+/* ---------- FIRED: a greyed portrait, a slammed stamp, a cardboard box ---------- */
+.ng-fired{--fp:min(168px,44vw);position:relative;isolation:isolate;display:grid;justify-items:center;margin:6px auto 4px;padding-top:10px}
+.game>.stage>.ng-fired{flex:1 0 auto;align-content:center}
+.ng-fired::before{content:'';position:absolute;left:50%;top:calc(10px + var(--fp) / 2);width:calc(var(--fp) * 1.9);aspect-ratio:1;transform:translate(-50%,-50%);z-index:-1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,61,102,.22),rgba(255,61,102,.06) 55%,transparent)}
+.ng-fired>svg,.ng-fired>img,.ng-fired__face{display:block;width:var(--fp);height:var(--fp);aspect-ratio:1;border-radius:50%;background:#1c222c;filter:grayscale(1) contrast(1.06) brightness(.78);
+  box-shadow:0 0 0 3px #0c1322,0 0 0 5px rgba(255,255,255,.22),0 22px 30px -14px #000}
+.ng-fired__face>svg,.ng-fired__face>img{display:block;width:100%;height:100%;border-radius:50%}
+.ng-fired>.ng-stamp,.ng-fired .ng-stamp{position:absolute;z-index:3;left:50%;top:calc(10px + var(--fp) / 2);transform:translate(-50%,-50%) rotate(-14deg);
+  --ink:#ff3d66;color:#ff3d66;font-size:clamp(32px,10.5vw,46px);letter-spacing:.16em;padding:.12em .42em .06em;border-width:.1em;border-radius:.16em;
+  background:rgba(26,2,8,.5);box-shadow:inset 0 0 0 .05em currentColor,0 0 26px rgba(255,40,80,.55);text-shadow:0 0 14px rgba(255,40,80,.6)}
+.ng-fired__box{position:relative;z-index:2;display:block;width:min(132px,36vw);margin-top:calc(var(--fp) * -.2);transform:rotate(-5deg);filter:drop-shadow(0 14px 12px rgba(0,0,0,.65))}
+.ng-fired__box>svg{display:block;width:100%;height:auto}
+.ng-fired__box::after{content:'';position:absolute;left:4%;right:4%;bottom:-10px;height:14px;z-index:-1;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.6),transparent)}
+.ng-fired>b:not(.ng-stamp),.ng-fired>small{margin-top:10px;font-size:17px;font-weight:800;color:#d7dde6}
+@media(prefers-reduced-motion:no-preference){
+ .game:not(.noReplay) .ng-fired>svg,.game:not(.noReplay) .ng-fired__face{animation:ngFireFace .9s ease-out both}
+ .game:not(.noReplay) .ng-fired .ng-stamp{animation:ngFireStamp .5s .45s cubic-bezier(.3,.7,.3,1.3) both}
+ .game:not(.noReplay) .ng-fired__box{animation:ngBoxDrop .6s .85s cubic-bezier(.25,1.5,.5,1) both}
+ @keyframes ngFireFace{from{filter:none;transform:scale(1.06)}}
+ @keyframes ngFireStamp{0%{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(2.6)}60%{opacity:1;transform:translate(-50%,-50%) rotate(-14deg) scale(.9)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-14deg)}}
+ @keyframes ngBoxDrop{from{opacity:0;transform:translateY(-40px) rotate(4deg)}}
+}
+
+/* ---------- manila folders: tab, sheet, colour band, ink stamp ---------- */
+.ng-file:has(.ng-file__tab){--band:transparent;overflow:visible;min-height:118px;margin-top:16px;padding:30px 8px 12px;align-content:end;justify-items:center;border-radius:3px 12px 12px 12px;
+  background:
+   linear-gradient(var(--band),var(--band)) 0 12px/100% 9px no-repeat,
+   linear-gradient(rgba(0,0,0,.14),rgba(0,0,0,.14)) 0 21px/100% 1px no-repeat,
+   radial-gradient(70% 45% at 82% 90%,rgba(140,90,30,.16),transparent 70%),
+   linear-gradient(178deg,transparent 64%,rgba(110,80,30,.1) 64.5%,transparent 70%),
+   repeating-linear-gradient(0deg,rgba(80,60,30,.045) 0 1px,transparent 1px 7px),
+   linear-gradient(172deg,#fbf2da,#efe0bb 60%,#e3cf9f);
+  box-shadow:0 1px 0 rgba(255,255,255,.75) inset,0 -3px 0 rgba(120,90,40,.2) inset,0 12px 22px -10px rgba(0,0,0,.75),0 2px 4px rgba(0,0,0,.35)}
+.ng-file:has(.ng-file__tab)::before{left:10%;right:10%;top:-7px;width:auto;height:30px;border-radius:2px;z-index:-1;
+  background:repeating-linear-gradient(180deg,transparent 0 6px,rgba(80,110,170,.18) 6px 7px) 0 9px/100% calc(100% - 9px) no-repeat,linear-gradient(180deg,#ffffff,#f1f3f6);box-shadow:0 -1px 3px rgba(0,0,0,.25);transform:rotate(1.2deg)}
+.ng-file__tab{position:absolute;left:0;top:-12px;z-index:-1;width:46%;height:16px;border-radius:7px 10px 0 0;
+  background:linear-gradient(180deg,#f3e3bb,#e6d09c);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 -1px 2px rgba(0,0,0,.2)}
+.ng-file__tab::after{content:'';position:absolute;left:10px;right:24%;top:6px;height:3px;border-radius:2px;background:rgba(80,60,30,.28)}
+.ng-file__label{position:relative;z-index:2;display:block;max-width:100%;font-size:14px;font-weight:800;line-height:1.2;color:#33281a;text-align:center;overflow-wrap:anywhere}
+.ng-file--clean:has(.ng-file__tab){--band:linear-gradient(90deg,#0f9f6e,#3ee0a1 50%,#0f9f6e)}
+.ng-file--leak:has(.ng-file__tab){--band:linear-gradient(90deg,#b8123f,#ff5d82 50%,#b8123f)}
+.ng-file--clean:has(.ng-file__tab){background:
+   linear-gradient(90deg,#0f9f6e,#3ee0a1 50%,#0f9f6e) 0 12px/100% 9px no-repeat,
+   linear-gradient(rgba(0,0,0,.14),rgba(0,0,0,.14)) 0 21px/100% 1px no-repeat,
+   radial-gradient(70% 45% at 82% 90%,rgba(140,90,30,.16),transparent 70%),
+   repeating-linear-gradient(0deg,rgba(80,60,30,.045) 0 1px,transparent 1px 7px),
+   linear-gradient(172deg,#fbf2da,#efe0bb 60%,#e3cf9f)}
+.ng-file--leak:has(.ng-file__tab){background:
+   linear-gradient(90deg,#b8123f,#ff5d82 50%,#b8123f) 0 12px/100% 9px no-repeat,
+   linear-gradient(rgba(0,0,0,.14),rgba(0,0,0,.14)) 0 21px/100% 1px no-repeat,
+   radial-gradient(70% 45% at 82% 90%,rgba(140,90,30,.16),transparent 70%),
+   repeating-linear-gradient(0deg,rgba(80,60,30,.045) 0 1px,transparent 1px 7px),
+   linear-gradient(172deg,#fbf2da,#efe0bb 60%,#e3cf9f)}
+.ng-file--clean .ng-file__tab{background:linear-gradient(180deg,#b9f3d6,#7fdcb0)}
+.ng-file--leak .ng-file__tab{background:linear-gradient(180deg,#ffc7d3,#f08aa3)}
+/* the stamp sits in the clear band above the label, never on it */
+.ng-file:has(.ng-file__tab) .ng-stamp{left:50%;top:auto;bottom:calc(100% - 82px);z-index:3;transform:translateX(-50%) rotate(-9deg);font-size:clamp(11px,15cqi,18px);
+  padding:.2em .5em .14em;border-width:.14em;background:none;opacity:.92}
+.ng-file--leak:has(.ng-file__tab) .ng-stamp{transform:translateX(-50%) rotate(7deg)}
+.ng-file--clean:has(.ng-file__tab){--ink:#0f7d52}.ng-file--leak:has(.ng-file__tab){--ink:#c21f45}
+.ng-file:has(.ng-file__tab)>svg{display:none}
+/* a face-down file: kraft brown, tied shut */
+.ng-file--hidden:has(.ng-file__tab){background:
+   radial-gradient(circle at 50% 50%,#7a5328 0 7px,#d8b27a 7.5px 9px,transparent 9.5px),
+   linear-gradient(90deg,transparent calc(50% - 1px),rgba(70,40,10,.5) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),
+   repeating-linear-gradient(115deg,rgba(255,255,255,.045) 0 2px,transparent 2px 6px),
+   linear-gradient(172deg,#cfa266,#b98a4f 60%,#a8783f);color:#f8ead0}
+.ng-file--hidden:has(.ng-file__tab)>*{visibility:visible}
+.ng-file--hidden .ng-file__tab{background:linear-gradient(180deg,#c99b5e,#b98a4f)}
+.ng-file--hidden .ng-file__label{color:#fff2d8;text-shadow:0 1px 2px rgba(60,30,0,.6)}
+.ng-file--hidden:has(.ng-file__tab)::before{display:none}
+.ng-file--hidden .ng-stamp{visibility:hidden}
+/* tappable: lifted, with a glint in the corner */
+.ng-file--pick{cursor:pointer;transform:translateY(-3px)}
+.ng-file--pick:has(.ng-file__tab){box-shadow:0 1px 0 rgba(255,255,255,.75) inset,0 -3px 0 rgba(120,90,40,.2) inset,0 0 0 2px rgba(255,255,255,.0),0 18px 26px -10px rgba(0,0,0,.85),0 0 22px -6px rgba(255,214,150,.55)}
+.ng-file--pick::after{content:'';position:absolute;z-index:4;right:7px;top:26px;width:16px;height:16px;pointer-events:none;
+  background:radial-gradient(closest-side,#fff 0 18%,rgba(255,255,255,0) 60%),linear-gradient(0deg,transparent 44%,#fff 50%,transparent 56%),linear-gradient(90deg,transparent 44%,#fff 50%,transparent 56%);
+  filter:drop-shadow(0 0 3px rgba(255,240,200,.9));opacity:.9}
+.ng-file--pick:active:not(:disabled){transform:translateY(0) scale(.97)}
+.ng-file.is-picked{transform:translateY(-9px) scale(1.04);z-index:2}
+.ng-file.is-picked:has(.ng-file__tab),.ng-file.is-picked{box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 0 0 3px #0c1322,0 0 0 5.5px var(--ng-cyan),0 0 34px 2px rgba(94,234,212,.6),0 24px 30px -12px rgba(0,0,0,.9)}
+.ng-file.is-picked::after{content:'✓';right:-9px;top:-14px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;filter:none;opacity:1;
+  font:900 17px/1 QuarkSans,system-ui,sans-serif;color:#03241f;background:radial-gradient(circle at 35% 30%,#e2fffa,var(--ng-cyan) 60%,#14b8a6);box-shadow:0 0 0 3px #0c1322,0 0 16px rgba(94,234,212,.8)}
+.files:has(.is-picked) .ng-file--pick:not(.is-picked),.fileB:has(.is-picked)~.fileB .ng-file--pick:not(.is-picked){opacity:.62;transform:scale(.96);filter:saturate(.7)}
+@media(prefers-reduced-motion:no-preference){
+ .ng-file--pick:not(.is-picked)::after{animation:ngGlint 2.6s ease-in-out infinite;will-change:transform,opacity}
+ .ng-file--pick:nth-child(2):not(.is-picked)::after{animation-delay:1.3s}
+ .ng-file.is-picked::after{animation:ngPop .35s cubic-bezier(.2,1.4,.4,1) both}
+ @keyframes ngGlint{0%,62%,100%{opacity:0;transform:scale(.3) rotate(0)}74%{opacity:1;transform:scale(1.15) rotate(45deg)}86%{opacity:.2;transform:scale(.6) rotate(90deg)}}
+}
+
+/* ---------- ink: every stamp gets worn rubber texture ---------- */
+:where(.ng-stamp){position:relative}
+.ng-stamp::after{content:'';position:absolute;inset:-.15em;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(circle,rgba(10,6,14,.55) 0 .8px,transparent 1.3px) 0 0/7px 6px,radial-gradient(circle,rgba(10,6,14,.45) 0 1.1px,transparent 1.7px) 3px 2px/13px 11px,
+   linear-gradient(100deg,transparent 30%,rgba(10,6,14,.28) 46%,transparent 60%)}
+.ng-file .ng-stamp::after{display:none}
+/* a verdict stamp sits after the ticket's key text, not on it */
+.ng-verdict-stamp,.ng-hero-item__ticket .ng-verdict-stamp{position:relative!important;left:auto!important;right:auto!important;top:auto!important;transform:rotate(-7deg)!important;justify-self:start;align-self:center;margin:8px 0 0 -2px;font-size:clamp(15px,4.6vw,19px)}
+.ng-hero-item__ticket .ng-verdict-stamp{grid-column:2}
+.ng-hero-item__ticket:has(.ng-verdict-stamp) .ng-hero-item__val{opacity:1}
+.ng-hero-item>.ng-verdict-stamp,.stage>.ng-verdict-stamp{justify-self:center;align-self:center;margin:12px auto 0}
+@media(prefers-reduced-motion:no-preference){
+ .game:not(.noReplay) .ng-verdict-stamp{animation:ngVStamp .5s .3s cubic-bezier(.3,.7,.3,1.3) both!important}
+ @keyframes ngVStamp{0%{opacity:0;transform:rotate(-7deg) scale(2.3)}60%{opacity:1;transform:rotate(-7deg) scale(.92)}100%{opacity:1;transform:rotate(-7deg)}}
+}
+
+/* ---------- lobby: a premium waiting room ---------- */
+.ng-lobby,.seats.lob{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.ng-lobby__seat,.seats.lob li{position:relative;isolation:isolate;display:grid;grid-template-columns:none;justify-items:center;align-content:start;gap:6px;min-width:0;padding:16px 8px 12px;border-radius:20px;text-align:center;
+  background:radial-gradient(90% 55% at 50% 0%,rgba(255,201,120,.16),transparent 70%),linear-gradient(180deg,rgba(28,38,62,.96),rgba(12,18,32,.96));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 1px 0 rgba(255,255,255,.14),0 16px 28px -16px #000}
+.ng-lobby__seat::before,.seats.lob li::before{content:'';position:absolute;left:28%;right:28%;top:0;height:2px;border-radius:0 0 2px 2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.8}
+.ng-lobby__seat>svg,.ng-lobby__seat>img,.ng-lobby__face,.seats.lob li>svg{width:68px!important;height:68px!important;border-radius:50%;background:#1a2335;
+  box-shadow:0 0 0 2.5px #0c1322,0 0 0 4.5px rgba(255,255,255,.28),0 10px 18px -8px #000}
+.ng-lobby__face>svg,.ng-lobby__face>img{display:block;width:100%;height:100%;border-radius:50%}
+.ng-lobby__seat:first-child>svg,.ng-lobby__seat:first-child .ng-lobby__face,.seats.lob li:first-child>svg{box-shadow:0 0 0 2.5px #0c1322,0 0 0 4.5px var(--gold),0 0 20px rgba(255,190,90,.5),0 10px 18px -8px #000}
+.ng-lobby__seat>span,.ng-lobby__seat>b,.ng-lobby__name,.seats.lob li>span{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;max-width:100%;font-size:16px;font-weight:800;line-height:1.2;color:#fff}
+.ng-lobby__seat em,.ng-lobby__tag,.seats.lob li em{margin:0;font-style:normal;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:2px 7px;border-radius:999px;color:#cfe0ee;background:rgba(255,255,255,.1)}
+.ng-lobby__seat em:first-of-type,.seats.lob li em:first-of-type{flex-basis:auto}
+.ng-lobby__seat--bot em,.ng-lobby__bot,.seats.lob li em:last-child{color:#a8f0e3;background:rgba(94,234,212,.14)}
+.ng-lobby__seat .rm,.ng-lobby__x,.seats.lob li .rm{position:absolute;top:6px;right:6px;width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;font-size:15px;line-height:1;color:#dbe4ee;
+  background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.ng-lobby__seat.off,.seats.lob li.off{opacity:.55;filter:grayscale(.6)}
+.lobby .hint{text-align:center}
+#addbot,.ghost#addbot,.lobby #addbot{border:0;color:#03231f;font-weight:900;
+  background:radial-gradient(120% 120% at 50% 0%,rgba(255,255,255,.35),transparent 55%),linear-gradient(180deg,#a7fff0,#5eead4 50%,#14b8a6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -2px 0 rgba(0,80,70,.25),0 12px 26px -10px rgba(94,234,212,.8),0 0 0 1px rgba(170,255,240,.6)}
+#addbot small,.lobby #addbot small{color:#05544b;opacity:1;font-weight:700}
+
+/* ---------- endings: shared — spy ID cards flip from a staff badge to a SPY face ---------- */
+.ng-finale__back{position:relative;overflow:hidden;align-content:start;padding-top:30px;color:#26303d;
+  background:linear-gradient(180deg,rgb(var(--ea,94,234,212)) 0 26px,transparent 26px),repeating-linear-gradient(90deg,#26303d 0 2px,transparent 2px 4px,#26303d 4px 5px,transparent 5px 8px) 50% calc(100% - 12px)/60% 14px no-repeat,linear-gradient(180deg,#f6f8fb,#dfe5ec);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 16px 26px -12px rgba(0,0,0,.85)}
+.ng-finale__back::before{content:'';position:absolute;left:50%;top:9px;width:26px;height:6px;margin-left:-13px;border-radius:4px;background:#0f1722;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+.ng-finale__back span{margin-top:8px;width:50px;height:50px}
+.ng-finale__back small{color:#4b5a6c;opacity:1;margin-top:4px}
+.ng-finale__face{overflow:hidden}
+.ng-finale__face em{display:block;align-self:end;width:calc(100% + 16px);margin:6px -8px -2px;padding:5px 0 4px;font-size:15px;font-weight:900;letter-spacing:.34em;text-indent:.34em;color:#fff;
+  background:linear-gradient(90deg,#7a0a24,#ff3d66 30%,#ff3d66 70%,#7a0a24);transform:rotate(-5deg);box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.35);text-shadow:0 1px 2px rgba(80,0,20,.6)}
+.ng-finale .ng-finale__card--caught .ng-finale__face em{color:#e5e9ef;background:linear-gradient(90deg,#3a3f47,#6b7380 30%,#6b7380 70%,#3a3f47)}
+
+/* ---------- awards: trophy cards ---------- */
+.ng-awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,42vw),1fr));gap:12px;margin:18px 0 8px}
+.ng-award{--aw:255,206,130;position:relative;isolation:isolate;display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;padding:16px 10px 14px;border-radius:20px 20px 14px 14px;text-align:center;color:#fff;
+  background:radial-gradient(80% 46% at 50% 0%,rgba(var(--aw),.3),transparent 72%),linear-gradient(180deg,#2a2213,#120e08);
+  box-shadow:inset 0 0 0 1px rgba(var(--aw),.6),inset 0 0 0 4px rgba(12,9,5,.9),inset 0 0 0 5px rgba(var(--aw),.22),inset 0 1px 0 6px rgba(255,240,200,0),0 18px 28px -16px #000}
+.ng-award>svg,.ng-award>img,.ng-award__face{position:relative;z-index:1;display:block;width:64px;height:64px;border-radius:50%;background:#1a2335;
+  box-shadow:0 0 0 2.5px #120e08,0 0 0 5px rgb(var(--aw)),0 0 22px rgba(var(--aw),.55),0 10px 16px -8px #000}
+.ng-award__face>svg,.ng-award__face>img{display:block;width:100%;height:100%;border-radius:50%}
+/* medal ribbons behind the portrait */
+.ng-award::before{content:'';position:absolute;z-index:0;left:50%;top:62px;width:52px;height:34px;margin-left:-26px;pointer-events:none;
+  background:linear-gradient(100deg,transparent 0 6%,#c8213f 6% 44%,transparent 44%),linear-gradient(80deg,transparent 0 56%,#1f6fd1 56% 94%,transparent 94%);
+  clip-path:polygon(4% 0,46% 0,40% 100%,25% 82%,10% 100%,54% 0,96% 0,90% 100%,75% 82%,60% 100%);filter:brightness(.95)}
+.ng-award::after{content:'';position:absolute;left:18%;right:18%;bottom:-6px;height:8px;border-radius:0 0 8px 8px;z-index:-1;background:linear-gradient(180deg,rgb(var(--aw)),rgba(var(--aw),.4));opacity:.85}
+.ng-award>b,.ng-award__title{margin-top:14px;font:700 17px/1.1 QuarkDisplay,Georgia,serif;letter-spacing:-.01em;
+  background:linear-gradient(180deg,#fff8e6 20%,rgb(var(--aw)));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ng-award>small,.ng-award>p,.ng-award__line{margin:2px 0 0;font-size:12.5px;line-height:1.35;color:#d6cdb9}
+.ng-award>span:not(.ng-award__face),.ng-award__name{font-size:13px;font-weight:800;color:#fff}
+main.game.ed-starter .ng-award{--aw:150,230,255}
+main.game.ed-afterhours .ng-award{--aw:255,120,220;background:radial-gradient(80% 46% at 50% 0%,rgba(255,77,196,.3),transparent 72%),linear-gradient(180deg,#26102f,#100616)}
+main.game.ed-starter .ng-award{background:radial-gradient(80% 46% at 50% 0%,rgba(150,230,255,.26),transparent 72%),linear-gradient(180deg,#14233a,#0a1220)}
+@media(prefers-reduced-motion:no-preference){
+ .game:not(.noReplay) .ng-award{animation:ngAward .6s cubic-bezier(.2,1.3,.35,1) both;animation-delay:calc(var(--fin-t,0ms) + 900ms)}
+ .game:not(.noReplay) .ng-award:nth-child(2){animation-delay:calc(var(--fin-t,0ms) + 1040ms)}
+ .game:not(.noReplay) .ng-award:nth-child(3){animation-delay:calc(var(--fin-t,0ms) + 1180ms)}
+ .game:not(.noReplay) .ng-award:nth-child(4){animation-delay:calc(var(--fin-t,0ms) + 1320ms)}
+ .game:not(.noReplay) .ng-award:nth-child(n+5){animation-delay:calc(var(--fin-t,0ms) + 1460ms)}
+ @keyframes ngAward{from{opacity:0;transform:translateY(26px) scale(.86) rotate(-3deg)}}
+}
+
+/* ---------- order history: a strip of chips ---------- */
+.ng-orders{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:14px 0 6px;padding:0;list-style:none}
+.ng-order{position:relative;isolation:isolate;display:grid;place-items:center;width:30px;height:36px;border-radius:7px;font:800 12px/1 QuarkSans,system-ui,sans-serif;font-style:normal;color:#fff;
+  background:linear-gradient(180deg,#26324a,#141d2f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 3px 6px rgba(0,0,0,.45)}
+.ng-order::before{content:'';position:absolute;left:-3px;right:-3px;top:6px;bottom:6px;z-index:-1;
+  background:repeating-linear-gradient(180deg,rgba(255,214,122,.8) 0 2px,transparent 2px 5px) left/3px 100% no-repeat,repeating-linear-gradient(180deg,rgba(255,214,122,.8) 0 2px,transparent 2px 5px) right/3px 100% no-repeat}
+.ng-order--clean{color:#03341f;background:radial-gradient(circle at 50% 40%,#eafff5 0 3px,transparent 8px),linear-gradient(180deg,#8cf7cb,#3ee0a1 50%,#0f9f6e);
+  box-shadow:inset 0 0 0 1px rgba(220,255,240,.75),inset 0 1px 0 #fff,0 0 12px -1px rgba(62,224,161,.75),0 3px 6px rgba(0,0,0,.45)}
+.ng-order--leak{color:#4a0016;background:radial-gradient(circle at 50% 40%,#fff0f4 0 3px,transparent 8px),linear-gradient(180deg,#ffa3b9,#ff5d82 50%,#c0123f);
+  box-shadow:inset 0 0 0 1px rgba(255,220,230,.75),inset 0 1px 0 #fff,0 0 12px -1px rgba(255,93,130,.8),0 3px 6px rgba(0,0,0,.45)}
+.ng-order svg{width:16px;height:16px}
+@media(prefers-reduced-motion:no-preference){
+ .game:not(.noReplay) .ng-order{animation:ngPop .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--fin-t,0ms) + 600ms)}
+ .game:not(.noReplay) .ng-order:nth-child(2){animation-delay:calc(var(--fin-t,0ms) + 660ms)}.game:not(.noReplay) .ng-order:nth-child(3){animation-delay:calc(var(--fin-t,0ms) + 720ms)}
+ .game:not(.noReplay) .ng-order:nth-child(4){animation-delay:calc(var(--fin-t,0ms) + 780ms)}.game:not(.noReplay) .ng-order:nth-child(5){animation-delay:calc(var(--fin-t,0ms) + 840ms)}
+ .game:not(.noReplay) .ng-order:nth-child(6){animation-delay:calc(var(--fin-t,0ms) + 900ms)}.game:not(.noReplay) .ng-order:nth-child(7){animation-delay:calc(var(--fin-t,0ms) + 960ms)}
+ .game:not(.noReplay) .ng-order:nth-child(n+8){animation-delay:calc(var(--fin-t,0ms) + 1020ms)}
+ .ng-finale.is-settled .ng-order,.ng-finale.is-settled~* .ng-order,.ng-finale.is-settled .ng-award{animation:none}
+}
+
+/* ---------- ending · STARTER: a clean spotlight stage ---------- */
+.ng-finale--ed-starter{padding-top:30px}
+.ng-finale.ng-finale--ed-starter::before{top:-6px;left:50%;width:160%;height:74%;aspect-ratio:auto;transform:translateX(-50%);
+  background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(var(--fc),.16) 52%,transparent 92%);clip-path:polygon(45% 0,55% 0,84% 100%,16% 100%);-webkit-mask:none;mask:none}
+.ng-finale--ed-starter::after{content:'';position:absolute;z-index:-1;left:50%;top:calc(32px + min(186px,48vw));width:min(320px,86%);height:54px;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,255,255,.34),rgba(var(--fc),.24) 45%,rgba(var(--fc),.06) 75%,transparent)}
+.ng-finale--ed-starter .ng-finale__hero{width:min(186px,48vw);border-radius:50%}
+.ng-finale--ed-starter .ng-finale__hero>svg{border-radius:50%}
+.ng-finale--ed-starter .ng-finale__hero::before{inset:-18%;background:radial-gradient(closest-side,rgba(255,255,255,.35),rgba(var(--fc),.3) 45%,transparent)}
+.ng-finale--ed-starter .ng-finale__hero::after{display:none}
+.ng-finale.ng-finale--ed-starter .ng-finale__title{margin-top:22px;font:900 clamp(40px,12vw,60px)/.95 QuarkSans,system-ui,sans-serif!important;letter-spacing:-.045em}
+.ng-finale--ed-starter .ng-finale__winners{border-radius:999px;padding-block:12px}
+.ng-finale--ed-starter .ng-finale__card .ng-finale__face{border-radius:16px}
+
+/* ---------- ending · CLASSIC: a boardroom verdict in brass ---------- */
+.ng-finale.ng-finale--ed-classic{border-radius:12px 12px 0 0;padding-top:28px;
+  background:
+   radial-gradient(36% 18% at 16% 8%,rgba(255,206,120,.32),transparent 72%),radial-gradient(36% 18% at 84% 8%,rgba(255,206,120,.32),transparent 72%),
+   radial-gradient(60% 24% at 50% 24%,rgba(var(--fc),.32),transparent 72%),
+   repeating-linear-gradient(90deg,rgba(0,0,0,.22) 0 2px,transparent 2px 64px),
+   linear-gradient(90deg,rgba(255,220,160,.04),transparent 30%,transparent 70%,rgba(255,220,160,.04)),
+   linear-gradient(180deg,#2b1a0c,#1a1009 52%,rgba(10,16,12,.6) 80%,rgba(10,16,12,0))}
+.stage>.ng-finale--ed-classic:first-child{border-radius:12px 12px 0 0}
+.ng-finale.ng-finale--ed-classic::before{top:0;left:0;right:0;width:auto;height:6px;aspect-ratio:auto;transform:none;-webkit-mask:none;mask:none;
+  background:linear-gradient(90deg,#7a5418,#ffe3a0 20%,#c99234 50%,#ffe3a0 80%,#7a5418);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.ng-finale--ed-classic .ng-finale__hero{width:min(176px,46vw);padding:9px;border-radius:6px;
+  background:linear-gradient(135deg,#fff1c4,#c99234 28%,#ffe3a0 50%,#9a6b22 74%,#f2c46d)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),inset 0 0 0 4px rgba(90,58,10,.45),0 24px 40px -14px #000,0 0 40px -6px rgba(255,190,90,.45)!important}
+.ng-finale--ed-classic .ng-finale__hero>svg,.ng-finale--loyal.ng-finale--ed-classic .ng-finale__hero>svg,.ng-finale--spy.ng-finale--ed-classic .ng-finale__hero>svg{border-radius:2px;box-shadow:0 0 0 2px #3a2405,inset 0 0 20px rgba(0,0,0,.4)}
+.ng-finale--ed-classic .ng-finale__hero::before{inset:-30%;background:radial-gradient(closest-side,rgba(255,200,110,.45),rgba(var(--fc),.15) 55%,transparent)}
+.ng-finale--ed-classic .ng-finale__tag,.ng-finale--ed-classic .ng-finale__score{display:inline-flex;margin:6px auto 0;padding:6px 14px;border-radius:4px;color:#3a2405!important;letter-spacing:.16em;
+  background:linear-gradient(180deg,#ffe9b0,#d9a74a 48%,#b98428 52%,#f1cf7c);box-shadow:inset 0 0 0 1px rgba(255,250,225,.65),inset 0 0 0 3px rgba(120,80,20,.3),0 6px 14px -6px #000}
+.ng-finale--ed-classic .ng-finale__score i{background:#7a0a24;box-shadow:none}
+.ng-finale--ed-classic .ng-finale__tag{font-size:10.5px;margin-top:20px}
+.ng-finale.ng-finale--ed-classic .ng-finale__title{display:table;margin:14px auto 10px;padding:10px 26px 12px;border-radius:6px;font-size:clamp(30px,9vw,44px)!important;letter-spacing:-.025em;
+  background:radial-gradient(circle at 12px 50%,#6b4a14 0 2.6px,#f6dc9a 3px 4px,transparent 4.5px),radial-gradient(circle at calc(100% - 12px) 50%,#6b4a14 0 2.6px,#f6dc9a 3px 4px,transparent 4.5px),
+   linear-gradient(180deg,#fff0c4,#e2b45a 42%,#c38f2f 58%,#f0d080)!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;
+  color:#2e1c04!important;text-shadow:0 1px 0 rgba(255,244,210,.7)!important;filter:drop-shadow(0 10px 14px rgba(0,0,0,.6))!important;
+  box-shadow:inset 0 0 0 1.5px rgba(255,250,225,.75),inset 0 0 0 5px rgba(120,80,20,.3)}
+.ng-finale--ed-classic .ng-finale__winners{border-radius:8px;background:linear-gradient(180deg,rgba(20,44,34,.85),rgba(10,24,18,.85));box-shadow:inset 0 0 0 1px rgba(255,206,130,.55),inset 0 0 0 4px rgba(8,18,13,.9),inset 0 0 0 5px rgba(255,206,130,.2)}
+.ng-finale--ed-classic .ng-finale__winlabel{color:#ffd27a}
+.ng-finale--ed-classic .ng-finale__back,.ng-finale--ed-classic .ng-finale__face{border-radius:6px}
+.ng-finale--ed-classic .ng-finale__back{background:linear-gradient(180deg,#c99234 0 26px,transparent 26px),repeating-linear-gradient(90deg,#3a2a14 0 2px,transparent 2px 4px,#3a2a14 4px 5px,transparent 5px 8px) 50% calc(100% - 12px)/60% 14px no-repeat,linear-gradient(180deg,#fbf3df,#e6d5ae)}
+.ng-finale--ed-classic .ng-finale__face{box-shadow:inset 0 0 0 1.5px rgba(255,206,130,.7),inset 0 0 0 4px rgba(12,8,4,.6),0 16px 26px -12px rgba(0,0,0,.85)}
+.ng-finale--ed-classic .eyebrow{color:#ffd27a!important}
+
+/* ---------- ending · AFTER HOURS: a neon night-club reveal ---------- */
+.ng-finale.ng-finale--ed-afterhours{border-radius:28px 28px 0 0;padding-top:30px;
+  background:
+   radial-gradient(50% 22% at 22% 12%,rgba(255,60,190,.42),transparent 72%),radial-gradient(50% 22% at 78% 14%,rgba(89,225,255,.3),transparent 72%),
+   radial-gradient(60% 26% at 50% 24%,rgba(var(--fc),.34),transparent 72%),
+   linear-gradient(180deg,#1b0624,#0d0314 56%,rgba(10,3,16,.6) 82%,rgba(10,3,16,0))}
+.stage>.ng-finale--ed-afterhours:first-child{border-radius:28px 28px 0 0}
+.ng-finale.ng-finale--ed-afterhours::before{top:-30%;background:repeating-conic-gradient(from 8deg at 50% 50%,rgba(255,77,196,.42) 0 .8deg,transparent .8deg 14deg,rgba(89,225,255,.32) 14deg 14.8deg,transparent 14.8deg 28deg);
+  -webkit-mask:radial-gradient(closest-side,#000 4%,rgba(0,0,0,.55) 26%,transparent 48%);mask:radial-gradient(closest-side,#000 4%,rgba(0,0,0,.55) 26%,transparent 48%)}
+.ng-finale--ed-afterhours::after{content:'';position:absolute;z-index:-1;left:-30%;right:-30%;top:calc(30px + min(170px,46vw) - 14px);height:150px;pointer-events:none;transform:perspective(220px) rotateX(58deg);transform-origin:50% 0;
+  background:repeating-linear-gradient(90deg,rgba(255,77,196,.55) 0 1px,transparent 1px 30px),repeating-linear-gradient(180deg,rgba(150,110,255,.5) 0 1px,transparent 1px 20px);
+  -webkit-mask:linear-gradient(180deg,#000,transparent 85%);mask:linear-gradient(180deg,#000,transparent 85%)}
+.ng-finale--ed-afterhours .ng-finale__hero{width:min(170px,46vw);border-radius:50%}
+.ng-finale--ed-afterhours .ng-finale__hero::after{display:none}
+.ng-finale.ng-finale--ed-afterhours .ng-finale__hero>svg{border-radius:50%;
+  box-shadow:0 0 0 3px #fff4fd,0 0 0 5px #ff4dc4,0 0 16px 6px rgba(255,77,196,.85),0 0 0 11px #12041c,0 0 0 13px #59e1ff,0 0 26px 14px rgba(89,225,255,.45),0 30px 40px -16px #000}
+.ng-finale--ed-afterhours .ng-finale__hero::before{inset:-34%;background:radial-gradient(closest-side,rgba(255,77,196,.5),rgba(120,70,255,.2) 55%,transparent)}
+.ng-finale.ng-finale--ed-afterhours .ng-finale__title{margin-top:26px;font-style:italic;letter-spacing:-.02em;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;
+  color:#fff3fc!important;filter:none!important;text-shadow:0 0 2px #fff,0 0 8px #ff6ad0,0 0 18px #ff4dc4,0 0 36px #ff2fb0,0 0 64px #9a4dff!important}
+.ng-finale--loyal.ng-finale--ed-afterhours .ng-finale__title{text-shadow:0 0 2px #fff,0 0 8px #7cf0c0,0 0 18px #3ee0a1,0 0 36px #59e1ff,0 0 64px #ff4dc4!important}
+.ng-finale--ed-afterhours .ng-finale__tag{color:#9ff0ff;text-shadow:0 0 10px rgba(89,225,255,.8)}
+.ng-finale--ed-afterhours .ng-finale__score{border-radius:999px;background:rgba(20,4,30,.7);box-shadow:0 0 0 1px rgba(255,77,196,.7),0 0 16px -2px rgba(255,77,196,.6)}
+.ng-finale--ed-afterhours .ng-finale__winners{border-radius:24px;background:rgba(22,6,34,.72);box-shadow:0 0 0 1px rgba(89,225,255,.6),0 0 22px -6px rgba(89,225,255,.6),inset 0 0 24px -10px rgba(255,77,196,.5)}
+.ng-finale--ed-afterhours .ng-finale__winlabel{color:#9ff0ff;text-shadow:0 0 10px rgba(89,225,255,.7)}
+.ng-finale--ed-afterhours .ng-finale__back{background:linear-gradient(180deg,#ff4dc4 0 26px,transparent 26px),repeating-linear-gradient(90deg,#26303d 0 2px,transparent 2px 4px,#26303d 4px 5px,transparent 5px 8px) 50% calc(100% - 12px)/60% 14px no-repeat,linear-gradient(180deg,#f8f1fb,#e3d7ec)}
+.ng-finale--ed-afterhours .ng-finale__face{box-shadow:0 0 0 1px rgba(255,120,220,.85),0 0 22px -4px rgba(255,77,196,.8),inset 0 1px 0 rgba(255,255,255,.3),0 16px 26px -12px rgba(0,0,0,.85)}
+.ng-finale--ed-afterhours .eyebrow{color:#ff9be0!important}
+@media(prefers-reduced-motion:no-preference){
+ .ng-finale--ed-afterhours .ng-finale__title{animation:ngNeonOn 1.1s steps(1,end) both;animation-delay:calc(var(--fin-t,0ms) + 420ms)}
+ .ng-finale--ed-afterhours.is-settled .ng-finale__title{animation:none}
+ @keyframes ngNeonOn{0%{opacity:0}10%{opacity:.9}16%{opacity:.1}24%{opacity:1}30%{opacity:.3}38%,100%{opacity:1}}
+}
+/* contained folders have no intrinsic width: the row must stretch */
+.game>.stage>.files,.stage .files{width:100%;align-self:stretch;box-sizing:border-box}
+.files>.ng-file{min-width:0;width:100%}
+.files.two{gap:14px}
+.ng-lobby{list-style:none;padding:0}
+.ng-file--clean .ng-stamp,.ng-file--clean.ng-file .ng-stamp{--ink:#0f7d52;color:#0f7d52}
+.ng-file--leak .ng-stamp,.ng-file--leak.ng-file .ng-stamp{--ink:#c21f45;color:#c21f45}
+/* the sheet only peeks over the top edge, so the colour band stays bold */
+.ng-file:has(.ng-file__tab)::before{top:-9px;height:13px;background:repeating-linear-gradient(180deg,transparent 0 4px,rgba(80,110,170,.2) 4px 5px) 0 3px/100% 100% no-repeat,linear-gradient(180deg,#fff,#eef1f5)}
+.ng-file--clean:has(.ng-file__tab),.ng-file--leak:has(.ng-file__tab){background-size:100% 12px,100% 1px,auto,auto,auto;background-position:0 8px,0 20px,0 0,0 0,0 0}
+/* the files are the thing being decided: centred in the free space on a lit desk */
+.game>.stage>.files{position:relative;isolation:isolate;margin-block:auto}
+.game>.stage>.files~:is(.go,.deliver,.sabotage,.voteBtns){margin-top:14px}
+.game>.stage>.files::before{content:'';position:absolute;left:-16px;right:-16px;top:-30%;bottom:-24%;z-index:-1;pointer-events:none;
+  background:radial-gradient(56% 42% at 50% 50%,rgba(var(--ea,255,206,130),.13),transparent 72%),radial-gradient(44% 9% at 50% 94%,rgba(0,0,0,.4),transparent 75%)}
+@media(min-height:760px){
+ .game>.stage>.files.two .ng-file:has(.ng-file__tab){min-height:172px}
+ .game>.stage>.files:not(.two) .ng-file:has(.ng-file__tab){min-height:132px}
+ .game>.stage>.files.two .ng-file:has(.ng-file__tab) .ng-stamp{bottom:calc(100% - 100px);font-size:clamp(14px,17cqi,22px)}
+}
+/* softer, irregular wear on the rubber */
+.ng-stamp::after{background:radial-gradient(circle,rgba(10,6,14,.42) 0 .7px,transparent 1.2px) 0 0/9px 7px,radial-gradient(circle,rgba(10,6,14,.38) 0 1.2px,transparent 1.8px) 4px 3px/17px 13px,
+   radial-gradient(circle,rgba(10,6,14,.3) 0 .9px,transparent 1.4px) 2px 5px/5px 11px,linear-gradient(100deg,transparent 30%,rgba(10,6,14,.26) 46%,transparent 60%)}
+.ng-finale--ed-starter .ng-finale__winners{border-radius:28px}
+
+/* ---------- round 4: fitted to the developer's real markup ---------- */
+/* verdict stamp: a rubber stamp after the ticket's key text */
+.ng-hero-item__ticket .ng-verdict-stamp{grid-column:2;justify-self:start;margin:10px 0 0 -2px}
+.ng-hero-item--files .ng-hero-item__ticket .ng-verdict-stamp{grid-column:2}
+.ng-verdict-stamp b{--ink:#5ff0b4;position:relative;display:inline-block;padding:.2em .55em .14em;border:.15em solid currentColor;border-radius:.26em;color:var(--ink);transform:rotate(-7deg);
+  font:900 clamp(15px,4.6vw,19px)/1 QuarkSans,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;
+  background:rgba(10,6,2,.5);box-shadow:inset 0 0 0 .07em currentColor,0 0 18px -4px currentColor;text-shadow:0 0 12px currentColor}
+.ng-verdict-stamp--bad b{--ink:#ff6a8c}
+.ng-verdict-stamp b::after{content:'';position:absolute;inset:-.15em;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(circle,rgba(10,6,14,.42) 0 .7px,transparent 1.2px) 0 0/9px 7px,radial-gradient(circle,rgba(10,6,14,.38) 0 1.2px,transparent 1.8px) 4px 3px/17px 13px,linear-gradient(100deg,transparent 30%,rgba(10,6,14,.26) 46%,transparent 60%)}
+.ng-verdict-stamp{transform:none!important}
+@media(prefers-reduced-motion:no-preference){
+ .game:not(.noReplay) .ng-verdict-stamp{animation:none!important}
+ .game:not(.noReplay) .ng-verdict-stamp b{animation:ngVStamp .5s .3s cubic-bezier(.3,.7,.3,1.3) both}
+}
+/* fired: portrait + stamp, the box tucked under the portrait, then the words */
+.ng-fired.say{display:flex;flex-direction:column;align-items:center;text-align:center}
+.ng-fired__portrait{position:relative;order:0;width:var(--fp);height:var(--fp);margin-top:4px}
+.ng-fired__portrait>svg,.ng-fired__portrait>img{display:block;width:100%;height:100%;border-radius:50%;background:#1c222c;filter:grayscale(1) contrast(1.06) brightness(.78);
+  box-shadow:0 0 0 3px #0c1322,0 0 0 5px rgba(255,255,255,.22),0 22px 30px -14px #000}
+.ng-fired .ng-fired__portrait .ng-stamp{top:50%}
+.ng-fired>.ng-fired__box{order:1;margin:calc(var(--fp) * -.22) 0 4px}
+.ng-fired>h2,.ng-fired>p{order:2}
+.ng-fired>h2{margin-top:10px}
+@media(prefers-reduced-motion:no-preference){.game:not(.noReplay) .ng-fired__portrait>svg{animation:ngFireFace .9s ease-out both}}
+/* transit: the road and its label */
+.ng-transit__road{flex-direction:column}
+.ng-transit__road>.ng-transit__label{position:absolute;left:0;right:0;bottom:2px;z-index:2;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--ng-gold1);text-shadow:0 0 8px rgba(255,190,90,.6)}
+.ng-transit__road{min-height:92px!important}
+.ng-transit__road::before{top:calc(50% + 14px)!important}
+.ng-transit__road::after{top:calc(50% + 11px)!important}
+.ng-transit .ng-transit__truck{width:min(96px,24vw)!important;margin-bottom:12px}
+.ng-centre>.ng-hero-item{width:100%}
+.ng-centre>.ng-transit{width:100%}
+/* lobby, real markup */
+.ng-lobby__seat>.ng-lobby__face{display:block}
+.ng-lobby__seat>.ng-lobby__name{display:block;font-size:16px;font-weight:800;color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ng-lobby__tags{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-height:18px}
+.ng-lobby__tags:empty{display:none}
+.ng-lobby__seat--you{box-shadow:inset 0 0 0 1.5px rgba(255,201,120,.6),inset 0 1px 0 rgba(255,255,255,.14),0 16px 28px -16px #000,0 0 22px -8px rgba(255,190,90,.6)}
+.ng-lobby__seat--you .ng-lobby__face{box-shadow:0 0 0 2.5px #0c1322,0 0 0 4.5px var(--gold),0 0 20px rgba(255,190,90,.5),0 10px 18px -8px #000}
+@media(prefers-reduced-motion:no-preference){
+ .ng-lobby__seat{animation:ngPop .4s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--k,0) * 50ms)}
+}
+/* awards, real markup */
+.ng-awards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ng-awards__head{grid-column:1/-1;margin:4px 0 2px;text-align:center;font:800 11.5px/1.3 QuarkSans,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgb(var(--ea,255,206,130))}
+.ng-award{display:grid}
+.ng-award:only-of-type,.ng-award:last-child:nth-of-type(odd){grid-column:1/-1;max-width:240px;justify-self:center;width:100%}
+.ng-award__face svg{width:100%!important;height:100%!important}
+.ng-award__who{font-size:13px;font-weight:800;color:#fff}
+.ng-award__title{font-size:17px!important}
+.ng-award--spy{--aw:255,110,145!important}
+.ng-award--ceo{--aw:255,206,130!important}
+.ng-file.is-picked{outline:0!important}
+.ng-file__to{z-index:5}
+/* spy ID cards, real markup: the back is a staff badge (.ng-idcard), the face says SPY (.ng-spyface) */
+.ng-finale__back.ng-idcard{justify-content:flex-start;align-content:start;gap:4px;padding:36px 8px 10px;color:#26303d;border:0;
+  background:linear-gradient(180deg,rgb(var(--ea,94,234,212)) 0 30px,transparent 30px),linear-gradient(180deg,#f6f8fb,#dfe5ec)}
+main.game.ed-classic .ng-finale__back.ng-idcard{background:linear-gradient(180deg,#c99234 0 30px,transparent 30px),linear-gradient(180deg,#fbf3df,#e6d5ae)}
+main.game.ed-afterhours .ng-finale__back.ng-idcard{background:linear-gradient(180deg,#ff4dc4 0 30px,transparent 30px),linear-gradient(180deg,#f8f1fb,#e3d7ec)}
+.ng-idcard .ng-idcard__co{position:absolute;left:0;right:0;top:15px;font:900 9px/1 QuarkSans,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#0c1322;text-align:center}
+.ng-idcard .ng-idcard__photo{width:56%;max-width:64px;border-radius:8px;background:#c9d2dc;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(38,48,61,.25)}
+.ng-idcard .ng-idcard__photo svg{border-radius:0}
+.ng-idcard .ng-idcard__name{color:#141c27;font-size:12.5px;font-weight:900}
+.ng-idcard small{color:#5b6878;font-size:8.5px;letter-spacing:.12em;margin-top:0}
+.ng-idcard .ng-idcard__bar{width:68%;height:12px;margin-top:3px;background:repeating-linear-gradient(90deg,#26303d 0 2px,transparent 2px 4px,#26303d 4px 5px,transparent 5px 8px,#26303d 8px 11px,transparent 11px 13px)}
+.ng-finale__back.ng-idcard>span{display:none}
+.ng-finale__face.ng-spyface em{display:inline-block;align-self:center;width:auto;margin:2px 0 0;padding:3px 9px 2px;transform:none;font-size:10px;letter-spacing:.16em;text-indent:0;border-radius:999px;
+  background:rgba(255,61,102,.9);box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.ng-finale .ng-finale__card--caught .ng-spyface em{background:#5b6472}
+.ng-spyface .ng-spyface__word{position:relative;display:inline-block;margin-bottom:2px;padding:.1em .34em .04em;border:.09em solid currentColor;border-radius:.14em;transform:rotate(-6deg);
+  font:900 clamp(22px,7vw,30px)/1 QuarkSans,system-ui,sans-serif;letter-spacing:.16em;text-indent:.16em;color:#ff3d66;background:rgba(30,0,8,.35);
+  box-shadow:inset 0 0 0 .04em currentColor,0 0 18px -2px rgba(255,40,80,.7);text-shadow:0 0 12px rgba(255,40,80,.7)}
+.ng-finale__card--caught .ng-spyface__word{color:#c9ced6;box-shadow:inset 0 0 0 .04em currentColor;text-shadow:none;background:rgba(0,0,0,.2)}
+.ng-finale__card--caught .ng-finale__face .ng-stamp{top:58%!important}
+/* lobby: real tags; the × sits in the corner, clear of the portrait */
+.seats.lob.ng-lobby li em:last-child:not(.ng-lobby__bot){color:#cfe0ee;background:rgba(255,255,255,.1)}
+.ng-lobby__tags em:not(.ng-lobby__bot):nth-child(2){color:var(--ng-goldInk);background:linear-gradient(180deg,var(--ng-gold1),var(--gold))}
+.ng-lobby .ng-lobby__x{top:5px;right:5px;width:26px;height:26px;min-height:26px;font-size:13px;z-index:2;background:rgba(12,19,34,.85)}
+/* the ticket grows wherever it sits in the action card */
+@media(min-height:760px){
+ .game .stage .ng-centre>.ng-hero-item:not(.ng-hero-item--compact) .ng-hero-item__ticket{--stub:96px;min-height:160px;padding-block:20px}
+ .game .stage .ng-centre>.ng-hero-item:not(.ng-hero-item--compact) .ng-hero-item__val{font-size:clamp(42px,12.5vw,56px)}
+ .game .stage .ng-centre>.ng-hero-item:not(.ng-hero-item--compact) .ng-hero-item__who>svg{width:min(108px,28vw)}
+ .game .stage .ng-centre>.ng-hero-item:not(.ng-hero-item--compact) .ng-hero-item__plus{margin-top:calc(min(108px,28vw) / 2 - 15px)}
+}
+.game>.stage>.ng-centre>.ng-hero-item{position:relative;isolation:isolate}
+.game>.stage>.ng-centre>.ng-hero-item::after{content:'';position:absolute;left:8%;right:8%;bottom:-4px;height:44px;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(var(--ea,255,206,130),.26),rgba(var(--ea,255,206,130),.06) 60%,transparent)}
+@media(min-height:760px){
+ .game>.stage:not(:has(.ng-transit,.ng-waiting)) .ng-hero-item--compact .ng-hero-item__ticket{--stub:84px;min-height:132px;padding-block:16px}
+ .game>.stage:not(:has(.ng-transit,.ng-waiting)) .ng-hero-item--compact .ng-hero-item__chip{width:54px;height:54px}
+ .game>.stage:not(:has(.ng-transit,.ng-waiting)) .ng-hero-item--compact .ng-hero-item__val{font-size:clamp(36px,11vw,46px)}
+ .game>.stage:not(:has(.ng-transit,.ng-waiting)) .ng-hero-item--compact .ng-hero-item__cust{font-size:19px}
+ .game>.stage:not(:has(.ng-transit,.ng-waiting)) .ng-hero-item--compact .ng-hero-item__who>svg{width:min(100px,26vw)}
+ .game>.stage:not(:has(.ng-transit,.ng-waiting)) .ng-hero-item--compact .ng-hero-item__plus{margin-top:calc(min(100px,26vw) / 2 - 13px)}
+ .game>.stage:not(:has(.ng-transit,.ng-waiting)) .ng-hero-item--compact .ng-hero-item__who small{font-size:15.5px}
+ .game>.stage:not(:has(.ng-transit,.ng-waiting)) .ng-hero-item--compact:has(.ng-hero-item__pair) .ng-hero-item__ticket{padding-bottom:30px}
+}
+.ng-order{width:32px;height:44px;grid-auto-flow:row;align-content:center;gap:1px}
+.ng-order svg{width:15px;height:15px}
+.ng-order b{font-size:11.5px;line-height:1}
+.ng-finale.ng-finale--ed-afterhours .ng-finale__title{font-size:clamp(36px,10.4vw,56px)!important;line-height:.98}
+main.game.ed-classic>.stage::after{inset:7px}

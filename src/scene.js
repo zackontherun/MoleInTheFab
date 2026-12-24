@@ -6,7 +6,8 @@
      Scene.mount()            create the canvas (runs by itself on load)
      Scene.setMood(name)      'calm' | 'tense' | 'spy' | 'loyal' | 'over' | 'late' | 'hr' | 'victory' | 'heist';
                               null or 'auto' = follow the screen ('hr' adds a slow red/violet siren wash)
-     Scene.getMood()          current mood name
+     Scene.getMood()          current mood name ('vote' while a vote or nomination is on)
+     Scene.getEdition()       'starter' | 'classic' | 'afterhours' | null, read from main.game's ed-* class
      Scene.pulse(kind)        brief flash: 'good' | 'bad' | 'gold'
      Scene.pause() / Scene.resume() / Scene.unmount()                                        */
 (function () {
@@ -22,9 +23,19 @@
     hr:    { top: [10, 4, 22], hz: [70, 16, 64],  g1: [170, 110, 255], g2: [255, 50, 90],  p: [210, 170, 255], beam: [200, 150, 255] },
     // finales: the winners' colours. Loyal = emerald and gold, spies = deep red, rose and black.
     victory: { top: [2, 10, 8], hz: [12, 56, 38], g1: [62, 224, 161], g2: [255, 196, 90], p: [255, 222, 140], beam: [255, 228, 160] },
-    heist:   { top: [8, 1, 4],  hz: [74, 6, 22],  g1: [225, 29, 72],  g2: [255, 93, 130], p: [255, 120, 150], beam: [255, 80, 110] }
+    heist:   { top: [8, 1, 4],  hz: [74, 6, 22],  g1: [225, 29, 72],  g2: [255, 93, 130], p: [255, 120, 150], beam: [255, 80, 110] },
+    // a vote is on: warmer, a little tense
+    vote:    { top: [10, 5, 12], hz: [54, 24, 30], g1: [255, 150, 80], g2: [220, 60, 110], p: [255, 200, 140], beam: [255, 190, 150] }
   };
-  var SWEEP = { hr: 3.2, tense: 1.6, spy: 1.3, heist: 1.4, victory: 0.8 }; // searchlight speed per mood
+  // Each edition has its own night: the calm palette, and a tint over every other mood.
+  //   starter = cool teal and blue, classic = brass and boardroom green, afterhours = neon magenta and violet (+ rain)
+  var ED = {
+    starter:    { top: [2, 8, 18],  hz: [8, 44, 66],  g1: [40, 214, 200], g2: [56, 120, 255], p: [140, 228, 255], beam: [150, 222, 255] },
+    classic:    { top: [8, 8, 5],   hz: [50, 34, 12], g1: [220, 150, 60], g2: [20, 130, 90], p: [255, 214, 150], beam: [255, 210, 150] },
+    afterhours: { top: [14, 3, 22], hz: [96, 16, 92], g1: [255, 56, 188], g2: [116, 70, 255], p: [255, 150, 232], beam: [255, 120, 224] }
+  };
+  var ED_SWEEP = { starter: 1, classic: 0.7, afterhours: 1.2 };
+  var SWEEP = { hr: 3.2, tense: 1.6, spy: 1.3, heist: 1.4, victory: 0.8, vote: 1.5 }; // searchlight speed per mood
   var KEYS = ['top', 'hz', 'g1', 'g2', 'p', 'beam'];
   var FLASH = { good: [62, 224, 161], bad: [255, 80, 120], gold: [255, 200, 110] };
   var cv = null, ctx = null, W = 0, H = 0, DPR = 1;
@@ -34,6 +45,7 @@
   var siren = 0, sirenSpr = null;
   var raf = 0, last = 0, t0 = 0, running = false, reduced = false, lastAuto = 0, flash = 0, flashC = FLASH.gold, sheetOpen = false, sweepT = 0;
   var mq = null;
+  var edName = null, rain = [], rainAmt = 0;
 
   function clone(m) { var o = {}; KEYS.forEach(function (k) { o[k] = m[k].slice(); }); return o; }
   function rgba(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a + ')'; }
@@ -112,6 +124,9 @@
     for (var i = 0; i < n; i++) motes.push({ x: r() * W, y: r() * H, s: (0.6 + r() * 1.8) * DPR, v: (4 + r() * 10) * DPR, a: 0.25 + r() * 0.6, ph: r() * 6.28, dr: (6 + r() * 14) * DPR });
     streaks = [];
     for (var k = 0; k < 4; k++) streaks.push(newStreak(r, true));
+    rain = [];
+    var rr = rng(51), nr = Math.max(36, Math.min(80, Math.round(area / 6000)));
+    for (var d = 0; d < nr; d++) rain.push({ x: rr() * W * 1.2, y: rr() * H, l: (9 + rr() * 16) * DPR, v: (420 + rr() * 300) * DPR });
   }
   function newStreak(r, initial) {
     r = r || Math.random;
@@ -135,6 +150,7 @@
     KEYS.forEach(function (key) { for (var i = 0; i < 3; i++) cur[key][i] += (target[key][i] - cur[key][i]) * k; });
     if (flash > 0) flash = Math.max(0, flash - dt * 0.9);
     siren += ((moodName === 'hr' ? 1 : 0) - siren) * Math.min(1, dt * 2);
+    rainAmt += ((edName === 'afterhours' ? 1 : 0) - rainAmt) * Math.min(1, dt * 1.2);
   }
   // A soft radial glow, drawn once and scaled: the HR siren wash costs two blits a frame.
   function sirenSprite() {
@@ -240,6 +256,20 @@
       ctx.globalAlpha = ba * 0.9;
       ctx.drawImage(redSprite(), be.x - bs / 2, be.y - bs / 2, bs, bs);
     }
+    if (rainAmt > 0.02 && rain.length) {
+      // After Hours: thin rain, one stroked path a frame
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = 'rgba(215,185,255,' + (0.2 * rainAmt).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1, DPR);
+      ctx.beginPath();
+      for (var rd = 0; rd < rain.length; rd++) {
+        var dr = rain[rd];
+        dr.y += dr.v * dt; dr.x -= dr.v * dt * 0.16;
+        if (dr.y > H || dr.x < -20) { dr.y = -dr.l - Math.random() * H * 0.3; dr.x = Math.random() * W * 1.2; }
+        ctx.moveTo(dr.x, dr.y); ctx.lineTo(dr.x - dr.l * 0.16, dr.y + dr.l);
+      }
+      ctx.stroke();
+    }
     if (siren > 0.02) {
       // alternating siren wash from the two top corners
       var ph = Math.sin(t * 3.4), r1 = Math.max(0, ph), r2 = Math.max(0, -ph), R = Math.max(W, H) * 0.9;
@@ -278,6 +308,8 @@
       if (q('#app .ng-case')) return 'hr';
       if (q('#app .ending,#app .over') || ph === 'over') return 'over';
       if (q('#app .hrClock,#app .say.hr,#app .receipt.diverted') || ph === 'inquiry' || ph === 'hr') return 'tense';
+      var g = q('main.game'), gc = g ? ' ' + g.className + ' ' : '';
+      if (/ ph-(vote|nominate) /.test(gc) || ph === 'vote') return 'vote';
       if (q('.late')) return 'late';
     } catch (e) { }
     return 'calm';
@@ -294,12 +326,35 @@
     } catch (e) { }
     return name;
   }
+  // Which edition is on screen: the game root's ed-* class (null off the game screens = Starter's night).
+  function readEd() {
+    try {
+      var g = document.querySelector('main.game');
+      if (!g) return null;
+      var c = ' ' + g.className + ' ';
+      if (c.indexOf(' ed-classic ') >= 0) return 'classic';
+      if (c.indexOf(' ed-afterhours ') >= 0) return 'afterhours';
+      if (c.indexOf(' ed-starter ') >= 0) return 'starter';
+      return document.querySelector('.late') ? 'afterhours' : null;
+    } catch (e) { return null; }
+  }
+  function mix(a, b, w) {
+    var o = {};
+    KEYS.forEach(function (k) { o[k] = [0, 1, 2].map(function (i) { return a[k][i] + (b[k][i] - a[k][i]) * w; }); });
+    return o;
+  }
+  function paletteFor(name, ed) {
+    var m = MOODS[name] || MOODS.calm, e = ED[ed];
+    if (!e) return m;
+    if (name === 'calm' || name === 'late') return e;
+    // the mood leads, the edition still shows through (less so for the finales and HR)
+    return mix(m, e, name === 'victory' || name === 'heist' ? 0.2 : name === 'hr' ? 0.26 : 0.4);
+  }
   function applyMood(name, instant) {
     name = refine(name);
-    var m = MOODS[name] || MOODS.calm;
     moodName = MOODS[name] ? name : 'calm';
-    target = m;
-    if (instant) cur = clone(m);
+    target = paletteFor(moodName, edName);
+    if (instant) cur = clone(target);
   }
 
   function resize() {
@@ -329,10 +384,10 @@
     try {
       if (now - lastAuto > 500) {
         lastAuto = now; sheetOpen = !!document.querySelector('#veil .sheet');
-        var a = manual == null ? autoMood() : refine(manual);
-        if (a !== moodName) applyMood(a);
+        var a = manual == null ? autoMood() : refine(manual), e = readEd();
+        if (a !== moodName || e !== edName) { edName = e; applyMood(a); }
       }
-      sweepT += dt * (SWEEP[moodName] || 1);
+      sweepT += dt * (SWEEP[moodName] || 1) * (ED_SWEEP[edName] || 1);
       step(dt);
       draw((now - t0) / 1000, dt);
     } catch (e) { stop(); }
@@ -350,7 +405,7 @@
     if (!reduced && !force) return;
     autoTimer = setInterval(function () {
       if (document.hidden) return;
-      var a = manual == null ? autoMood() : refine(manual); if (a !== moodName) { applyMood(a, true); still(); }
+      var a = manual == null ? autoMood() : refine(manual), e = readEd(); if (a !== moodName || e !== edName) { edName = e; applyMood(a, true); still(); }
     }, 1000);
   }
 
@@ -371,6 +426,7 @@
       var rt = 0;
       window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { try { resize(); } catch (e) { } }, 150); });
       document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
+      edName = readEd();
       applyMood(autoMood(), true);
       resize();
       if (reduced) { still(); reducedAuto(); } else start();
@@ -386,6 +442,7 @@
     } catch (e) { }
   };
   Scene.getMood = function () { return moodName; };
+  Scene.getEdition = function () { return edName; };
   Scene.pulse = function (kind) { try { flashC = FLASH[kind] || FLASH.gold; flash = 1; } catch (e) { } };
   Scene.pause = function () { try { stop(); } catch (e) { } };
   Scene.resume = function () { try { start(); } catch (e) { } };

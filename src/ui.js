@@ -414,6 +414,62 @@
   // ---------- game-over finale: a painted hero, then the Spies flip face up one by one ----------
   let finale = { key: '', at: 0 }, finaleTimers = [];
   const FIN_FIRST = 1100, FIN_STEP = 650, FIN_FLIP = 720;
+  // which edition a view belongs to, for per-edition looks (ed-*) and finales (.ng-finale--ed-*)
+  const edKey = (v) => (v && (v.adult || v.night)) ? 'afterhours' : (v && v.direct) ? 'starter' : 'classic';
+  // Classic sends no shipment history, so this phone keeps the order it saw them in (the engine's log is the backup).
+  let shipSeq = { id: '', list: [] };
+  function trackShips(v) {
+    if (!v || v.direct) return;
+    const id = v.players.map(p => p.name + ':' + p.av).join(',');
+    const n = v.launches + v.leaks;
+    if (shipSeq.id !== id || n === 0 || shipSeq.list.length > n) shipSeq = { id, list: [] };
+    if (v.ship && v.ship.kind && v.ship.cards && shipSeq.list.length === n - 1) shipSeq.list.push(v.ship.kind);
+  }
+  // the orders in the sequence they happened: 'clean' | 'leak'; exact for Starter and After Hours
+  function orderSeq(v) {
+    if (v.projects) return v.projects.map(r => r.kind === 'leak' ? 'leak' : 'clean');
+    const n = v.launches + v.leaks;
+    const fromLog = (v.log || []).map(l => /shipped (a clean launch|TWO leaky files|a leaky file)|Deadline! A file shipped with no team: (clean launch|a leak to China)/.exec(l))
+      .filter(Boolean).map(m => /clean/.test(m[1] || m[2]) ? 'clean' : 'leak');
+    if (fromLog.length === n) return fromLog;
+    if (shipSeq.list.length === n) return shipSeq.list.slice();
+    return null; // unknown order: show the totals only
+  }
+  const ORDER_OK = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#1f9d61"/><path d="M5.6 10.4l3 3 5.8-6.6" stroke="#eafff3" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const ORDER_LEAK = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#d62839"/><path d="M10 4.2c2.6 3.8 3.8 5.5 3.8 7.4a3.8 3.8 0 0 1-7.6 0c0-1.9 1.2-3.6 3.8-7.4z" fill="#fff0f0"/></svg>';
+  function ordersStrip(v) {
+    const seq = orderSeq(v);
+    const list = seq || [...Array(v.launches).fill('clean'), ...Array(v.leaks).fill('leak')];
+    if (!list.length) return '';
+    const word = k => k === 'clean' ? (v.direct ? 'Delivered' : 'Clean launch') : (v.direct ? 'Smuggled' : 'Leaked');
+    return `<div class="ng-orders${seq ? '' : ' ng-orders--totals'}" role="list" aria-label="${seq ? 'Every order, in sequence' : 'Every order'}">${list.map((k, i) =>
+      `<i class="ng-order ng-order--${k}" role="listitem" style="--k:${i}" title="${seq ? `#${i + 1} · ` : ''}${word(k)}">${k === 'clean' ? ORDER_OK : ORDER_LEAK}<b>${i + 1}</b><span class="ng-sr">${word(k)}</span></i>`).join('')}</div>`;
+  }
+  // The performance review as award cards: the engine's own titles, topped up from the public record in Starter and After Hours.
+  function awardList(v) {
+    const list = (v.awards || []).map(w => ({ p: w.p, title: w.title, line: w.line }));
+    if (!v.direct || list.length >= 3) return list;
+    const used = new Set(list.map(w => w.p)), titles = new Set(list.map(w => w.title));
+    const top = (score, min) => v.players.map((p, i) => ({ i, s: score(p, i) })).filter(x => x.s >= min && !used.has(x.i)).sort((a, b) => b.s - a.s)[0];
+    const add = (x, title, line) => { if (!x || list.length >= 3 || titles.has(title)) return; used.add(x.i); titles.add(title); list.push({ p: x.i, title, line: line(x.s) }); };
+    const pl = n => n === 1 ? '' : 's';
+    const on = (r, i) => r.lead === i || r.partner === i;
+    add(top((p, i) => M.isSpy(p.role) ? v.projects.filter(r => r.kind === 'leak' && on(r, i)).length : 0, 1), 'Best poker face', n => `On ${n} stolen shipment${pl(n)}. Never blinked.`);
+    const calls = (i) => v.ballots.filter(b => b.votes[i] != null).map(b => ({ b, r: v.projects.find(r => r.round === b.round && r.lead === b.lead && r.partner === b.partner) })).filter(x => x.r);
+    add(top((p, i) => p.role === 'eng' ? calls(i).filter(({ b, r }) => !!b.votes[i] === (r.kind === 'clean')).length : 0, 2), 'Hawk eye',
+      n => `Called ${n} shipments right before they left the building.`);
+    add(top((p, i) => v.projects.filter(r => r.kind === 'clean' && on(r, i)).length, 1), 'Office MVP', n => `On ${n} delivered order${pl(n)}. Dex took the credit.`);
+    return list;
+  }
+  function awardsHtml(v) {
+    const list = awardList(v);
+    if (!list.length) return '';
+    return `<section class="ng-awards" aria-label="${esc(CO)} performance review"><h3 class="ng-awards__head">${esc(CO)} performance review</h3>${list.map((w, k) => {
+      const p = w.p >= 0 ? v.players[w.p] : null;
+      return `<article class="ng-award${p ? '' : ' ng-award--ceo'}${p && M.isSpy(p.role) ? ' ng-award--spy' : p ? ' ng-award--loyal' : ''}" style="--k:${k}">
+        <div class="ng-award__face">${p ? av(p.av) : Art.role('ceo')}</div><b class="ng-award__title">${esc(w.title)}</b>${p ? `<small class="ng-award__who">${esc(p.name)}</small>` : ''}<p class="ng-award__line">${esc(w.line)}</p></article>`;
+    }).join('')}</section>`;
+  }
   function finaleHtml(v) {
     const spyWin = v.winner === 'spy';
     const key = [v.players.map(p => p.name).join(','), (v.projects || []).length, v.nom, v.winner, v.why].join('|');
@@ -425,6 +481,7 @@
     const title = v.direct ? caseSummary(v).title : spyWin ? 'Spies win!' : v.winner === 'eng' ? 'Loyal Employees win!' : 'Game over';
     const side = spyWin ? 'spy' : 'loyal';
     const loyalWin = v.winner === 'eng';
+    // each Spy starts as an ordinary staff ID badge, then flips to the SPY face
     const cards = spies.map((x, k) => {
       const at = FIN_FIRST + k * FIN_STEP;
       const up = quick || t >= at;
@@ -432,21 +489,23 @@
       const role = ROLE[x.p.role] ? ROLE[x.p.role].name : 'Spy';
       const fate = loyalWin ? ' ng-finale__card--caught' : spyWin ? ' ng-finale__card--won' : '';
       return `<div class="ng-finale__card ng-finale__card--${side}${fate}${up ? ' is-flipped' : ''}${now ? ' is-still' : ''}" data-k="${k}" data-at="${at}" style="--k:${k}">
-        <div class="ng-finale__in"><div class="ng-finale__back" aria-hidden="true"><span>QW</span><small>Classified</small></div>
-        <div class="ng-finale__face">${av(x.p.av)}<b>${esc(x.p.name)}</b><em>${esc(role)}</em>${loyalWin ? '<b class="ng-stamp">Caught</b>' : ''}</div></div></div>`;
+        <div class="ng-finale__in"><div class="ng-finale__back ng-idcard" aria-hidden="true"><strong class="ng-idcard__co">Quarkwell</strong><div class="ng-idcard__photo">${av(x.p.av)}</div>
+          <strong class="ng-idcard__name">${esc(x.p.name)}</strong><small>Staff · No. ${String(x.i + 1).padStart(3, '0')}</small><i class="ng-idcard__bar"></i></div>
+        <div class="ng-finale__face ng-spyface"><strong class="ng-spyface__word" aria-hidden="true">SPY</strong>${av(x.p.av)}<b>${esc(x.p.name)}</b><em>${esc(role)}</em>${loyalWin ? '<b class="ng-stamp">Caught</b>' : ''}</div></div></div>`;
     }).join('');
-    // the winning team's faces, so the finale celebrates the winners as well as unmasking the Spies
-    const winners = v.winner ? v.players.map((p, i) => ({ p, i })).filter(x => spyWin ? M.isSpy(x.p.role) : !M.isSpy(x.p.role)) : [];
-    const winRow = winners.length ? `<div class="ng-finale__winners ng-finale__winners--${side}" aria-label="Winners"><span class="ng-finale__winlabel">${spyWin ? 'Winners · Spy team' : 'Winners · Loyal team'}</span>
-      <div class="ng-finale__winfaces">${winners.map((x, k) => `<span class="ng-finale__winner" style="--k:${k}">${av(x.p.av)}<small>${esc(x.p.name)}</small></span>`).join('')}</div></div>` : '';
-    return `<section class="ng-finale ng-finale--${spyWin ? 'spy' : 'loyal'}${t > 2600 || quick ? ' is-settled' : ''}" style="--fin-t:${-Math.min(t, 4000)}ms">
+    // Loyal win: the winning faces, then the caught Spies. Spy win: the Spies' ID cards are the winners row.
+    const loyalRow = loyalWin ? (() => { const w = v.players.filter(p => !M.isSpy(p.role)); return `<div class="ng-finale__winners ng-finale__winners--loyal" aria-label="Winners"><span class="ng-finale__winlabel">Winners · Loyal team</span>
+      <div class="ng-finale__winfaces">${w.map((p, k) => `<span class="ng-finale__winner" style="--k:${k}">${av(p.av)}<small>${esc(p.name)}</small></span>`).join('')}</div></div>`; })() : '';
+    const spyRow = spyWin
+      ? `<div class="ng-finale__team ng-finale__team--won" aria-label="Winners · Spy team"><span class="ng-finale__winlabel">Winners · Spy team</span><div class="ng-finale__spies ng-finale__spies--spy">${cards}</div></div>`
+      : `<div class="eyebrow ng-finale__spylabel">${loyalWin ? 'The Spies · caught' : 'The Spies'}</div><div class="ng-finale__spies ng-finale__spies--${side}">${cards}</div>`;
+    return `<section class="ng-finale ng-finale--${side} ng-finale--ed-${edKey(v)}${t > 2600 || quick ? ' is-settled' : ''}" style="--fin-t:${-Math.min(t, 4000)}ms">
       <div class="ng-finale__hero" aria-hidden="true"><svg viewBox="${tile * 40 + .4} 120.4 39.2 39.2"><use href="#castFaces"/></svg></div>
       <span class="ng-finale__tag">Case closed · ${v.direct ? `${v.projects.length} orders` : `Round ${Math.max(1, v.nom)}`}</span>
       <h2 class="ng-finale__title">${esc(title)}</h2>
       <div class="ng-finale__score">${v.launches} ${v.direct ? 'delivered' : 'launches'} <i></i> ${v.leaks} ${v.direct ? 'smuggled' : 'leaked'}</div>
-      ${winRow}
-      <div class="eyebrow ng-finale__spylabel">${loyalWin ? 'The Spies · caught' : 'The Spies'}</div>
-      <div class="ng-finale__spies ng-finale__spies--${side}">${cards}</div>
+      ${ordersStrip(v)}
+      ${loyalRow}${spyRow}
     </section>`;
   }
   // flip whichever cards are still face down when their moment comes; survives re-renders
@@ -623,7 +682,7 @@
       ${host && NET.room && NET.room.relays != null ? `<p class="fine netStat">v${APP_VER} · ${NET.room.relays ? 'online relays ready: ' + NET.room.relays + ' of 2' : 'relays not reachable, direct link only'}</p>` : ''}
       <p class="hint"><b>${L.players.filter(p=>p.online).length}/${n} connected</b> · ${L.players.some(p=>!p.online) ? 'Waiting for offline players to return.' : n < M.MIN ? `Need ${M.MIN - n} more${host ? ' or add bots' : ''}.` : 'Ready to play'}</p>
       ${L.recap ? `<details class="recap"><summary>Last game · ${esc(L.recap.score)}</summary><p>${esc(L.recap.line)}</p></details>` : ''}
-      <ol class="seats lob">${L.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${av(p.av)}<span>${esc(p.name)}${i === 0 ? ' <em>host</em>' : ''}${i === NET.seat ? ' <em>you</em>' : ''}${p.bot ? ' <em>bot</em>' : ''}${p.online ? '' : ' <em>offline</em>'}</span>${host && i > 0 ? `<button class="rm" data-kick="${i}" aria-label="Remove">×</button>` : ''}</li>`).join('')}</ol>
+      <ol class="seats lob ng-lobby">${L.players.map((p, i) => `<li class="ng-lobby__seat${p.online ? '' : ' off'}${p.bot ? ' ng-lobby__seat--bot' : ''}${i === NET.seat ? ' ng-lobby__seat--you' : ''}" style="--k:${i}"><span class="ng-lobby__face">${av(p.av)}</span><b class="ng-lobby__name" title="${esc(p.name)}">${esc(p.name)}</b><span class="ng-lobby__tags">${i === 0 ? '<em>host</em>' : ''}${i === NET.seat ? '<em>you</em>' : ''}${p.bot ? '<em class="ng-lobby__bot">bot</em>' : ''}${p.online ? '' : '<em>offline</em>'}</span>${host && i > 0 ? `<button class="rm ng-lobby__x" data-kick="${i}" aria-label="Remove ${esc(p.name)}">×</button>` : ''}</li>`).join('')}</ol>
       ${host && n < M.MAX ? `<button class="ghost big" id="addbot">+ Add a bot<small>${n < M.MIN ? 'Fill empty seats. Bots play on your phone.' : 'Bots play on your phone.'}</small></button>` : ''}
       ${host ? `<button class="go big" id="ostart" ${n < M.MIN || n > M.MAX || L.players.some(p=>!p.online) ? 'disabled' : ''}>Start with ${n} players</button>` : '<p class="wait">Waiting for the host to start…</p>'}
       <p class="fine">${host ? 'Keep this tab open while hosting. If you refresh, tap Restore room.' : 'Share the code with your friends. Keep this tab open to rejoin.'}</p>
@@ -716,10 +775,13 @@
       ${lines.map(([author, line], i) => `<p class="${i%2 ? 'reply' : ''}"><b>${format(author)}</b> ${format(line)}</p>`).join('')}</section>`;
   }
   // A Classic file as a stamped document. kind 'C' | 'L'; hidden = face down.
-  function fileArt(kind, hidden = false) {
-    if (hidden) return `<div class="ng-file ng-file--hidden">${Art.back()}</div>`;
-    const clean = kind === 'C';
-    return `<div class="ng-file ng-file--${clean ? 'clean' : 'leak'}">${Art.file(kind)}<b class="ng-stamp">${clean ? 'Clean' : 'Leaky'}</b></div>`;
+  // opt: tag 'div' | 'button', attrs (extra attributes, already escaped), pick (selectable), picked, cls, extra (inner HTML)
+  function fileArt(kind, opt = {}) {
+    const k = opt.hidden || !kind ? 'hidden' : kind === 'C' ? 'clean' : 'leak';
+    const tag = opt.tag === 'button' ? 'button' : 'div';
+    const label = k === 'hidden' ? 'File' : k === 'clean' ? 'Clean' : 'Leaky';
+    return `<${tag}${tag === 'button' ? ' type="button"' : ''} class="ng-file ng-file--${k}${opt.pick ? ' ng-file--pick' : ''}${opt.picked ? ' is-picked' : ''}${opt.cls ? ' ' + opt.cls : ''}"${opt.attrs || ''}>`
+      + `<span class="ng-file__tab" aria-hidden="true"></span><span class="ng-file__label">${label}</span>${k === 'hidden' ? '' : `<b class="ng-stamp" aria-hidden="true">${k === 'clean' ? 'CLEAN' : 'LEAKY'}</b>`}${opt.extra || ''}</${tag}>`;
   }
   const NG_ICON = {
     lead: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.5 1.2 5l3.6 2.6L8 2.6l3.2 5L14.8 5 14 12.5z" fill="currentColor"/></svg>',
@@ -754,6 +816,34 @@
     const seats = who == null ? pair.filter(i => i != null) : [who];
     return `<div class="ng-verdict ng-verdict--${who == null ? 'none' : 'out'}">${seats.map(i => `<span class="ng-verdict__who">${av(v.players[i].av)}<small>${esc(nm(v, i))}</small></span>`).join('')}<b class="ng-stamp ng-stamp--${who == null ? 'good' : 'bad'}">${who == null ? 'Cleared' : 'Suspended'}</b></div>`;
   }
+  // The fired gag: a cardboard box with a desk plant and a mug.
+  const FIRED_BOX = `<svg viewBox="0 0 120 100" aria-hidden="true">
+    <path d="M37 44q-15-16-7-34 9 13 9 32" fill="#2e8f55"/><path d="M41 44q1-24 19-33-3 19-15 35" fill="#5fcf86"/><path d="M35 46q-19-4-27-19 17 1 29 16" fill="#3fae6a"/>
+    <path d="M29 40h20l-2 14H31z" fill="#c8643b"/><rect x="27.5" y="37" width="23" height="5" rx="1.5" fill="#dd7a4e"/>
+    <rect x="67" y="31" width="21" height="24" rx="3.5" fill="#f4f1ea"/><path d="M88 36q9 0 9 7.5T88 51" stroke="#f4f1ea" stroke-width="3.6" fill="none"/>
+    <text x="77.5" y="46" font-size="8.5" font-weight="900" text-anchor="middle" fill="#c4163f" font-family="QuarkSans,system-ui,sans-serif">#1</text>
+    <path d="M72 27q-3-4 0-8M79 26q-3-4 0-8" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M15 50h90l-5-8H20z" fill="#9a6634"/>
+    <path d="M12 50h96l-6 46H18z" fill="#d9a066"/><path d="M12 50 3 63h29l6-13z" fill="#c38a52"/><path d="M108 50l9 13H88l-6-13z" fill="#c38a52"/>
+    <path d="M15 58h90" stroke="#b9824a" stroke-width="2.4"/><rect x="40" y="66" width="40" height="15" rx="2" fill="#f6e2bd"/>
+    <text x="60" y="76.5" font-size="7.4" font-weight="800" text-anchor="middle" fill="#6b4320" letter-spacing=".6" font-family="QuarkSans,system-ui,sans-serif">PERSONAL</text></svg>`;
+  // "Shipment in transit": the deciding pair with a truck between them. The road moves (SVG transform only); still for reduced motion.
+  function transitHtml(v, a, b) {
+    const still = !!(window.FX && window.FX.reduced && window.FX.reduced());
+    const anim = (vals, dur) => still ? '' : `<animateTransform attributeName="transform" type="translate" values="${vals}" dur="${dur}" repeatCount="indefinite"/>`;
+    const who = (i) => `<span class="ng-transit__who">${v.players[i] ? av(v.players[i].av) : Art.mystery()}<small>${esc(nm(v, i))}</small></span>`;
+    const truck = `<svg class="ng-transit__truck" viewBox="0 0 160 70" aria-hidden="true">
+      <g opacity=".6"><path d="M-40 62H200" stroke="currentColor" stroke-width="2.4" stroke-dasharray="12 8" stroke-linecap="round">${anim('0 0;-20 0', '.55s')}</path></g>
+      <g>${anim('0 0;0 -1.2;0 0', '.42s')}
+        <path d="M8 26h-14M4 36h-16M10 46h-12" stroke="currentColor" stroke-opacity=".45" stroke-width="2.2" stroke-linecap="round"/>
+        <rect x="18" y="12" width="78" height="40" rx="4" fill="#d9a066" stroke="#9a6634" stroke-width="2"/>
+        <path d="M18 24h78M18 40h78M44 12v40M70 12v40" stroke="#b9824a" stroke-width="1.6"/>
+        <rect x="47" y="25" width="20" height="14" rx="2" fill="#122c44" stroke="#6bc7db" stroke-width="1.4"/><path d="M52 32h10M57 27v10" stroke="#ffc778" stroke-width="1.8"/>
+        <path d="M98 22h22l14 15v15H98z" fill="#ef476f" stroke="#a5203f" stroke-width="2" stroke-linejoin="round"/><path d="M103 26h15l9 10h-24z" fill="#bfe8f5"/>
+        <rect x="96" y="50" width="42" height="5" rx="2" fill="#2a3442"/>
+        <g fill="#1b2230" stroke="#9fb0c2" stroke-width="2.2"><circle cx="36" cy="56" r="7"/><circle cx="80" cy="56" r="7"/><circle cx="124" cy="56" r="7"/></g></g></svg>`;
+    return `<div class="ng-transit" role="img" aria-label="Shipment in transit: ${esc(nm(v, a))} and ${esc(nm(v, b))} decide in secret">${who(a)}<div class="ng-transit__road">${truck}<small class="ng-transit__label">In transit</small></div>${who(b)}</div>`;
+  }
   const thinking = '<span class="ng-thinking" aria-hidden="true"><i></i><i></i><i></i></span>';
   // A nicer "someone else is deciding" state: their portrait and an animated thinking indicator.
   // mini: a smaller, inline face for when the big ticket above already shows that player
@@ -765,7 +855,8 @@
   // seats: portraits to show (null = an empty seat still to be picked). stamp: [text, 'good'|'bad'].
   function heroItem(v, seats = [], stamp = null, compact = false) {
     const faces = seats.length ? `<div class="ng-hero-item__pair">${seats.map(i => i != null && !v.players[i] ? null : i).map(i => `<span class="ng-hero-item__who">${i == null ? Art.mystery() : av(v.players[i].av)}<small>${i == null ? '?' : esc(nm(v, i))}</small></span>`).join('<i class="ng-hero-item__plus" aria-hidden="true">+</i>')}</div>` : '';
-    const st = stamp ? `<b class="ng-stamp ng-stamp--${stamp[1]}">${esc(stamp[0])}</b>` : '';
+    // the verdict sits below the key text, never on top of it
+    const st = stamp ? `<div class="ng-verdict-stamp ng-verdict-stamp--${stamp[1]}"><b>${esc(stamp[0])}</b></div>` : '';
     if (!v.direct) {
       // Classic decides a chip launch: two face-down files from the pile.
       return `<div class="ng-hero-item ng-hero-item--files${compact ? ' ng-hero-item--compact' : ''}"><div class="ng-hero-item__ticket">
@@ -1088,8 +1179,8 @@
       }
       case 'play':
         if (me && team.includes(seat) && me.played == null) return privateMove(me.role === 'eng', local, v.order, heroItem(v, [L, P], null, true));
-        return `<div class="say"><h2>Shipment in progress</h2></div>${heroItem(v, [L, P])}
-          ${waitingHtml(v, !v.played.lead ? L : P, me?.played != null ? 'Your choice is locked in.' : `${lead} and ${partner} are choosing in secret.`, true)}
+        return `<div class="say"><h2>Shipment in progress</h2></div><div class="ng-centre">${heroItem(v, [], null, true)}${transitHtml(v, L, P)}
+          <p class="wait ng-transit__note" role="status">${me?.played != null ? 'Your choice is locked in.' : `${lead} and ${partner} are choosing in secret.`}${thinking}</p></div>
           <p class="small">Both must choose delivery for the customer to get the chips.</p>`;
       case 'result': {
         const stolen = v.ship.kind === 'leak';
@@ -1112,9 +1203,9 @@
       }
       case 'inquired': {
         const i = v.inqShown.who;
-        return `<div class="say"><h2>${i == null ? 'Nobody suspended' : `${esc(nm(v,i))} is suspended`}</h2>
+        return `<div class="ng-centre ng-centre--verdict"><div class="say"><h2>${i == null ? 'Nobody suspended' : `${esc(nm(v,i))} is suspended`}</h2>
           <p>${i == null ? 'Both players can still handle orders.' : `They can still vote. Back after two team picks, even if rejected.`}</p>
-          <p class="small">Roles stay secret. The Spies keep their point.</p></div>${verdictHtml(v, i, [L, P])}${punchline(v)}
+          <p class="small">Roles stay secret. The Spies keep their point.</p></div>${verdictHtml(v, i, [L, P])}${punchline(v)}</div>
           <button class="go big" id="cont">Next order</button>`;
       }
     }
@@ -1140,7 +1231,7 @@
       const badge = (x, pos) => `<i class="ng-badge ng-badge--${x[0]}${pos ? ' ng-badge--' + pos : ''}" role="img" aria-label="${esc(x[1])}">${x[0] === 'suspended' && v.direct ? `<span>${picksLeft(v,p)}</span>` : NG_ICON[x[0]]}</i>`;
       const rings = st.filter(x => ['lead', 'team', 'out', 'suspended'].includes(x[0])).map(x => ' ng-ring--' + x[0]).join('');
       const done = (v.phase === 'receipt' && v.night.receipt.done.includes(i)) || (v.phase === 'vote' && v.voted.includes(i)) || (v.phase === 'inquiry' && v.inqd.includes(i)) || (v.phase === 'roles' && v.seen.includes(i));
-      return `<button type="button" class="pl ${p.out ? 'gone' : ''} ${i === v.lead && v.phase !== 'over' ? 'isLead' : ''}${rings}" data-p="${i}">${av(p.av)}${done ? '<i class="tick">✓</i>' : ''}${main ? badge(main) : ''}${extra ? badge(extra, 'alt') : ''}<b>${esc(p.name)}</b></button>`;
+      return `<button type="button" class="pl ${p.out ? 'gone' : ''} ${i === v.lead && v.phase !== 'over' ? 'isLead' : ''}${rings}" data-p="${i}" title="${esc(p.name)}">${av(p.av)}${done ? '<i class="tick">✓</i>' : ''}${main ? badge(main) : ''}${extra ? badge(extra, 'alt') : ''}<b>${esc(p.name)}</b></button>`;
     }).join('')}</section>`;
   }
 
@@ -1166,7 +1257,7 @@
   }
 
   function passHtml(v, seat, why) {
-    return `<div class="pass"><div class="passAv">${av(v.players[seat].av)}</div><h2>Pass the phone to ${esc(nm(v, seat))}</h2><p>${esc(why)}</p><p class="small">Everyone else, look away.</p><button class="go big" data-hold="${seat}">I'm ${esc(nm(v, seat))}, show me</button></div>`;
+    return `<div class="pass ng-centre"><div class="passAv">${av(v.players[seat].av)}</div><h2>Pass the phone to ${esc(nm(v, seat))}</h2><p>${esc(why)}</p><p class="small">Everyone else, look away.</p><button class="go big" data-hold="${seat}">I'm ${esc(nm(v, seat))}, show me</button></div>`;
   }
 
   function stageHtml(v) {
@@ -1191,7 +1282,7 @@
       case 'roles': {
         if (local) return flipRole(roleCard(v, me), 'L' + holder, 'Hide and pass on');
         const done = v.seen.includes(mySeat);
-        if (done) return `<div class="pass"><h2>Role hidden</h2>${waitingHtml(v, v.players.findIndex((_, i) => !v.seen.includes(i)), `Waiting for ${v.n-v.seen.length} more to check their role…`)}</div>`;
+        if (done) return `<div class="pass ng-centre"><h2>Role hidden</h2>${waitingHtml(v, v.players.findIndex((_, i) => !v.seen.includes(i)), `Waiting for ${v.n-v.seen.length} more to check their role…`)}</div>`;
         return flipRole(roleCard(v, me), 'S' + mySeat, 'Got it');
       }
       case 'nominate': {
@@ -1251,7 +1342,7 @@
         if (amClerk && !done) {
           const n = me.mailCount;
           return `<div class="say mailroom"><h2>${NG_MAIL} Mailroom duty</h2><p>You signed for the 4 files going to ${lead}. Only you see this.</p></div>
-            <div class="mailCount"><div class="files four">${[0, 1, 2, 3].map((k) => `<div class="fileB mini">${fileArt(k < n ? 'L' : 'C')}</div>`).join('')}</div>
+            <div class="mailCount"><div class="files four">${[0, 1, 2, 3].map((k) => fileArt(k < n ? 'L' : 'C', { cls: 'mini ng-file--mini' })).join('')}</div>
             <b>${n === 0 ? 'No leaky files' : n === 1 ? '1 leaky file' : n + ' leaky files'}</b><span>came in, out of 4. You don't know which ones.</span></div>
             <p class="small">${cl.length > 1 ? 'Another player saw the same files. ' : ''}You can tell the table later, or lie about it.${local ? ' Remember the number before you hide it.' : ''}</p>
             <button class="go big" id="mailok">${local ? 'Got it, hide and pass on' : 'Got it'}</button>`;
@@ -1262,7 +1353,7 @@
         if (local || mySeat === L) {
           const sel = window.__giveSel || [];
           return `<div class="say"><h2>Your 4 files</h2><p>Tap 2 to pass to ${part}. You keep the other 2. Nobody else sees these.</p></div>
-            <div class="files">${me.four.map((c, i) => `<button class="fileB ${sel.includes(i) ? 'sel' : ''}" data-f="${i}">${fileArt(c)}${sel.includes(i) ? `<em>To ${part}</em>` : ''}</button>`).join('')}</div>
+            <div class="files">${me.four.map((c, i) => fileArt(c, { tag: 'button', attrs: ` data-f="${i}" aria-pressed="${sel.includes(i)}"`, pick: true, picked: sel.includes(i), cls: sel.includes(i) ? 'sel' : '', extra: sel.includes(i) ? `<em class="ng-file__to">To ${part}</em>` : '' })).join('')}</div>
             <button class="go big" id="give" ${sel.length === 2 ? '' : 'disabled'}>Pass 2 files to ${part}</button>
             ${local ? '<button class="link" id="hide">Hide, not ready yet</button>' : ''}`;
         }
@@ -1273,15 +1364,15 @@
         if (mine && me.played == null) {
           const isLead = mySeat === L;
           return `<div class="say"><h2>Ship one file</h2><p>${isLead ? 'These are the 2 files you kept.' : `${lead} passed you these 2 files.`} The one you don't ship gets shredded.</p></div>
-            <div class="files two">${mine.map((c, i) => { const no = me.role === 'eng' && c === 'L' && mine.includes('C'); return `<button class="fileB ${no ? 'locked' : ''}" data-play="${i}" ${no ? 'disabled' : ''}>${fileArt(c)}<b>${c === 'C' ? 'Ship clean' : no ? 'Not allowed' : 'Ship leaky'}</b></button>`; }).join('')}</div>
+            <div class="files two">${mine.map((c, i) => { const no = me.role === 'eng' && c === 'L' && mine.includes('C'); return fileArt(c, { tag: 'button', attrs: ` data-play="${i}"${no ? ' disabled' : ''} aria-label="${no ? 'Not allowed: leaky file' : c === 'C' ? 'Ship this clean file' : 'Ship this leaky file'}"`, pick: !no, cls: no ? 'locked ng-file--locked' : '', extra: `<strong class="ng-file__cta">${no ? 'Not allowed' : 'Ship this'}</strong>` }); }).join('')}</div>
             <p class="small">${me.role === 'eng' ? 'You\'re a Loyal Employee: ship a clean file if you have one.' : 'You\'re a spy: a leak sends a secret to China, but people will be watching.'}</p>
             ${local ? '<button class="link" id="hide">Hide, not ready yet</button>' : ''}`;
         }
-        return `<div class="say"><h2>Shipping…</h2><p>${lead} ${v.played.lead ? '✓' : 'is choosing'} · ${part} ${v.played.partner ? '✓' : 'is choosing'}</p></div>${heroItem(v, [L, P])}${waitingHtml(v, !v.played.lead ? L : P, `${!v.played.lead ? lead : part} is picking the file to ship…`, true)}`;
+        return `<div class="say"><h2>Shipping…</h2><p>${lead} ${v.played.lead ? '✓' : 'is choosing'} · ${part} ${v.played.partner ? '✓' : 'is choosing'}</p></div><div class="ng-centre">${heroItem(v, [], null, true)}${transitHtml(v, L, P)}<p class="wait ng-transit__note" role="status">${!v.played.lead ? lead : part} is picking the file to ship${thinking}</p></div>`;
       }
       case 'result': case 'hr': case 'receipt': case 'inquiry': case 'inquired': {
         const sh = v.ship;
-        let html = `<div class="reveal ${sh.kind === 'clean' ? 'goodT' : 'badT'}"><div class="files show">${sh.cards.map((c, k) => `<div class="fileB flip" style="animation-delay:${k * 0.35}s">${fileArt(c)}</div>`).join('')}</div>
+        let html = `<div class="reveal ${sh.kind === 'clean' ? 'goodT' : 'badT'}"><div class="files show">${sh.cards.map((c, k) => fileArt(c, { cls: 'flip', attrs: ` style="animation-delay:${k * 0.35}s"` })).join('')}</div>
           <h2>${sh.deadline ? 'Deadline ship: ' : ''}${sh.kind === 'clean' ? 'Clean launch!' : sh.leaky === 2 ? 'Double leak!' : 'Leak!'}</h2>${v.night ? `<div class="confide gossip"><b>After Hours · Office gossip</b>${esc(v.headline)}</div>` : `<p class="news">${esc(v.headline)}</p>`}
           ${sh.deadline ? '<p class="small">Nobody shipped this one, so nobody is to blame and no power is used.</p>' : sh.kind === 'leak' ? `<p class="small">${esc(nm(v, sh.lead))} and ${esc(nm(v, sh.partner))} shipped it. ${sh.leaky === 2 ? 'Both files were leaky.' : 'One file was leaky. Who did it?'}</p>` : ''}</div>`;
         const lN = esc(nm(v, sh.lead)), pN = esc(nm(v, sh.partner));
@@ -1320,14 +1411,14 @@
           return `${head}${v.players[mySeat] && v.players[mySeat].out ? '<p class="small">You were fired, but ex-staff still get a vote in HR inquiries.</p>' : ''}<div class="voteBtns three"><button class="ng-stampbtn ng-stampbtn--block ${me.myInq === 'lead' ? 'on' : ''}" data-iq="lead">Suspend ${esc(nm(v, sh.lead))}</button><button class="ng-stampbtn ng-stampbtn--block ${me.myInq === 'partner' ? 'on' : ''}" data-iq="partner">Suspend ${esc(nm(v, sh.partner))}</button><button class="ghost ng-stampbtn ng-stampbtn--back ${me.myInq === 'none' ? 'on' : ''}" data-iq="none">Nobody</button></div><p class="wait">${v.inqd.length}/${v.players.filter((p) => p.why !== 'left').length} voted</p>`;
         }
         const q = v.inqShown;
-        return `<div class="say"><h2>${q.who != null ? `${esc(nm(v, q.who))} is suspended` : 'Nobody is suspended'}</h2><p>${q.who != null ? 'They can\'t be Lead or Partner for the next 2 rounds.' : 'The inquiry finds nothing. For now.'}</p></div>${verdictHtml(v, q.who, [sh.lead, sh.partner])}<button class="go big" id="cont">Carry on</button>`;
+        return `<div class="ng-centre ng-centre--verdict"><div class="say"><h2>${q.who != null ? `${esc(nm(v, q.who))} is suspended` : 'Nobody is suspended'}</h2><p>${q.who != null ? 'They can\'t be Lead or Partner for the next 2 rounds.' : 'The inquiry finds nothing. For now.'}</p></div>${verdictHtml(v, q.who, [sh.lead, sh.partner])}</div><button class="go big" id="cont">Carry on</button>`;
       }
       case 'power': {
         const pw = v.power;
         const by = esc(nm(v, pw.by));
         const mine = local || mySeat === pw.by;
         if (pw.kind === 'peek') {
-          if (me && me.power) return `<div class="say"><h2>Peek: next 3 files</h2><p>Only you see these, in the order they'll be drawn. Share or lie, it's up to you.</p></div><div class="files three">${me.power.result.map((c) => `<div class="fileB">${fileArt(c)}</div>`).join('')}</div><button class="go big" id="pdone">Done, hide</button>`;
+          if (me && me.power) return `<div class="say"><h2>Peek: next 3 files</h2><p>Only you see these, in the order they'll be drawn. Share or lie, it's up to you.</p></div><div class="files three">${me.power.result.map((c) => fileArt(c)).join('')}</div><button class="go big" id="pdone">Done, hide</button>`;
           return `<div class="say"><h2>${by} peeks at the next 3 files</h2><p>Will they tell the truth?</p></div>${waitingHtml(v, pw.by, `${by} is reading the files…`)}`;
         }
         if (pw.target == null) {
@@ -1346,16 +1437,16 @@
       }
       case 'fired': {
         const f = v.power && v.power.target != null ? v.power.target : -1;
-        return `<div class="say badT"><div class="chk">${av(v.players[f >= 0 ? f : 0].av)}</div><h2>${esc(f >= 0 ? nm(v, f) : 'Someone')} is fired</h2><p>They were not the Fixer. Their role stays secret. They're out of the game.</p></div><button class="go big" id="cont">Carry on</button>`;
+        return `<div class="ng-centre"><div class="say badT ng-fired"><div class="ng-fired__portrait">${av(v.players[f >= 0 ? f : 0].av)}<b class="ng-stamp">FIRED</b></div><h2>${esc(f >= 0 ? nm(v, f) : 'Someone')} is fired</h2><p>They were not the Fixer. Their role stays secret. They're out of the game.</p>
+          <div class="ng-fired__box" aria-hidden="true">${FIRED_BOX}</div></div></div><button class="go big" id="cont">Carry on</button>`;
       }
       case 'over': {
         const win = v.winner;
-        return `${v.direct ? ending(v) : `${finaleHtml(v)}<div class="over ng-ending ${win === 'eng' ? 'goodT' : 'badT'}"><p>${esc(v.why)}</p></div>
-          ${finalChat(v)}`}
+        return `${v.direct ? `${ending(v)}${awardsHtml(v)}` : `${finaleHtml(v)}<div class="over ng-ending ${win === 'eng' ? 'goodT' : 'badT'}"><p>${esc(v.why)}</p></div>
+          ${awardsHtml(v)}${finalChat(v)}`}
           ${v.direct ? salesChat(v,v.projects.at(-1)) : ''}
           ${v.direct?`<div class="row caseButtons">${MODE === 'local' || (NET && NET.host) ? '<button class="go big" id="again">Play again</button>' : '<p class="wait">The host can start a new game.</p>'}<button class="ghost big" id="home">Home</button></div>`:""}
           <div class="reveals">${v.players.map((p, i) => `<span class="${p.role === 'eng' ? 'good' : 'bad'}">${av(p.av)}<b>${esc(p.name)}</b><em>${ROLE[p.role] ? ROLE[p.role].name : ''}</em></span>`).join('')}</div>
-          ${v.awards && v.awards.length ? `<section class="review"><h3>${esc(CO)} performance review</h3>${v.awards.map((w) => `<div class="aw">${w.p >= 0 ? av(v.players[w.p].av) : `<span class="ceoAv">${Art.role('ceo')}</span>`}<div><b>${esc(w.title)}</b><small>${w.p >= 0 ? esc(v.players[w.p].name) : ''}</small><p>${esc(w.line)}</p></div></div>`).join('')}</section>` : ''}
           ${v.missions && v.missions.some(Boolean) ? `<section class="review"><h3>Side missions</h3>${v.players.map((p, i) => { const m = v.missions[i]; if (!m) return ''; const d = m.done === true ? '<em class="ok">Done ✓</em>' : m.done === false ? '<em class="no">Missed</em>' : '<em>Table decides</em>'; return `<div class="ms"><b>${esc(p.name)}</b><span>${esc(m.name)}: ${esc(m.text)}</span>${d}</div>`; }).join('')}</section>` : ''}
           ${v.direct ? projectLog(v) : ''}
           ${v.direct?"":`<div class="row">${MODE === 'local' || (NET && NET.host) ? '<button class="go big" id="again">Play again</button>' : '<p class="wait">The host can start a new game.</p>'}<button class="ghost big" id="home">Home</button></div>`}`;
@@ -1411,7 +1502,8 @@
     if (!v) return '<main><p class="wait">Connecting…</p></main>';
     const last = v.log.slice(-1)[0] || '';
     const slip = ''; // the order now sits inside the action card as .ng-hero-item
-    return `<main class="game${v.direct ? ' simple' : ''}${(MODE === 'local' ? S?.botMode : v.players.some(p => p.bot)) ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>${v.direct ? (v.phase === 'over' ? 'Final score' : v.phase === 'roles' ? 'Your role' : `Order ${Math.max(1,v.projects.length + (['result','inquiry','inquired'].includes(v.phase) ? 0 : 1))}`) : `Round ${Math.max(1,v.nom)}`}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
+    trackShips(v);
+    return `<main class="game ed-${edKey(v)} ph-${esc(v.phase)}${v.direct ? ' simple' : ''}${(MODE === 'local' ? S?.botMode : v.players.some(p => p.bot)) ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>${v.direct ? (v.phase === 'over' ? 'Final score' : v.phase === 'roles' ? 'Your role' : `Order ${Math.max(1,v.projects.length + (['result','inquiry','inquired'].includes(v.phase) ? 0 : 1))}`) : `Round ${Math.max(1,v.nom)}`}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
       ${v.phase === 'over' ? '' : tracksHtml(v)}${v.phase === 'over' || (v.direct && v.phase === 'roles') ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Dex’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
       ${NET?.host && v.players.some((p,i)=>!p.out && !v.online[i]) ? '<button class="link offline" id="connections">Someone is offline · Manage players</button>' : ''}
       ${v.direct && v.launches===4 && v.leaks===4 && ['nominate','vote','voted','play'].includes(v.phase)?'<div class="matchPoint">4–4 · This order decides the game</div>':''}${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
