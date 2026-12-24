@@ -92,7 +92,7 @@ for (let seed=1; seed<=36; seed++) {
   assert.ok(['Dinobu','Cleaner Aunty','Kak HR'].includes(script.lover));
   assert.ok(script.scenes[0].length >= 2);
   assert.ok(script.scenes[1].some(([author])=>author===script.lover));
-  assert.ok(script.scenes[3].some(([author])=>author==='Mrs Juang'));
+  assert.ok(script.scenes[3].some(([author])=>author==='Mrs Marlow'));
   assert.ok(!recentAffairs.includes(s.affair));
   assert.ok(recentAffairs.slice(-2).every(id=>stories.affairs[id].lover!==script.lover));
   recentAffairs=recentAffairs.concat(s.affair).slice(-5);

@@ -589,7 +589,327 @@ button{border-radius:12px;font-weight:700}
 }
 
 </style>
-<style>/* Next-gen theme: owned by the visual designer. Loaded after the base styles. */
+<style>/* Next-gen theme: owned by the visual designer. Loaded after the base styles.
+   "Glass office at night": deep ink backdrop (animated by scene.js), frosted glass panels,
+   luminous accents. Gold = primary action, emerald = deliver/approve, rose = smuggle/reject,
+   violet = HR. Every panel is dark glass, so inner text is remapped to light tones. */
+:root{
+  --bg:#060b16;--bg2:#0d1626;--txt:#eef3f8;--mut:#a7b7c9;--gold:#ffc978;--sky:#8fd8ff;
+  --ng-gold1:#ffe1a6;--ng-gold2:#ffb54d;--ng-goldInk:#2b1900;
+  --ng-green:#3ee0a1;--ng-green2:#10b981;--ng-greenInk:#02281a;--ng-greenT:#7cf0c0;
+  --ng-rose:#ff5d82;--ng-rose2:#e11d58;--ng-roseInk:#2e0212;--ng-roseT:#ff9db4;
+  --ng-violet:#b49cff;--ng-cyan:#5eead4;
+  --ng-glass:rgba(10,16,30,.7);--ng-edge:rgba(255,255,255,.13);
+  --ng-tile:rgba(255,255,255,.065);--ng-tileEdge:rgba(255,255,255,.1);
+  --ng-shadow:0 24px 60px -18px rgba(0,0,0,.75),0 2px 10px rgba(0,0,0,.35);
+  --ng-blur:blur(18px) saturate(150%);
+}
+html{background:#050912}
+body,body:has(.late){background:radial-gradient(120% 70% at 50% -10%,#14233f 0,transparent 60%),linear-gradient(180deg,#070c18,#050912 70%)}
+#app{position:relative;z-index:1}
+body{text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+::selection{background:#ffc97855}
+
+/* ---------- typography ---------- */
+h2,h3{letter-spacing:-.025em}
+.eyebrow,.simple .eyebrow,.fileTag,.ending .fileTag{color:var(--ng-cyan)!important;letter-spacing:.16em;font-size:11.5px;font-weight:700;text-transform:uppercase}
+.small,.fine,.hint,.wait,.stage .small,.stage .wait,.sheet .small,.simple .wait{color:var(--mut)}
+
+/* ---------- buttons ---------- */
+button{transition:transform .12s cubic-bezier(.2,.8,.3,1),box-shadow .2s,background .2s,filter .2s}
+button:active:not(:disabled){transform:translateY(1px) scale(.975)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ng-cyan);outline-offset:3px}
+.go,.sheet .go,.stage .go{position:relative;color:var(--ng-goldInk);background:linear-gradient(180deg,var(--ng-gold1),var(--gold) 45%,var(--ng-gold2));
+  box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 -2px 0 rgba(120,60,0,.25) inset,0 10px 26px -8px rgba(255,170,60,.65),0 0 0 1px rgba(255,214,150,.5);text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.go:active:not(:disabled){box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 4px 12px -6px rgba(255,170,60,.6),0 0 0 1px rgba(255,214,150,.5)}
+.ghost,.stage .ghost,.sheet .ghost,.entry .ghost{color:var(--txt);background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.035));box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.12)}
+.ghost:active:not(:disabled){background:rgba(255,255,255,.12)}
+.bad,.stage .bad,.sheet .bad{color:#fff;background:linear-gradient(180deg,#e33a66,#b8123f);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 10px 24px -8px rgba(255,60,110,.6);text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.link,.stage .link,.sheet .link,.castHead .link,#chooseFace{color:var(--sky)}
+button:disabled{opacity:.5}
+.sheet #hostB,.sheet #joinB,.sheet #bgo,.sheet #learn,.sheet #pickFace{color:#fff;background:linear-gradient(180deg,#14a982,#0a7258);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 10px 24px -10px rgba(30,220,170,.7),0 0 0 1px rgba(110,240,200,.35);text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.simple .deliver,.deliver{color:var(--ng-greenInk);background:linear-gradient(180deg,#8bf5c9,var(--ng-green) 50%,var(--ng-green2));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 28px -10px rgba(40,230,160,.75),0 0 0 1px rgba(140,255,210,.45)}
+.simple .sabotage,.sabotage{color:#fff;background:linear-gradient(180deg,#e33a66,#c8164c 55%,#a80f3a);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 12px 28px -10px rgba(255,60,110,.8),0 0 0 1px rgba(255,150,180,.45);text-shadow:0 1px 1px rgba(80,0,20,.5)}
+.simple .deliver small,.simple .sabotage small{opacity:.95}
+
+/* ---------- glass surfaces ---------- */
+.stage,.simple .stage,.sheet,.code,.tracks,.race,.simple .race{
+  --card:transparent;--ink:#eef3f8;--soft:#b2c1d1;--line:rgba(255,255,255,.12);--goodL:rgba(62,224,161,.14);--badL:rgba(255,93,130,.15);
+  color:var(--ink);background:linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.02) 40%),var(--ng-glass);
+  -webkit-backdrop-filter:var(--ng-blur);backdrop-filter:var(--ng-blur);
+  box-shadow:var(--ng-shadow),inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px var(--ng-edge)}
+.stage,.simple .stage{border-radius:24px;padding:18px 16px;position:relative}
+.stage::before{content:'';position:absolute;left:20px;right:20px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);pointer-events:none}
+.sheet{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02) 30%),rgba(10,16,30,.985);border-radius:26px 26px 0 0;box-shadow:0 -20px 60px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.18)}
+.veil{background:rgba(2,5,12,.7)}
+.sheet{-webkit-backdrop-filter:none;backdrop-filter:none}
+.x{background:rgba(255,255,255,.08);color:var(--txt);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.sheet h2,.stage h2{color:#fff}
+.sheet input,input{background:rgba(3,8,18,.6);color:var(--txt);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 2px 6px rgba(0,0,0,.35)}
+.sheet input::placeholder,input::placeholder{color:#8899ad}
+.sheet input:focus,input:focus{border-color:var(--ng-cyan);box-shadow:0 0 0 3px rgba(94,234,212,.18),inset 0 2px 6px rgba(0,0,0,.35)}
+.sheet .err,.err{color:var(--ng-roseT)}
+.dots i{background:rgba(255,255,255,.2)}.dots i.on{background:var(--gold)}
+
+/* ---------- top bar ---------- */
+.bar{margin-bottom:10px}
+.bar h2,.simple .bar h2{color:#fff;font-family:QuarkDisplay,Georgia,serif;letter-spacing:-.02em;text-shadow:0 0 24px rgba(143,216,255,.35)}
+.bar .ghost.sm{min-height:44px;border-radius:14px;padding:6px 14px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#myrole{color:var(--ng-gold1)}
+
+/* ---------- score tracks ---------- */
+.race,.simple .race{border-radius:20px;padding:12px 14px;gap:14px;margin-bottom:10px}
+.race strong{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#c3d0de}
+.race b{font-size:20px;font-variant-numeric:tabular-nums;text-shadow:0 0 14px var(--mark)}
+.race .launch{--mark:var(--ng-green)}.race .leak{--mark:var(--ng-rose)}
+.race .launch b{color:#8ff5ca}.race .leak b{color:#ffa3b9}
+.race span{gap:5px;margin-top:2px}
+.race i{height:9px;border-radius:6px;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.race .launch .filled{background:linear-gradient(90deg,#a6ffd9,var(--ng-green));box-shadow:0 0 10px rgba(62,224,161,.8),inset 0 0 2px #fff}
+.race .leak .filled{background:linear-gradient(90deg,#ffb3c6,var(--ng-rose));box-shadow:0 0 10px rgba(255,93,130,.85),inset 0 0 2px #fff}
+.tracks{border-radius:20px}
+.slot{border:1.5px dashed rgba(255,255,255,.2);color:var(--mut)}
+.slot.on.good{background:rgba(62,224,161,.16);border:1.5px solid var(--ng-green);box-shadow:0 0 14px rgba(62,224,161,.45)}
+.slot.on.bad{background:rgba(255,93,130,.16);border:1.5px solid var(--ng-rose);box-shadow:0 0 14px rgba(255,93,130,.45)}
+.slot em{background:#0d1626}
+.meta i.on{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.warn{color:var(--ng-roseT)}
+.matchPoint{color:var(--ng-gold1);text-shadow:0 0 16px rgba(255,180,80,.6)}
+
+/* ---------- player table ---------- */
+.pl>svg,.table.many .pl>svg{border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.3),0 6px 14px -4px rgba(0,0,0,.7);background:#1a2335}
+.pl b{color:#eef3f8;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.pl.isLead>svg{box-shadow:0 0 0 2px #fff3d6,0 0 0 4px var(--gold),0 0 22px 4px rgba(255,190,90,.6);transform:translateY(-3px)}
+.t{font-size:10.5px;letter-spacing:.02em;border-radius:999px;padding:0 6px}
+.t.lead,.simple .t.lead{background:linear-gradient(180deg,var(--ng-gold1),var(--gold));color:var(--ng-goldInk);box-shadow:0 0 10px rgba(255,190,90,.5)}
+.t.part,.simple .t.part{background:linear-gradient(180deg,#b3fff0,var(--ng-cyan));color:#033a33;box-shadow:0 0 10px rgba(94,234,212,.45)}
+.t.susp{background:#c9b8ff;color:#1e0b57}
+.t.out{background:rgba(255,255,255,.14);color:#e9eef5}.t.off{background:rgba(255,93,130,.2);color:#ffd0db}
+.t.mail{background:#ffd88a;color:#4a2f00}
+.tick{background:linear-gradient(180deg,#6ff2bd,var(--ng-green2));color:var(--ng-greenInk);box-shadow:0 0 10px rgba(62,224,161,.7),0 0 0 2px #0a1220}
+@media(prefers-reduced-motion:no-preference){
+ .pl.isLead>svg{animation:ngLead 2.4s ease-in-out infinite}
+ @keyframes ngLead{50%{box-shadow:0 0 0 2px #fff3d6,0 0 0 4px var(--gold),0 0 30px 9px rgba(255,190,90,.8)}}
+}
+
+/* ---------- the order: a glowing contract ticket ---------- */
+.orderSlip,.simple .orderSlip{border-radius:18px;color:#fff6e2;overflow:hidden;
+  background:radial-gradient(120% 140% at 0% 0%,rgba(255,201,120,.3),transparent 55%),linear-gradient(115deg,rgba(62,42,14,.9),rgba(24,19,14,.9));
+  -webkit-backdrop-filter:var(--ng-blur);backdrop-filter:var(--ng-blur);
+  box-shadow:0 0 0 1px rgba(255,201,120,.6),0 0 28px -4px rgba(255,180,80,.5),0 16px 30px -14px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,230,180,.35)}
+.orderSlip::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,235,190,.18) 50%,transparent 65%);transform:translateX(-120%);pointer-events:none}
+.orderSlip small{color:var(--ng-gold1);letter-spacing:.14em}
+.orderSlip b{color:#fff}
+.orderSlip span{color:#f3e6cc}
+.orderSlip strong,.simple .orderSlip strong{color:var(--ng-gold1);font-size:18px;text-shadow:0 0 14px rgba(255,190,90,.7)}
+.orderSlip>div+div{border-left:1.5px dashed rgba(255,201,120,.45)}
+.orderSlip svg{filter:drop-shadow(0 0 8px rgba(255,190,90,.55))}
+.simple .stage .orderSlip{box-shadow:0 0 0 1px rgba(255,201,120,.45)}
+@media(prefers-reduced-motion:no-preference){
+ .game:not(.noReplay) .orderSlip::after{animation:ngSheen 1.6s .5s ease-out both}
+ @keyframes ngSheen{to{transform:translateX(120%)}}
+}
+
+/* ---------- stage content (on dark glass) ---------- */
+.say h2,.simple .say h2{color:#fff}
+.goodT h2,.simple .goodT h2{color:var(--ng-greenT)!important;text-shadow:0 0 22px rgba(62,224,161,.45)}
+.badT h2,.simple .badT h2,.say.hr h2{color:var(--ng-roseT)!important;text-shadow:0 0 22px rgba(255,93,130,.45)}
+.say.mailroom h2{color:var(--ng-gold1)}
+.pk,.simple .pk{background:var(--ng-tile);box-shadow:inset 0 0 0 1px var(--ng-tileEdge),inset 0 1px 0 rgba(255,255,255,.08);border-radius:18px;color:var(--txt);min-height:44px}
+.pk svg{border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.3),0 6px 14px -6px rgba(0,0,0,.8)}
+.pk:not(:disabled):active{background:rgba(255,255,255,.12)}
+.pk.fire{background:rgba(255,93,130,.16)}
+.simple .pk small,.duo small{color:var(--mut)}
+.simple .pk.freshPick,.learn .pk.sel{background:rgba(94,234,212,.12);box-shadow:inset 0 0 0 1.5px var(--ng-cyan),0 0 16px -4px rgba(94,234,212,.5)}
+.simple .pk.freshPick small{color:#a9f7ea}
+.duo>div{background:var(--ng-tile);box-shadow:inset 0 0 0 1px var(--ng-tileEdge);border-radius:18px}
+.duo svg{border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.3),0 0 18px -2px rgba(143,216,255,.5)}
+.voteBtns button,.simple .voteBtns button,.trow button,.tally .trow button{color:var(--txt);background:var(--ng-tile);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);border-radius:16px}
+.simple .voteBtns .yes:not(.on),.voteBtns .yes:not(.on){color:#9af7d0;background:linear-gradient(180deg,rgba(62,224,161,.22),rgba(62,224,161,.08));box-shadow:inset 0 0 0 1.5px rgba(62,224,161,.65),0 8px 22px -12px rgba(62,224,161,.8)}
+.simple .voteBtns .no:not(.on),.voteBtns .no:not(.on){color:#ffb0c2;background:linear-gradient(180deg,rgba(255,93,130,.22),rgba(255,93,130,.08));box-shadow:inset 0 0 0 1.5px rgba(255,93,130,.65),0 8px 22px -12px rgba(255,93,130,.8)}
+.yes.on,.voteBtns .yes.on,.simple .voteBtns .yes.on{color:var(--ng-greenInk);background:linear-gradient(180deg,#9cf7d2,var(--ng-green));box-shadow:0 0 0 2px #c9ffe9,0 0 26px rgba(62,224,161,.75)}
+.no.on,.voteBtns .no.on,.simple .voteBtns .no.on{color:#fff;background:linear-gradient(180deg,#e33a66,#b8123f);box-shadow:0 0 0 2px #ffd0dc,0 0 26px rgba(255,93,130,.75)}
+.voteBtns .on{color:#0a1220;background:#eef3f8}
+.simple .tally .trow{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
+.votes .yes{background:rgba(62,224,161,.16);color:#9af7d0;box-shadow:inset 0 0 0 1px rgba(62,224,161,.4)}
+.votes .no{background:rgba(255,93,130,.16);color:#ffb0c2;box-shadow:inset 0 0 0 1px rgba(255,93,130,.4)}
+.votes span svg,.knows span svg,.trow svg{border-radius:50%}
+.fileB{background:var(--ng-tile);box-shadow:inset 0 0 0 1px var(--ng-tileEdge);color:var(--txt)}
+.fileB.sel{background:rgba(143,216,255,.14);box-shadow:inset 0 0 0 2px var(--sky),0 0 18px -4px rgba(143,216,255,.6)}
+.fileB em{background:var(--sky);color:#04263b}
+.news{background:rgba(255,201,120,.14);color:var(--ng-gold1);box-shadow:inset 0 0 0 1px rgba(255,201,120,.4)}
+.brief,.simple .brief,.coach,.secretTip,.simple .secretTip,.voteRecord{color:#dcedf7;background:rgba(143,216,255,.09);box-shadow:inset 0 0 0 1px rgba(143,216,255,.2)}
+.coach b{color:var(--sky)}
+.simple .approved,.approved{color:#9af7d0;background:rgba(62,224,161,.12);box-shadow:inset 0 0 0 1px rgba(62,224,161,.35)}
+.coach.warn{background:rgba(255,201,120,.12);color:#ffe7bf}.coach.warn b{color:var(--gold)}
+.simple .aside{color:var(--mut)}
+.quip,.simple .quip{color:#ffdbe6;background:rgba(255,93,130,.12);box-shadow:inset 0 0 0 1px rgba(255,93,130,.3)}
+.recap{background:rgba(255,255,255,.06)}
+.mission{background:rgba(255,201,120,.12);color:#ffeccb;box-shadow:inset 0 0 0 1px rgba(255,201,120,.3)}.mission em{color:var(--mut)}
+.scandal{background:rgba(255,201,120,.08);border:1.5px dashed rgba(255,201,120,.55);color:var(--txt)}.scandal b{color:var(--gold)}
+.mailCount,.mailNote{background:rgba(255,201,120,.1);color:#ffeccb;box-shadow:inset 0 0 0 1px rgba(255,201,120,.28)}
+.options b{background:rgba(62,224,161,.14);color:#9af7d0}.options b+b{background:rgba(255,93,130,.14);color:#ffb0c2}
+.bub p{background:rgba(255,255,255,.08);color:var(--txt);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.bub p b{color:var(--mut)}
+.bub.me p{background:rgba(143,216,255,.16)}
+.simple .question p,.bub.question p{color:#efeaff;background:rgba(180,156,255,.15);box-shadow:inset 0 0 0 1px rgba(180,156,255,.32)}
+.simple .question b,.bub.question p b{color:#d6caff}
+.bub>svg,.bub>img{border-radius:50%;box-shadow:0 0 0 1.5px rgba(255,255,255,.25)}
+#reveal:disabled{background:rgba(255,255,255,.07);color:#c3cfdb;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);opacity:1}
+.team{color:var(--mut)}
+
+/* HR clock */
+.hrClock{background:rgba(180,156,255,.1);border:1px solid rgba(180,156,255,.4);color:var(--txt)}
+.hrClock .ring{background:radial-gradient(circle at 35% 30%,#ddd2ff,var(--ng-violet));color:#1d0b4e;box-shadow:0 0 22px rgba(180,156,255,.6)}
+.hrClock.low{background:rgba(255,93,130,.12);border-color:var(--ng-rose)}.hrClock.low .ring{background:radial-gradient(circle at 35% 30%,#ff8fab,#c3164a);color:#fff;box-shadow:0 0 24px rgba(255,93,130,.8)}
+.hrClock.done{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.2)}.hrClock.done .ring{background:#4e5868;color:#fff;box-shadow:none}
+.stmts.ok{background:rgba(62,224,161,.1)}.stmts.clash{background:rgba(255,93,130,.1)}
+.stmts div{background:rgba(255,255,255,.07);color:var(--txt)}
+.stmts b{color:var(--ng-roseT)}
+
+/* receipt stamp (result) */
+.receipt{border:1px solid rgba(255,255,255,.14);color:var(--txt);--stamp:#58eab0;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px),linear-gradient(160deg,rgba(62,224,161,.13),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.receipt.diverted{--stamp:#ff7393;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px),linear-gradient(160deg,rgba(255,93,130,.15),rgba(255,255,255,.03))}
+.receiptMeta{color:var(--mut)}.receiptMeta b{color:#dfe8f1}
+.simple .receipt .stamp{background:rgba(0,0,0,.2);color:var(--stamp);text-shadow:0 0 18px var(--stamp);box-shadow:inset 0 0 0 1px currentColor,0 0 26px -6px var(--stamp)}
+.receipt strong{color:var(--stamp)}
+.receipt .handled{border-top:1px dashed rgba(255,255,255,.22)}
+
+/* history */
+.projects summary{color:var(--sky)}
+.projects>div,.stage .projects>div{border-top-color:rgba(255,255,255,.12)}
+.stage .projects,.stage .projects summary{color:var(--txt)}
+.projects em,.stage .projects .leak{color:var(--ng-roseT)}.projects em.clean,.stage .projects .clean{color:var(--ng-greenT)}
+.logline{color:var(--mut)}
+
+/* ---------- chats ---------- */
+.salesChat,.simple .salesChat,.sheet .salesChat{background:linear-gradient(160deg,rgba(94,234,212,.1),rgba(255,255,255,.02)),rgba(3,10,20,.55);color:#e8f3f8;box-shadow:inset 0 0 0 1px rgba(94,234,212,.22)}
+.simple .salesChat header,.sheet .salesChat header,.salesChat header{color:var(--ng-gold1)}
+.salesChat header small,.simple .salesChat header small,.sheet .salesChat header small{color:var(--mut)}
+.salesChat p{background:rgba(255,255,255,.09);color:#eef3f8;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.salesChat p b{color:var(--ng-cyan)}
+.salesChat p.reply{background:rgba(143,216,255,.16)}
+.salesChat.adult{background:linear-gradient(160deg,rgba(255,93,170,.14),rgba(255,255,255,.02)),rgba(20,6,20,.55);color:#ffe2ef}
+.salesChat.adult p:not(.reply){background:rgba(255,120,180,.15);color:#ffe8f1}.salesChat.adult p:not(.reply) b{color:#ffa7cb}
+.salesChat.gossip .gLine p,.salesChat.gossip .gLine p:not(.reply){background:rgba(255,255,255,.09);color:#eef3f8}
+.salesChat.gossip .gLine p:not(.reply) b{color:var(--ng-cyan)}
+.salesChat.gossip .gLine.boss p:not(.reply){background:rgba(255,201,120,.16);color:#fff0d6}
+.salesChat.gossip .gLine.boss p:not(.reply) b{color:var(--gold)}
+.gossip .gLine>svg{border-radius:50%}
+.dm{background:linear-gradient(145deg,rgba(80,30,90,.6),rgba(30,20,50,.6));box-shadow:inset 0 0 0 1px rgba(255,140,200,.25)}
+.confide{background:rgba(255,120,180,.12);color:#ffe3ee;box-shadow:inset 0 0 0 1px rgba(255,120,180,.28)}.confide>b:first-child{color:#ffa7cb}
+.stage .readGossip,.readGossip{color:#ffa7cb}
+.archive{background:rgba(255,120,180,.14);color:#ffd2e3;box-shadow:inset 0 0 0 1px rgba(255,120,180,.3)}
+
+/* ---------- role reveal ---------- */
+.roleCard,.roleCard.basic{position:relative;border-radius:22px;padding:18px 14px 16px}
+.roleCard.good,.simple .roleCard.good{background:radial-gradient(90% 55% at 50% 0%,rgba(62,224,161,.32),transparent 70%),linear-gradient(180deg,rgba(62,224,161,.1),transparent);box-shadow:inset 0 0 0 1px rgba(62,224,161,.35)}
+.roleCard.bad,.simple .roleCard.bad{background:radial-gradient(90% 55% at 50% 0%,rgba(255,93,130,.36),transparent 70%),linear-gradient(180deg,rgba(255,93,130,.12),transparent);box-shadow:inset 0 0 0 1px rgba(255,93,130,.4);color:var(--txt)}
+.roleCard .rArt svg{border-radius:50%}
+.roleCard.good .rArt svg{box-shadow:0 0 0 3px #c9ffe9,0 0 0 6px rgba(62,224,161,.55),0 0 50px 8px rgba(62,224,161,.45)}
+.roleCard.bad .rArt svg{box-shadow:0 0 0 3px #ffd0dc,0 0 0 6px rgba(255,93,130,.6),0 0 50px 8px rgba(255,93,130,.5)}
+.roleCard.basic .rArt,.basic .rArt{width:min(150px,40vw);margin:10px auto 16px}
+.roleCard>b{color:#c7d3df;letter-spacing:.03em}
+.roleCard h2,.basic h2{font-size:clamp(32px,10vw,42px)!important;letter-spacing:-.03em}
+.roleCard.good h2,.simple .roleCard.good h2{color:#bdf9e0;text-shadow:0 0 30px rgba(62,224,161,.7)}
+.roleCard.bad h2,.simple .basic.bad h2,.simple .roleCard.bad h2{color:#ffc2d1;text-shadow:0 0 30px rgba(255,93,130,.8)}
+.knows span{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.knows em{background:rgba(255,93,130,.22);color:#ffd0db}.knows em.eng{background:rgba(62,224,161,.22);color:#bdf9e0}
+.meChar svg{border-radius:50%}
+@media(prefers-reduced-motion:no-preference){
+ .game:not(.noReplay) .roleCard{animation:ngReveal .7s cubic-bezier(.2,.9,.25,1.05) both}
+ .game:not(.noReplay) .roleCard .rArt{animation:ngPortrait .9s .1s cubic-bezier(.2,.9,.25,1.2) both}
+ .game:not(.noReplay) .roleCard h2{animation:ngTitle .6s .35s ease-out both}
+ @keyframes ngReveal{from{opacity:0;transform:scale(.94)}}
+ @keyframes ngPortrait{from{opacity:0;transform:scale(.6) rotate(-8deg);filter:blur(6px)}}
+ @keyframes ngTitle{from{opacity:0;letter-spacing:.2em;filter:blur(4px)}}
+}
+
+/* ---------- game over ---------- */
+.ending h2,.over h2{font-size:clamp(34px,10vw,44px)!important;letter-spacing:-.03em}
+.ending{position:relative;isolation:isolate}
+.ending.goodT{--endc:62,224,161}.ending.badT{--endc:255,93,130}
+.ending::before{content:'';position:absolute;left:50%;top:-40px;width:min(340px,100%);height:240px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(var(--endc,143,216,255),.32),transparent);pointer-events:none;z-index:-1}
+.culprits>div{color:#ffb0c2}
+.culprits svg{border-radius:50%;box-shadow:0 0 0 2px #ffd0dc,0 0 0 4px rgba(255,93,130,.55),0 0 24px rgba(255,93,130,.55)}
+.reveals .good{background:rgba(62,224,161,.12);box-shadow:inset 0 0 0 1px rgba(62,224,161,.35)}
+.reveals .bad{background:rgba(255,93,130,.13);box-shadow:inset 0 0 0 1px rgba(255,93,130,.4)!important}
+.roleCard.bad,.reveals .bad{color:var(--txt)}
+.reveals .good em{color:var(--ng-greenT)}.reveals .bad em{color:var(--ng-roseT)}
+.reveals span svg{border-radius:50%}
+.review{background:rgba(255,255,255,.05);color:var(--txt);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.review h3{color:var(--ng-gold1)}
+.aw{border-top-color:rgba(255,255,255,.1)}.aw small,.ms span,.ms em{color:var(--mut)}
+.aw>svg,.aw .ceoAv svg{border-radius:50%}
+.ms{border-top-color:rgba(255,255,255,.1)}
+.ms em.ok{color:var(--ng-greenT)}.ms em.no{color:var(--ng-roseT)}
+
+/* ---------- sheets: setup, lobby, cast, how ---------- */
+.edPanel button{color:var(--txt);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.edPanel small{color:var(--mut)}
+.edPanel button:after{border-color:rgba(255,255,255,.4)}
+.edPanel button[aria-pressed=true]{background:rgba(62,224,161,.12);border-color:var(--ng-green);box-shadow:0 0 18px -6px rgba(62,224,161,.6)}
+.edPanel button[aria-pressed=true]:after{background:var(--ng-green);box-shadow:inset 0 0 0 3px #0c1a22;border-color:var(--ng-green)}
+.avPick{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:var(--txt)}
+.avPick:hover{background:rgba(255,201,120,.1)}.avPick small,.sheet .avPick small{color:var(--mut)}
+.avPick.on{box-shadow:inset 0 0 0 2px var(--gold),0 0 18px -4px rgba(255,190,90,.6)}
+.pinfo .bio{background:rgba(255,255,255,.06)}.bio b{color:#ffa7cb}
+.or{color:var(--mut)}
+.pubBox{background:rgba(255,255,255,.05)}
+.seats li,.castList li{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.seats li>svg,.avBtn svg{border-radius:50%}
+.rm{background:rgba(255,255,255,.08);color:var(--txt)}
+.code{border-radius:24px;padding:16px}
+.code b{color:var(--ng-gold1);text-shadow:0 0 24px rgba(255,190,90,.65);font-variant-numeric:tabular-nums}
+.code .ghost{color:var(--txt)}
+#qrBox{background:#fff;color:#223}
+.sheet .modeLabel{color:#ffa7cb}
+.voteRecord p{border-top-color:rgba(255,255,255,.14)}
+
+/* ---------- home cover ---------- */
+.cover header{border-bottom:1px solid rgba(255,255,255,.1)}
+.cover .company{color:var(--ng-gold1)}
+.cover h1{color:#fff7e6;text-shadow:0 0 40px rgba(143,216,255,.28)}
+.cover h1 i{background:linear-gradient(180deg,#ffe8b8,#ffbd5c 60%,#ff9c4a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,170,70,.45))}
+.staffID{box-shadow:0 1.8em 3em rgba(0,0,0,.6),inset 0 0 0 .25em rgba(255,250,220,.5),0 0 4em rgba(255,200,120,.2)}
+.staffID:nth-child(3){box-shadow:0 2.4em 4em rgba(0,0,0,.7),0 0 6em rgba(255,200,120,.45),inset 0 0 0 .25em rgba(255,250,220,.6)}
+.cover .hook{color:#f3f6fa}
+.cover .facts{color:#b9c7d6}.facts i{background:var(--ng-cyan);box-shadow:0 0 6px var(--ng-cyan)}
+.cover #how,.cover .subtle{color:#d5e1ec}
+.cover .resume{color:var(--ng-greenInk);background:linear-gradient(180deg,#a8f7d6,var(--ng-green))}
+.entry .ghost{background:linear-gradient(180deg,rgba(20,30,50,.75),rgba(10,16,30,.75));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.entry .go{box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 14px 34px -10px rgba(255,170,60,.8),0 0 0 1px rgba(255,214,150,.6)}
+@media(prefers-reduced-motion:no-preference){
+ .cover .entry .go::before{content:'';position:absolute;inset:0;border-radius:inherit;animation:ngPing 2.8s 1.2s ease-out infinite;pointer-events:none}
+ @keyframes ngPing{0%{box-shadow:0 0 0 0 rgba(255,201,120,.5)}70%,100%{box-shadow:0 0 0 12px rgba(255,201,120,0)}}
+}
+
+/* ---------- toast ---------- */
+.toast{background:rgba(14,22,38,.85);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 12px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.14);border-radius:16px}
+
+/* ---------- entrances ---------- */
+@media(prefers-reduced-motion:no-preference){
+ .game:not(.noReplay) .stage{animation:ngRise .45s cubic-bezier(.2,.9,.3,1) both}
+ .game:not(.noReplay) .orderSlip{animation:ngRise .45s .05s cubic-bezier(.2,.9,.3,1) both}
+ .game:not(.noReplay) .pickGrid>.pk{animation:ngPop .4s cubic-bezier(.2,1.3,.4,1) both}
+ .game:not(.noReplay) .pickGrid>.pk:nth-child(2){animation-delay:.04s}.game:not(.noReplay) .pickGrid>.pk:nth-child(3){animation-delay:.08s}
+ .game:not(.noReplay) .pickGrid>.pk:nth-child(4){animation-delay:.12s}.game:not(.noReplay) .pickGrid>.pk:nth-child(5){animation-delay:.16s}
+ .game:not(.noReplay) .pickGrid>.pk:nth-child(n+6){animation-delay:.2s}
+ @keyframes ngRise{from{opacity:0;transform:translateY(14px)}}
+ @keyframes ngPop{from{opacity:0;transform:scale(.85)}}
+}
+/* Browsers without backdrop-filter: make panels solid enough to read. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .stage,.simple .stage,.code,.tracks,.race,.simple .race,.orderSlip{background-color:rgba(12,19,33,.95)}
+}
+@media(max-width:360px){.race b{font-size:17px}.stage,.simple .stage{padding:14px 12px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#shield{background:radial-gradient(80% 60% at 50% 40%,#14233f,#060a14);color:var(--ng-gold1)}
+.sheet .roleCard h2{padding-right:0}
+
+/* director: keep the vote Confirm button in the flow so it never covers the last player row */
+#reveal{position:relative;bottom:auto}
 </style>
 <!-- dm-sans font licence
 Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
@@ -2091,11 +2411,556 @@ var Art = (() => {
   return { mystery, deal, CHARS, BASE, setCast, setOne, castOf, isEdited, DEFS, avatar, role, file, back, ship, rocket, svg };
 })();
 </script>
-<script>/* Sound, haptics and screen transitions. Exposes window.FX. */
-window.FX = window.FX || {};
+<script>/* Sound, haptics and screen transitions. Exposes window.FX.
+   Sounds are synthesised with Web Audio (no audio files). Every call is wrapped so it can never throw. */
+(() => {
+  'use strict';
+  const MUTE_KEY = 'mole.fx.muted';
+  const safe = (fn, d) => { try { return fn(); } catch (e) { return d; } };
+  let muted = safe(() => localStorage.getItem(MUTE_KEY) === '1', false);
+  let ctx = null, master = null;
+
+  // ---------- audio context: iOS only starts audio after a user gesture ----------
+  function ensureCtx() {
+    if (ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18; comp.ratio.value = 4;
+    master = ctx.createGain(); master.gain.value = 0.9;
+    master.connect(comp); comp.connect(ctx.destination);
+    return ctx;
+  }
+  const GESTURES = ['pointerdown', 'touchend', 'keydown', 'click'];
+  function unlock() {
+    safe(() => {
+      const c = ensureCtx(); if (!c) return;
+      if (c.state !== 'running' && c.resume) c.resume();
+      // a one-sample silent buffer wakes the iOS audio session
+      const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+      s.buffer = b; s.connect(c.destination); s.start(0);
+      if (c.state === 'running') GESTURES.forEach((e) => document.removeEventListener(e, unlock, true));
+    });
+  }
+  safe(() => {
+    GESTURES.forEach((e) => document.addEventListener(e, unlock, true));
+    document.addEventListener('visibilitychange', () => safe(() => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume(); }));
+  });
+
+  // ---------- tiny synth ----------
+  // one oscillator with an attack/decay envelope, optional pitch slide and low-pass sweep
+  function tone(t0, o) {
+    const c = ctx, osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(o.f, t0);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t0 + (o.slide || o.d));
+    const peak = o.v || 0.2, a = o.a || 0.005, d = o.d || 0.2, hold = o.hold || 0;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + a);
+    if (hold) g.gain.setValueAtTime(peak, t0 + a + hold);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + hold + d);
+    let out = g;
+    if (o.lp) {
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(o.lp, t0);
+      if (o.lpTo) f.frequency.exponentialRampToValueAtTime(o.lpTo, t0 + a + hold + d);
+      g.connect(f); out = f;
+    }
+    osc.connect(g); out.connect(master);
+    osc.start(t0); osc.stop(t0 + a + hold + d + 0.05);
+  }
+  // a noise burst for clicks, swishes and stamps
+  function noise(t0, o) {
+    const c = ctx, d = o.d || 0.1, len = Math.max(1, Math.floor(c.sampleRate * d));
+    const buf = c.createBuffer(1, len, c.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = buf; f.type = o.hp ? 'highpass' : 'bandpass'; f.frequency.value = o.hp || o.bp || 2000; f.Q.value = o.q || 1;
+    g.gain.setValueAtTime(o.v || 0.1, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t0); s.stop(t0 + d + 0.02);
+  }
+  const N = (m) => 440 * Math.pow(2, (m - 69) / 12); // midi note number to Hz
+
+  const SOUNDS = {
+    tap: (t) => tone(t, { f: 1400, to: 900, d: 0.045, v: 0.05 }),
+    tick: (t) => { tone(t, { f: 1800, d: 0.03, v: 0.05, type: 'triangle' }); noise(t, { d: 0.02, hp: 4000, v: 0.03 }); },
+    turn: (t) => { noise(t, { d: 0.18, bp: 1200, q: 0.7, v: 0.05 }); tone(t + 0.02, { f: N(76), d: 0.18, v: 0.05, type: 'triangle' }); },
+    vote: (t) => { tone(t, { f: 520, to: 380, d: 0.08, v: 0.12, type: 'triangle' }); noise(t, { d: 0.04, bp: 2500, v: 0.05 }); },
+    reveal: (t) => {
+      noise(t, { d: 0.35, bp: 3000, q: 0.5, v: 0.05 });
+      [72, 76, 79, 84].forEach((m, i) => tone(t + 0.06 + i * 0.07, { f: N(m), d: 0.5, v: 0.09, type: 'triangle' }));
+    },
+    approve: (t) => [76, 80, 83].forEach((m, i) => tone(t + i * 0.08, { f: N(m), d: 0.35, v: 0.12, type: 'triangle' })),
+    reject: (t) => { tone(t, { f: N(57), d: 0.22, v: 0.14, type: 'square', lp: 1200 }); tone(t + 0.14, { f: N(53), d: 0.4, v: 0.14, type: 'square', lp: 900, lpTo: 300 }); },
+    deliver: (t) => {
+      noise(t, { d: 0.05, bp: 5000, v: 0.08 });
+      tone(t + 0.03, { f: N(91), d: 0.5, v: 0.1 }); tone(t + 0.03, { f: N(91) * 2.01, d: 0.25, v: 0.03 });
+      tone(t + 0.15, { f: N(96), d: 0.8, v: 0.1 }); tone(t + 0.15, { f: N(96) * 2.01, d: 0.3, v: 0.03 });
+    },
+    smuggle: (t) => {
+      tone(t, { f: 110, to: 70, d: 0.9, v: 0.18, type: 'sawtooth', lp: 900, lpTo: 120 });
+      tone(t, { f: 116.5, to: 74, d: 0.9, v: 0.12, type: 'sawtooth', lp: 700, lpTo: 100 });
+      noise(t, { d: 0.5, bp: 400, q: 0.6, v: 0.06 });
+    },
+    alarm: (t) => [880, 660, 880, 660].forEach((f, i) => tone(t + i * 0.16, { f, d: 0.13, hold: 0.02, v: 0.09, type: 'triangle', lp: 3000 })),
+    win: (t) => {
+      [72, 76, 79, 84].forEach((m, i) => tone(t + i * 0.11, { f: N(m), d: 0.3, v: 0.12, type: 'triangle' }));
+      [72, 76, 79, 84].forEach((m) => tone(t + 0.48, { f: N(m), d: 1.3, hold: 0.1, v: 0.06, type: 'triangle' }));
+      noise(t + 0.48, { d: 0.6, hp: 6000, v: 0.03 });
+    },
+    lose: (t) => {
+      [67, 66, 65].forEach((m, i) => tone(t + i * 0.3, { f: N(m), d: 0.28, v: 0.12, type: 'sawtooth', lp: 1100 }));
+      tone(t + 0.9, { f: N(64), to: N(62), d: 1.0, slide: 0.9, v: 0.12, type: 'sawtooth', lp: 1000, lpTo: 300 });
+    },
+  };
+
+  function sound(name) {
+    safe(() => {
+      if (muted || document.hidden || !SOUNDS[name]) return;
+      const c = ensureCtx(); if (!c) return;
+      if (c.state !== 'running') { if (c.resume) c.resume(); if (c.state !== 'running') return; }
+      SOUNDS[name](c.currentTime + 0.01);
+    });
+  }
+
+  // ---------- haptics (iOS Safari has no vibrate, so this is a no-op there) ----------
+  const BUZZ = { tap: 8, select: 12, success: [20, 40, 30], warn: [40, 60, 40], error: [60, 40, 60], alarm: [80, 50, 80, 50, 80], win: [30, 60, 30, 60, 90], lose: [140] };
+  function haptic(kind) { safe(() => { const p = BUZZ[kind] != null ? BUZZ[kind] : kind; if (p && navigator.vibrate) navigator.vibrate(p); }); }
+
+  const reduced = () => safe(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, false);
+
+  // ---------- confetti on a temporary canvas, removed when done ----------
+  let stopConfetti = null;
+  function confetti(side) {
+    safe(() => {
+      if (reduced() || document.hidden) return;
+      if (stopConfetti) stopConfetti();
+      const cv = document.createElement('canvas');
+      cv.className = 'fx-confetti'; cv.setAttribute('aria-hidden', 'true');
+      cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9000';
+      document.body.appendChild(cv);
+      const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      const g = cv.getContext('2d'); if (!g) { cv.remove(); return; }
+      g.scale(dpr, dpr);
+      const cols = side === 'spy' ? ['#ff5d73', '#ff92a9', '#ffd166', '#c4163f', '#fff2ce'] : ['#74e5af', '#6bc7db', '#ffd166', '#fff2ce', '#3fb886'];
+      const P = [];
+      for (let i = 0; i < 110; i++) {
+        const left = i % 2 === 0;
+        P.push({ x: left ? -10 : W + 10, y: H * (0.55 + Math.random() * 0.3), vx: (left ? 1 : -1) * (3 + Math.random() * 5), vy: -(8 + Math.random() * 7),
+          r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.4, w: 6 + Math.random() * 6, h: 3 + Math.random() * 4, c: cols[i % cols.length] });
+      }
+      const t0 = performance.now(); let raf = 0, done = false;
+      const stop = () => { if (done) return; done = true; cancelAnimationFrame(raf); cv.remove(); if (stopConfetti === stop) stopConfetti = null; };
+      stopConfetti = stop;
+      const step = (now) => safe(() => {
+        if (done) return;
+        const t = now - t0;
+        g.clearRect(0, 0, W, H);
+        g.globalAlpha = t > 2000 ? Math.max(0, 1 - (t - 2000) / 600) : 1;
+        for (const p of P) {
+          p.vy += 0.28; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+          g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2))); g.restore();
+        }
+        if (t < 2600) raf = requestAnimationFrame(step); else stop();
+      });
+      raf = requestAnimationFrame(step);
+      setTimeout(stop, 4000); // backstop if frames stop (tab hidden)
+    });
+  }
+
+  // ---------- motion rules the animations rely on (the designer owns the look in theme.css) ----------
+  safe(() => {
+    const css = `
+.fx-flip{perspective:1200px}
+.fx-flip-in{display:grid;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.fx-flip.is-flipped .fx-flip-in{transform:rotateY(180deg)}
+.fx-back,.fx-front{grid-area:1/1;min-width:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fx-front{transform:rotateY(180deg);visibility:hidden}
+.fx-flip.is-flipped .fx-front{visibility:visible}
+.fx-flip.is-flipped .fx-back{visibility:hidden}
+.fx-back{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:300px;width:100%;margin:0;border:2px solid #ffc778;border-radius:20px;padding:24px;color:#fff2ce;text-align:center;
+ background:radial-gradient(circle at 50% 35%,#1d4d50,#09292b 70%);box-shadow:inset 0 0 0 6px #09292b,inset 0 0 0 7px #ffc77855;font:inherit;cursor:pointer}
+.fx-back:active{transform:none}
+#seen[hidden]{display:none!important}
+.fx-back .fx-seal{width:74px;height:74px;border-radius:50%;display:grid;place-items:center;border:2px solid #ffc778;font-weight:800;font-size:22px;letter-spacing:.06em;color:#ffc778}
+.fx-back strong{font-size:22px}.fx-back small{opacity:.8;font-size:14px}
+@media (prefers-reduced-motion:no-preference){
+ .fx-enter{animation:fxEnter .42s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--fx-t,0ms)}
+ .fx-screen{animation:fxFade .32s ease-out both;animation-delay:var(--fx-t,0ms)}
+ .fx-stagger>*{animation:fxPop .34s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--fx-t,0ms) + 160ms + var(--fx-i,0) * 140ms)}
+ .fx-pip{animation:fxPip .8s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--fx-t,0ms) + 300ms)}
+ .fx-back .fx-seal{animation:fxPulse 2.4s ease-in-out infinite}
+ .fx-flipping .fx-flip-in{animation:fxFlip .72s both;animation-delay:var(--fx-ft,0ms)}
+ .fx-flipping .fx-front{animation:fxShow .72s both;animation-delay:var(--fx-ft,0ms)}
+ .fx-flipping .fx-back{animation:fxHide .72s both;animation-delay:var(--fx-ft,0ms)}
+}
+@keyframes fxFlip{0%{transform:rotateY(0) scale(1);animation-timing-function:cubic-bezier(.55,0,.45,1)}75%{transform:rotateY(192deg) scale(1.03);animation-timing-function:ease-out}100%{transform:rotateY(180deg) scale(1)}}
+@keyframes fxShow{0%,36%{visibility:hidden}37%,100%{visibility:visible}}
+@keyframes fxHide{0%,36%{visibility:visible}37%,100%{visibility:hidden}}
+@keyframes fxEnter{from{opacity:0;transform:translateY(16px) scale(.985)}}
+@keyframes fxFade{from{opacity:0;transform:translateY(8px)}}
+@keyframes fxPop{from{opacity:0;transform:scale(.55) translateY(6px)}}
+@keyframes fxPip{0%{transform:scale(.2);filter:brightness(2.4)}55%{transform:scale(1.6,2.2);filter:brightness(1.8)}100%{transform:none;filter:none}}
+@keyframes fxPulse{50%{box-shadow:0 0 0 8px #ffc77822}}`;
+    const s = document.createElement('style'); s.id = 'fx-style'; s.textContent = css;
+    // first in <head>, so the base styles and theme.css can restyle any of it
+    const h = document.head || document.documentElement; h.insertBefore(s, h.firstChild);
+  });
+
+  const FX = window.FX || {};
+  Object.assign(FX, { sound, haptic, confetti, unlock, reduced, sounds: Object.keys(SOUNDS) });
+  Object.defineProperty(FX, 'muted', {
+    configurable: true, enumerable: true,
+    get: () => muted,
+    set: (v) => { muted = !!v; safe(() => localStorage.setItem(MUTE_KEY, muted ? '1' : '0')); if (!muted) unlock(); },
+  });
+  window.FX = FX;
+})();
 </script>
-<script>/* Animated backdrop scene. Exposes window.Scene. */
-window.Scene = window.Scene || {};
+<script>/* Animated backdrop scene. Exposes window.Scene.
+   A night skyline of chip fabs behind the app: sky glow, sweeping searchlights, lit windows,
+   rooftop beacons, rising data motes and passing light streaks. One <canvas>, ~30 fps,
+   paused when the tab is hidden, a single still frame under prefers-reduced-motion.
+   API (every call is safe at any time and a no-op on failure):
+     Scene.mount()            create the canvas (runs by itself on load)
+     Scene.setMood(name)      'calm' | 'tense' | 'spy' | 'loyal' | 'over' | 'late'; null or 'auto' = follow the screen
+     Scene.getMood()          current mood name
+     Scene.pulse(kind)        brief flash: 'good' | 'bad' | 'gold'
+     Scene.pause() / Scene.resume() / Scene.unmount()                                        */
+(function () {
+  'use strict';
+  var Scene = window.Scene = window.Scene || {};
+  var MOODS = {
+    calm:  { top: [3, 6, 14],  hz: [12, 32, 58],  g1: [56, 210, 200], g2: [70, 110, 255], p: [140, 215, 255], beam: [150, 210, 255] },
+    tense: { top: [8, 5, 12],  hz: [58, 30, 34],  g1: [255, 170, 70], g2: [200, 60, 90],  p: [255, 205, 120], beam: [255, 200, 140] },
+    spy:   { top: [12, 4, 14], hz: [80, 14, 46],  g1: [255, 60, 120], g2: [150, 30, 170], p: [255, 130, 165], beam: [255, 120, 160] },
+    loyal: { top: [2, 10, 12], hz: [8, 54, 46],  g1: [62, 224, 161], g2: [34, 180, 230], p: [150, 250, 205], beam: [160, 255, 220] },
+    over:  { top: [8, 6, 22],  hz: [52, 38, 96],  g1: [180, 150, 255], g2: [255, 190, 90], p: [255, 225, 150], beam: [210, 190, 255] },
+    late:  { top: [12, 5, 20], hz: [86, 30, 76],  g1: [255, 110, 180], g2: [120, 70, 220], p: [255, 170, 210], beam: [255, 160, 210] }
+  };
+  var KEYS = ['top', 'hz', 'g1', 'g2', 'p', 'beam'];
+  var FLASH = { good: [62, 224, 161], bad: [255, 80, 120], gold: [255, 200, 110] };
+  var cv = null, ctx = null, W = 0, H = 0, DPR = 1;
+  var far = null, near = null, bgc = null, bctx = null, lastBg = -1, tier = 0, slow = 0, iv = 0, glow = null, gctx = null, sprite = null, spriteKey = '';
+  var beacons = [], flick = [], motes = [], streaks = [];
+  var cur = clone(MOODS.calm), target = MOODS.calm, moodName = 'calm', manual = null;
+  var raf = 0, last = 0, t0 = 0, running = false, reduced = false, lastAuto = 0, flash = 0, flashC = FLASH.gold;
+  var mq = null;
+
+  function clone(m) { var o = {}; KEYS.forEach(function (k) { o[k] = m[k].slice(); }); return o; }
+  function rgba(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + a + ')'; }
+  function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+  function layer(w, h, seed, opts) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var g = c.getContext('2d'), r = rng(seed), x = -10 * DPR;
+    var out = [];
+    while (x < w) {
+      var bw = (opts.minW + r() * opts.varW) * DPR;
+      var kind = r();
+      var bh = (opts.minH + r() * opts.varH) * h;
+      if (kind < 0.25) bh *= 0.55; // wide, low fab hall
+      if (kind < 0.25) bw *= 1.8;
+      var top = h - bh;
+      var grad = g.createLinearGradient(0, top, 0, h);
+      grad.addColorStop(0, opts.c1); grad.addColorStop(1, opts.c2);
+      g.fillStyle = grad;
+      g.fillRect(x, top, bw, bh);
+      // rim light along the roof
+      g.fillStyle = opts.rim; g.fillRect(x, top, bw, Math.max(1, DPR));
+      if (kind < 0.25) {
+        // stacks on a fab hall
+        var n = 1 + (r() * 3 | 0);
+        for (var s = 0; s < n; s++) {
+          var sx = x + bw * (0.15 + 0.7 * r()), sh = (12 + r() * 26) * DPR, sw = (3 + r() * 3) * DPR;
+          g.fillStyle = opts.c1; g.fillRect(sx, top - sh, sw, sh);
+          if (opts.beacons && r() < 0.6) out.push({ x: sx + sw / 2, y: top - sh - 2 * DPR, ph: r() * 6.28 });
+        }
+        // long strip windows (clean-room glow)
+        g.fillStyle = opts.strip;
+        for (var yy = top + 8 * DPR; yy < h - 6 * DPR; yy += 10 * DPR) g.fillRect(x + 4 * DPR, yy, bw - 8 * DPR, 1.5 * DPR);
+      } else {
+        if (kind > 0.85) { // tower with antenna
+          var ah = (10 + r() * 22) * DPR;
+          g.fillStyle = opts.c1; g.fillRect(x + bw / 2 - DPR / 2, top - ah, Math.max(1, DPR), ah);
+          if (opts.beacons) out.push({ x: x + bw / 2, y: top - ah, ph: r() * 6.28 });
+        }
+        var cw = 3 * DPR, ch = 4 * DPR, gx = 6 * DPR, gy = 8 * DPR;
+        for (var wy = top + 6 * DPR; wy < h - 4 * DPR; wy += gy) {
+          for (var wx = x + 4 * DPR; wx < x + bw - 6 * DPR; wx += gx) {
+            var q = r();
+            if (q < opts.lit) {
+              g.fillStyle = q < opts.lit * 0.25 ? opts.cool : opts.warm;
+              g.fillRect(wx, wy, cw, ch);
+              if (opts.flick && r() < 0.035 && flick.length < 26) flick.push({ x: wx, y: wy + (H - h), w: cw, h: ch, ph: r() * 6.28, sp: 0.4 + r() * 1.2 });
+            }
+          }
+        }
+      }
+      x += bw + (opts.gap * r()) * DPR;
+    }
+    if (opts.beacons) beacons = beacons.concat(out.map(function (b) { b.y += H - h; return b; }));
+    return c;
+  }
+
+  function build() {
+    beacons = []; flick = [];
+    var fh = Math.round(H * 0.42), nh = Math.round(H * 0.3);
+    far = layer(W, fh, 7, { minW: 18, varW: 34, minH: 0.35, varH: 0.6, gap: 4, c1: 'rgba(14,24,44,0.92)', c2: 'rgba(8,14,28,0.98)', rim: 'rgba(160,200,255,0.10)', warm: 'rgba(255,210,140,0.22)', cool: 'rgba(150,215,255,0.22)', strip: 'rgba(140,220,255,0.10)', lit: 0.26, beacons: true, flick: false });
+    far.y = H - fh;
+    near = layer(W, nh, 23, { minW: 26, varW: 46, minH: 0.3, varH: 0.65, gap: 10, c1: 'rgba(7,12,24,0.98)', c2: 'rgba(3,6,14,1)', rim: 'rgba(190,220,255,0.16)', warm: 'rgba(255,205,130,0.5)', cool: 'rgba(140,220,255,0.45)', strip: 'rgba(120,240,220,0.16)', lit: 0.2, beacons: true, flick: true });
+    near.y = H - nh;
+    var ng = near.getContext('2d'), hzg = ng.createLinearGradient(0, 0, 0, nh);
+    hzg.addColorStop(0, 'rgba(3,6,14,0)'); hzg.addColorStop(1, 'rgba(3,6,14,0.6)');
+    ng.fillStyle = hzg; ng.fillRect(0, 0, W, nh);
+    bgc = document.createElement('canvas'); bgc.width = W; bgc.height = H; bctx = bgc.getContext('2d');
+    lastBg = -1;
+    glow = document.createElement('canvas');
+    glow.width = Math.max(8, Math.round(W / 16)); glow.height = Math.max(8, Math.round(glow.width * H / W));
+    gctx = glow.getContext('2d');
+    var r = rng(99), area = (W * H) / (DPR * DPR);
+    var n = Math.max(18, Math.min(42, Math.round(area / 9000)));
+    motes = [];
+    for (var i = 0; i < n; i++) motes.push({ x: r() * W, y: r() * H, s: (0.6 + r() * 1.8) * DPR, v: (4 + r() * 10) * DPR, a: 0.25 + r() * 0.6, ph: r() * 6.28, dr: (6 + r() * 14) * DPR });
+    streaks = [];
+    for (var k = 0; k < 4; k++) streaks.push(newStreak(r, true));
+  }
+  function newStreak(r, initial) {
+    r = r || Math.random;
+    var dir = r() < 0.5 ? 1 : -1;
+    return { y: H * (0.18 + r() * 0.42), x: initial ? r() * W : (dir > 0 ? -80 * DPR : W + 80 * DPR), v: dir * (30 + r() * 50) * DPR, len: (40 + r() * 90) * DPR, a: 0.25 + r() * 0.35 };
+  }
+
+  function makeSprite(c) {
+    var key = (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0);
+    if (key === spriteKey && sprite) return;
+    spriteKey = key;
+    sprite = sprite || document.createElement('canvas');
+    var s = 32; sprite.width = sprite.height = s;
+    var g = sprite.getContext('2d'), gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.2, rgba(c, 0.9)); gr.addColorStop(1, rgba(c, 0));
+    g.clearRect(0, 0, s, s); g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  }
+
+  function step(dt) {
+    var k = Math.min(1, dt * 1.6);
+    KEYS.forEach(function (key) { for (var i = 0; i < 3; i++) cur[key][i] += (target[key][i] - cur[key][i]) * k; });
+    if (flash > 0) flash = Math.max(0, flash - dt * 0.9);
+  }
+
+  // Slow layer: sky, drifting glows, searchlights, far skyline. Redrawn ~10 times a second.
+  function drawBg(t) {
+    var c = cur, g = bctx;
+    var sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, rgba(c.top, 1));
+    sky.addColorStop(0.55, rgba([(c.top[0] + c.hz[0]) / 2, (c.top[1] + c.hz[1]) / 2, (c.top[2] + c.hz[2]) / 2], 1));
+    sky.addColorStop(0.8, rgba(c.hz, 1));
+    sky.addColorStop(1, rgba(c.top, 1));
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    var gw = glow.width, gh = glow.height;
+    gctx.globalCompositeOperation = 'source-over';
+    gctx.clearRect(0, 0, gw, gh);
+    gctx.globalCompositeOperation = 'lighter';
+    var blobs = [
+      [0.25 + 0.15 * Math.sin(t * 0.05), 0.25 + 0.08 * Math.cos(t * 0.04), 0.65, c.g1, 0.24],
+      [0.78 + 0.12 * Math.cos(t * 0.045), 0.55 + 0.1 * Math.sin(t * 0.035), 0.7, c.g2, 0.2],
+      [0.5, 0.82, 0.8, c.hz, 0.4]
+    ];
+    if (flash > 0) blobs.push([0.5, 0.45, 1.1, flashC, flash * 0.55]);
+    blobs.forEach(function (b) {
+      var cx = b[0] * gw, cy = b[1] * gh, rad = b[2] * Math.max(gw, gh);
+      var gr = gctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      gr.addColorStop(0, rgba(b[3], b[4])); gr.addColorStop(1, rgba(b[3], 0));
+      gctx.fillStyle = gr; gctx.fillRect(0, 0, gw, gh);
+    });
+    g.globalCompositeOperation = 'lighter';
+    g.imageSmoothingEnabled = true;
+    g.drawImage(glow, 0, 0, W, H);
+    var baseY = H * 0.86;
+    for (var i = 0; i < 2; i++) {
+      var ox = W * (i ? 0.78 : 0.2), ang = -Math.PI / 2 + Math.sin(t * (0.07 + i * 0.03) + i * 2) * 0.5;
+      var L = H * 0.95, spread = 0.07;
+      var x1 = ox + Math.cos(ang - spread) * L, y1 = baseY + Math.sin(ang - spread) * L;
+      var x2 = ox + Math.cos(ang + spread) * L, y2 = baseY + Math.sin(ang + spread) * L;
+      var bg = g.createLinearGradient(ox, baseY, (x1 + x2) / 2, (y1 + y2) / 2);
+      bg.addColorStop(0, rgba(c.beam, 0.16)); bg.addColorStop(1, rgba(c.beam, 0));
+      g.fillStyle = bg;
+      g.beginPath(); g.moveTo(ox, baseY); g.lineTo(x1, y1); g.lineTo(x2, y2); g.closePath(); g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+    g.drawImage(far, 0, far.y);
+  }
+
+  // Fast layer: streaks, motes, near skyline, flickering windows, beacons.
+  function draw(t, dt) {
+    var c = cur;
+    if (lastBg < 0 || t - lastBg > 0.1 || t < lastBg) { drawBg(t); lastBg = t; }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.drawImage(bgc, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    for (var s = 0; s < streaks.length; s++) {
+      var st = streaks[s];
+      st.x += st.v * dt;
+      if ((st.v > 0 && st.x - st.len > W) || (st.v < 0 && st.x + st.len < 0)) { streaks[s] = newStreak(); continue; }
+      var tail = st.x - Math.sign(st.v) * st.len;
+      var lg = ctx.createLinearGradient(tail, st.y, st.x, st.y);
+      lg.addColorStop(0, rgba(c.p, 0)); lg.addColorStop(1, rgba(c.p, st.a));
+      ctx.fillStyle = lg; ctx.fillRect(Math.min(tail, st.x), st.y, st.len, Math.max(1, DPR * 1.2));
+    }
+    makeSprite(c.p);
+    for (var m = 0; m < motes.length; m++) {
+      var o = motes[m];
+      o.y -= o.v * dt;
+      if (o.y < -10) { o.y = H + 10; o.x = Math.random() * W; }
+      var px = o.x + Math.sin(t * 0.3 + o.ph) * o.dr;
+      var a = o.a * (0.55 + 0.45 * Math.sin(t * 1.3 + o.ph));
+      var sz = o.s * 6;
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.drawImage(sprite, px - sz / 2, o.y - sz / 2, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(near, 0, near.y);
+    ctx.globalCompositeOperation = 'lighter';
+    for (var f = 0; f < flick.length; f++) {
+      var fw = flick[f], fa = 0.5 + 0.5 * Math.sin(t * fw.sp + fw.ph);
+      ctx.fillStyle = 'rgba(255,215,150,' + (fa * 0.55).toFixed(3) + ')';
+      ctx.fillRect(fw.x, fw.y, fw.w, fw.h);
+    }
+    for (var b = 0; b < beacons.length; b++) {
+      var be = beacons[b], ba = Math.max(0, Math.sin(t * 1.8 + be.ph));
+      if (ba < 0.05) continue;
+      var bs = 10 * DPR * (0.6 + ba * 0.6);
+      ctx.globalAlpha = ba * 0.9;
+      ctx.drawImage(redSprite(), be.x - bs / 2, be.y - bs / 2, bs, bs);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  var red = null;
+  function redSprite() {
+    if (red) return red;
+    red = document.createElement('canvas'); red.width = red.height = 24;
+    var g = red.getContext('2d'), gr = g.createRadialGradient(12, 12, 0, 12, 12, 12);
+    gr.addColorStop(0, 'rgba(255,240,240,1)'); gr.addColorStop(0.25, 'rgba(255,70,90,0.9)'); gr.addColorStop(1, 'rgba(255,40,70,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 24, 24);
+    return red;
+  }
+
+  function autoMood() {
+    try {
+      var q = function (s) { return document.querySelector(s); };
+      var ph = '';
+      try { ph = (window.__mole && window.__mole.S && window.__mole.S.phase) || ''; } catch (e) { }
+      // only a role card the player can actually see (never one still face-down)
+      var cards = document.querySelectorAll('#app .roleCard,#veil .roleCard');
+      for (var i = 0; i < cards.length; i++) {
+        if (cards[i].closest('.fx-flip:not(.is-flipped)')) continue;
+        return cards[i].classList.contains('bad') ? 'spy' : 'loyal';
+      }
+      if (q('#app .ending,#app .over') || ph === 'over') return 'over';
+      if (q('#app .hrClock,#app .say.hr,#app .receipt.diverted') || ph === 'inquiry' || ph === 'hr') return 'tense';
+      if (q('.late')) return 'late';
+    } catch (e) { }
+    return 'calm';
+  }
+  function applyMood(name, instant) {
+    var m = MOODS[name] || MOODS.calm;
+    moodName = MOODS[name] ? name : 'calm';
+    target = m;
+    if (instant) cur = clone(m);
+  }
+
+  function resize() {
+    if (!cv) return;
+    DPR = Math.min(1.5, window.devicePixelRatio || 1); // soft backdrop: 1.5x is plenty and keeps the GPU cool
+    var w = Math.max(1, cv.clientWidth || window.innerWidth), h = Math.max(1, cv.clientHeight || window.innerHeight);
+    W = Math.round(w * DPR); H = Math.round(h * DPR);
+    cv.width = W; cv.height = H;
+    build();
+    if (!running || reduced) still();
+  }
+  function still() {
+    try { if (!ctx || !bgc) return; cur = clone(target); lastBg = -1; draw(12, 0); } catch (e) { }
+  }
+  function frame(now) {
+    raf = 0;
+    if (!running || !cv) return;
+    raf = requestAnimationFrame(frame);
+    var gap = now - last;
+    if (gap < (tier ? 80 : 32)) return; // ~30 fps, ~12 fps on a struggling device
+    // Performance governor: if frames keep arriving late, step down (12 fps, then a still frame).
+    iv = iv * 0.9 + gap * 0.1;
+    if (iv > (tier ? 160 : 75)) { if (++slow > 40) { slow = 0; iv = 0; tier++; if (tier > 1) { stop(); still(); reducedAuto(true); return; } } } else slow = 0;
+    var dt = Math.min(0.1, gap / 1000 || 0.033);
+    last = now;
+    try {
+      if (manual == null && now - lastAuto > 600) { lastAuto = now; var a = autoMood(); if (a !== moodName) applyMood(a); }
+      step(dt);
+      draw((now - t0) / 1000, dt);
+    } catch (e) { stop(); }
+  }
+  function start() {
+    if (!cv || reduced || tier > 1 || document.hidden || running) return;
+    running = true; last = performance.now(); if (!t0) t0 = last;
+    raf = requestAnimationFrame(frame);
+  }
+  function stop() { running = false; if (raf) cancelAnimationFrame(raf); raf = 0; }
+  var autoTimer = 0;
+  function reducedAuto(force) {
+    // still frame mode: follow mood changes without animating
+    clearInterval(autoTimer);
+    if (!reduced && !force) return;
+    autoTimer = setInterval(function () {
+      if (manual != null || document.hidden) return;
+      var a = autoMood(); if (a !== moodName) { applyMood(a, true); still(); }
+    }, 1000);
+  }
+
+  Scene.mount = function () {
+    try {
+      if (cv && cv.isConnected) return true;
+      if (!document.body) return false;
+      cv = document.createElement('canvas');
+      cv.id = 'ngScene'; cv.setAttribute('aria-hidden', 'true');
+      cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;z-index:0;pointer-events:none;display:block';
+      document.body.insertBefore(cv, document.body.firstChild);
+      ctx = cv.getContext('2d', { alpha: false });
+      if (!ctx) { cv.remove(); cv = null; return false; }
+      mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      reduced = !!(mq && mq.matches);
+      var onMq = function () { reduced = !!(mq && mq.matches); if (reduced) { stop(); still(); } else start(); reducedAuto(); };
+      if (mq) { if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq); }
+      var rt = 0;
+      window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { try { resize(); } catch (e) { } }, 150); });
+      document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
+      applyMood(autoMood(), true);
+      resize();
+      if (reduced) { still(); reducedAuto(); } else start();
+      return true;
+    } catch (e) { try { stop(); } catch (_) { } return false; }
+  };
+  Scene.setMood = function (name) {
+    try {
+      var st = reduced || tier > 1;
+      if (name == null || name === 'auto') { manual = null; lastAuto = 0; applyMood(autoMood(), st); }
+      else { manual = String(name); applyMood(manual, st); }
+      if (st) still();
+    } catch (e) { }
+  };
+  Scene.getMood = function () { return moodName; };
+  Scene.pulse = function (kind) { try { flashC = FLASH[kind] || FLASH.gold; flash = 1; } catch (e) { } };
+  Scene.pause = function () { try { stop(); } catch (e) { } };
+  Scene.resume = function () { try { start(); } catch (e) { } };
+  Scene.unmount = function () { try { stop(); clearInterval(autoTimer); if (cv) cv.remove(); cv = null; ctx = null; } catch (e) { } };
+  Scene.moods = Object.keys(MOODS);
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { Scene.mount(); });
+  else Scene.mount();
+})();
 </script>
 <script>/* Internal Affairs: screens, pass-and-play, online rooms. */
 (() => {
@@ -2390,15 +3255,96 @@ window.Scene = window.Scene || {};
     if (clueOpen && a.querySelector('.secretTip')) a.querySelector('.secretTip').open=true;
     if (same && a.querySelector('.game')) a.querySelector('.game').classList.add('noReplay');
     bindScreen();
-    if (view?.direct && !same && !document.hidden) {
-      if (view.phase==='result') buzz(35);
-      if (view.phase==='over') buzz([40,80,65]);
-    }
+    fxAfterRender(view);
     if(!keepScroll) window.scrollTo(0,same && ['vote','inquiry','result','over'].includes(view.phase) ? oldTop : 0);
     keepScroll = false;
     scheduleBots();
   }
   let keepScroll = false;
+
+  // ---------- feel: sounds, haptics, motion and backdrop mood ----------
+  // Everything here fires once per real change (a new screen, phase or phone holder), never on a plain re-render.
+  // Re-renders inside the animation window keep the classes with a negative delay, so animations continue instead of restarting.
+  let fxKey = '', fxAt = 0, fxPrev = null, fxPip = [], fxTimers = [], fxMood = '', roleFlip = null, roleFlipAt = 0;
+  const FXW = 1800; // ms an entrance animation may still be running
+  const fx = (fn) => { try { if (window.FX) fn(window.FX); } catch (e) { /* effects must never break the game */ } };
+  function fxMood_(mood) {
+    if (mood === fxMood) return;
+    fxMood = mood;
+    try { if (window.Scene && typeof window.Scene.setMood === 'function') window.Scene.setMood(mood); } catch (e) { /* scene is optional */ }
+  }
+  function fxMySeat() { return MODE === 'local' ? (S && S.botMode ? 0 : null) : (NET ? NET.seat : null); }
+  function fxPhase(v, prev) {
+    const ph = v.phase, was = prev && prev.phase;
+    // ticks stop when the screen moves on; the verdict and the confetti always finish
+    const later = (ms, f, keep) => { const t = setTimeout(() => fx(f), ms); if (!keep) fxTimers.push(t); };
+    const me = fxMySeat();
+    switch (ph) {
+      case 'vote': fx(F => { F.sound('turn'); if (me != null && v.me && v.me.myVote == null && !(v.players[me] && v.players[me].out)) F.haptic('select'); }); break;
+      case 'voted': {
+        const n = v.voteShown ? Object.keys(v.voteShown.votes).length : 0;
+        for (let k = 0; k < n; k++) later(160 + k * 140, F => F.sound('tick'));
+        later(Math.min(900, 200 + n * 140), F => { F.sound(v.voteShown && v.voteShown.ok ? 'approve' : 'reject'); F.haptic(v.voteShown && v.voteShown.ok ? 'success' : 'warn'); }, true);
+        break;
+      }
+      case 'result': fx(F => { const leak = v.ship && v.ship.kind === 'leak'; F.sound(leak ? 'smuggle' : 'deliver'); F.haptic(leak ? 'error' : 'success'); }); break;
+      case 'hr': fx(F => { F.sound('alarm'); F.haptic('alarm'); }); break;
+      case 'inquiry': fx(F => { if (was === 'hr') F.sound('vote'); else { F.sound('alarm'); F.haptic('alarm'); } }); break;
+      case 'inquired': fx(F => F.sound(v.inqShown && v.inqShown.who != null ? 'reject' : 'turn')); break;
+      case 'fired': fx(F => { F.sound('reject'); F.haptic('error'); }); break;
+      case 'power': fx(F => F.sound('reveal')); break;
+      case 'over': {
+        const side = v.winner === 'spy' ? 'spy' : 'loyal';
+        const mine = me != null && v.players[me] ? v.players[me].role : null;
+        const won = mine == null || v.winner == null || (v.winner === 'eng') === (mine === 'eng');
+        fx(F => { F.sound(won ? 'win' : 'lose'); F.haptic(won ? 'win' : 'lose'); });
+        if (v.winner) later(350, F => { if (screen === 'game') F.confetti(side); }, true);
+        break;
+      }
+      default: if (was) fx(F => F.sound('turn'));
+    }
+  }
+  function fxMoodFor(v) {
+    if (!v) return 'calm';
+    if (v.phase === 'over') return 'over';
+    if (['vote', 'hr', 'inquiry', 'receipt'].includes(v.phase)) return 'tense';
+    if (v.phase === 'result' && v.ship) return v.ship.kind === 'leak' ? 'spy' : 'loyal';
+    return 'calm';
+  }
+  function fxAfterRender(v) {
+    try {
+      const a = app(); if (!a) return;
+      const now = Date.now();
+      const key = screen + '|' + (v ? [v.match, v.nom, v.phase, MODE === 'local' ? holder : ''].join('/') : '');
+      const prev = fxPrev;
+      const sameGame = prev && v && prev.n === v.n && prev.screen === 'game';
+      if (key !== fxKey) {
+        const screenChanged = !fxKey || fxKey.split('|')[0] !== screen;
+        fxKey = key; fxAt = now; fxPip = [];
+        fxTimers.forEach(clearTimeout); fxTimers = [];
+        if (v && sameGame) {
+          const sel = v.direct ? (k, n) => `.race .${k} span i:nth-child(${n})` : (k, n) => `.tracks .track:nth-child(${k === 'launch' ? 1 : 2}) .slot:nth-child(${n})`;
+          if (v.launches > prev.launches) fxPip.push(sel('launch', v.launches));
+          if (v.leaks > prev.leaks) fxPip.push(sel('leak', v.leaks));
+        }
+        if (v && !document.hidden && (!prev || prev.phase !== v.phase || !sameGame)) fxPhase(v, sameGame ? prev : null);
+        if (screenChanged) fxAt = -now; // marks a screen change for the class below
+      }
+      if (v && v.phase !== 'roles') roleFlip = null;
+      // in a game the mood follows the phase (never the private role card); elsewhere the scene picks its own
+      fxMood_(screen === 'game' ? fxMoodFor(v) : 'auto');
+      fxPrev = v ? { phase: v.phase, launches: v.launches, leaks: v.leaks, n: v.n, screen } : { screen };
+      const started = Math.abs(fxAt), t = now - started;
+      if (t > FXW) return;
+      a.style.setProperty('--fx-t', -t + 'ms');
+      const add = (el, c) => { if (el) el.classList.add(c); };
+      if (fxAt < 0) add(a.firstElementChild, 'fx-screen');
+      else if (screen === 'game') add($('#stage', a), 'fx-enter');
+      const votes = $('.stage .votes', a);
+      if (votes && v && v.phase === 'voted') { add(votes, 'fx-stagger'); [...votes.children].forEach((el, i) => el.style.setProperty('--fx-i', i)); }
+      fxPip.forEach(sel => add($(sel, a), 'fx-pip'));
+    } catch (e) { /* effects must never break the game */ }
+  }
 
   // Three staff badges use the same atlas as the table. Real player photos stay in the game.
   function employeeCard(i,number,featured=false) {
@@ -2858,7 +3804,10 @@ window.Scene = window.Scene || {};
         rule(578);
         font(35,'QuarkDisplay');write('Internal',267,633,paper,'right');
         font(35,'QuarkDisplay','italic 700');write('Affairs',275,633,gold,'left');
-        download.href=canvas.toDataURL('image/png');
+        await new Promise(r=>setTimeout(r,0));
+        const blob=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('no blob')),'image/png'));
+        if (!m.isConnected) return;
+        download.href=URL.createObjectURL(blob);
         download.textContent='Save match card';
       } catch(e) {
         $('#cardError',m).textContent='Couldn’t prepare this card. Your results are still on the table.';
@@ -2983,6 +3932,17 @@ window.Scene = window.Scene || {};
     return `<div class="roleCard ${me.role === 'eng' ? 'good' : 'bad'}"><div class="rArt">${Art.role(R.art)}</div><div class="meChar">${av(v.players[me.seat].av)}<span>You're playing as <b>${esc((Art.CHARS[v.players[me.seat].av] || {}).name || '')}</b></span></div><small>${esc(nm(v, me.seat))}, you are</small><h2>${esc(R.name)}</h2><p class="team">${esc(R.team)}</p><p>${esc(R.goal)}</p>${kn}${ck}${privateTie(me)}${me.mission ? `<div class="mission"><b>Side mission: ${esc(me.mission.name)}</b><span>${esc(me.mission.text)}</span><em>Just for fun. It doesn't change who wins.</em></div>` : ''}</div>`;
   }
 
+  // The role card is dealt face down; tap to flip it. A re-render keeps it the way the player left it.
+  function flipRole(card, key, done) {
+    const up = roleFlip === key, t = Date.now() - roleFlipAt;
+    // a re-render mid-flip continues the flip (negative delay) instead of restarting it
+    return `<div class="fx-flip${up ? ' is-flipped' : ''}${up && t < 800 ? ` fx-flipping" style="--fx-ft:${-t}ms` : ''}"><div class="fx-flip-in">
+      <button type="button" class="fx-back" id="flipRole" data-flip="${esc(key)}" aria-label="Tap to see your secret role" ${up ? 'tabindex="-1" aria-hidden="true"' : ''}>
+        <span class="fx-seal">QW</span><strong>Your secret role</strong><small>Tap to flip. Keep it to yourself.</small></button>
+      <div class="fx-front"${up ? '' : ' aria-hidden="true"'}>${card}</div></div></div>
+      <button class="go big" id="seen"${up ? '' : ' hidden'}>${done}</button>`;
+  }
+
   function passHtml(v, seat, why) {
     return `<div class="pass"><div class="passAv">${av(v.players[seat].av)}</div><h2>Pass the phone to ${esc(nm(v, seat))}</h2><p>${esc(why)}</p><p class="small">Everyone else, look away.</p><button class="go big" data-hold="${seat}">I'm ${esc(nm(v, seat))}, show me</button></div>`;
   }
@@ -3007,10 +3967,10 @@ window.Scene = window.Scene || {};
     }
     switch (v.phase) {
       case 'roles': {
-        if (local) return `${roleCard(v, me)}<button class="go big" id="seen">Hide and pass on</button>`;
+        if (local) return flipRole(roleCard(v, me), 'L' + holder, 'Hide and pass on');
         const done = v.seen.includes(mySeat);
         if (done) return `<div class="pass"><h2>Role hidden</h2><p class="wait">Waiting for ${v.n-v.seen.length} more to check their role…</p></div>`;
-        return `${roleCard(v,me)}<button class="go big" id="seen">Got it</button>`;
+        return flipRole(roleCard(v, me), 'S' + mySeat, 'Got it');
       }
       case 'nominate': {
         const canPick = local || mySeat === L;
@@ -3205,7 +4165,7 @@ window.Scene = window.Scene || {};
       $('#clkH').textContent = 'Vote now';
       $('#clkP').textContent = 'Most votes wins. A tie suspends nobody.';
       const buttons = $('.clkBtns',el); if (buttons) buttons.hidden = true;
-      if (!hrClock.buzzed) { hrClock.buzzed = true; buzz(100); }
+      if (!hrClock.buzzed) { hrClock.buzzed = true; buzz(100); fx(F => F.sound('alarm')); }
       if (MODE === 'online' && NET.host) scheduleBots();
     }
   }
@@ -3427,6 +4387,15 @@ window.Scene = window.Scene || {};
     on('#readGossip', () => readGossip(v));
     a.querySelectorAll('[data-release]').forEach(b => b.onclick = () => doAct('release', b.dataset.release === '1'));
     on('#seen', () => doAct('seen'));
+    on('#flipRole', () => {
+      const b = $('#flipRole', a), w = b && b.closest('.fx-flip');
+      if (!w || w.classList.contains('is-flipped')) return;
+      roleFlip = b.dataset.flip; roleFlipAt = Date.now();
+      w.style.setProperty('--fx-ft', '0ms'); w.classList.add('is-flipped', 'fx-flipping'); b.setAttribute('aria-hidden', 'true'); b.tabIndex = -1;
+      const f = $('.fx-front', w); if (f) f.removeAttribute('aria-hidden');
+      const s = $('#seen', a); if (s) s.hidden = false;
+      fx(F => { F.sound('reveal'); F.haptic('success'); });
+    });
     a.querySelectorAll('[data-nom]').forEach((b) => { b.onclick = () => doAct('nominate', +b.dataset.nom, v.lead); });
     a.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { buzz(15); doAct('vote', b.dataset.v === '1'); }; });
     on('#allYes', () => {
@@ -3745,11 +4714,14 @@ window.Scene = window.Scene || {};
       <button class="ghost" id="mh">How to play</button>
       <button class="ghost" id="ml">What happened so far</button>
       <button class="ghost" id="mt">${prefs.tips === false ? 'Show playing tips' : 'Hide playing tips'}</button>
+      ${window.FX ? `<button class="ghost" id="ms" aria-pressed="${!window.FX.muted}">${window.FX.muted ? 'Sound: off' : 'Sound: on'}</button>` : ''}
       ${NET && NET.host ? '<button class="ghost" id="mp">Players and connections</button>' : ''}
       <button class="bad" id="mq">${MODE === 'local' ? 'Quit this game' : NET && NET.host ? 'End the room' : 'Leave the room'}</button>
       <button class="go" id="mc">Back to the game</button></div>`, (m, close) => {
       $('#mh', m).onclick = () => howSheet();
       $('#mt', m).onclick = () => { prefs.tips = prefs.tips === false; savePrefs(); close(); keepScroll = true; render(); };
+      const ms = $('#ms', m);
+      if (ms) ms.onclick = () => fx(F => { F.muted = !F.muted; ms.textContent = F.muted ? 'Sound: off' : 'Sound: on'; ms.setAttribute('aria-pressed', String(!F.muted)); if (!F.muted) F.sound('approve'); });
       $('#ml', m).onclick = () => openSheet(`<h2>What happened</h2><ol class="log">${v.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>`);
       const mp = $('#mp', m); if (mp) mp.onclick = () => hostPlayersSheet();
       $('#mc', m).onclick = close;
@@ -4384,8 +5356,9 @@ window.Scene = window.Scene || {};
   // versions can't play online together. Offer a one-tap update when no game is running.
   const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
   let newVer = null;
+  const previewBuild = /preview/.test(APP_VER); // a preview build never offers an update
   function showUpdate() {
-    if (!newVer || document.getElementById('upd') || NET || (S && S.phase !== 'over')) return;
+    if (previewBuild || !newVer || document.getElementById('upd') || NET || (S && S.phase !== 'over')) return;
     const d = document.createElement('div');
     d.id = 'upd';
     d.setAttribute('role', 'status');
@@ -4397,7 +5370,7 @@ window.Scene = window.Scene || {};
     document.body.appendChild(d);
   }
   function checkUpdate() {
-    if (!/(^|\.)github\.io$/.test(location.hostname)) return Promise.resolve(null);
+    if (previewBuild || !/(^|\.)github\.io$/.test(location.hostname)) return Promise.resolve(null);
     return fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (j && j.v && cmpVer(j.v, APP_VER) > 0) { newVer = j.v; showUpdate(); } return newVer; })
@@ -4407,6 +5380,12 @@ window.Scene = window.Scene || {};
   // ---------- boot ----------
   function boot() {
     document.body.insertAdjacentHTML('afterbegin', Art.DEFS);
+    // a soft click on every button; a vote gets its own sound. The flip and the sound toggle play their own.
+    document.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!b || b.disabled || b.id === 'flipRole' || b.id === 'ms') return;
+      fx(F => { F.sound(b.matches('[data-v],[data-iq],[data-ty],[data-tn]') ? 'vote' : 'tap'); F.haptic('tap'); });
+    }, true);
     ownCast();
     loadPub();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadPub(); });

@@ -291,15 +291,96 @@
     if (clueOpen && a.querySelector('.secretTip')) a.querySelector('.secretTip').open=true;
     if (same && a.querySelector('.game')) a.querySelector('.game').classList.add('noReplay');
     bindScreen();
-    if (view?.direct && !same && !document.hidden) {
-      if (view.phase==='result') buzz(35);
-      if (view.phase==='over') buzz([40,80,65]);
-    }
+    fxAfterRender(view);
     if(!keepScroll) window.scrollTo(0,same && ['vote','inquiry','result','over'].includes(view.phase) ? oldTop : 0);
     keepScroll = false;
     scheduleBots();
   }
   let keepScroll = false;
+
+  // ---------- feel: sounds, haptics, motion and backdrop mood ----------
+  // Everything here fires once per real change (a new screen, phase or phone holder), never on a plain re-render.
+  // Re-renders inside the animation window keep the classes with a negative delay, so animations continue instead of restarting.
+  let fxKey = '', fxAt = 0, fxPrev = null, fxPip = [], fxTimers = [], fxMood = '', roleFlip = null, roleFlipAt = 0;
+  const FXW = 1800; // ms an entrance animation may still be running
+  const fx = (fn) => { try { if (window.FX) fn(window.FX); } catch (e) { /* effects must never break the game */ } };
+  function fxMood_(mood) {
+    if (mood === fxMood) return;
+    fxMood = mood;
+    try { if (window.Scene && typeof window.Scene.setMood === 'function') window.Scene.setMood(mood); } catch (e) { /* scene is optional */ }
+  }
+  function fxMySeat() { return MODE === 'local' ? (S && S.botMode ? 0 : null) : (NET ? NET.seat : null); }
+  function fxPhase(v, prev) {
+    const ph = v.phase, was = prev && prev.phase;
+    // ticks stop when the screen moves on; the verdict and the confetti always finish
+    const later = (ms, f, keep) => { const t = setTimeout(() => fx(f), ms); if (!keep) fxTimers.push(t); };
+    const me = fxMySeat();
+    switch (ph) {
+      case 'vote': fx(F => { F.sound('turn'); if (me != null && v.me && v.me.myVote == null && !(v.players[me] && v.players[me].out)) F.haptic('select'); }); break;
+      case 'voted': {
+        const n = v.voteShown ? Object.keys(v.voteShown.votes).length : 0;
+        for (let k = 0; k < n; k++) later(160 + k * 140, F => F.sound('tick'));
+        later(Math.min(900, 200 + n * 140), F => { F.sound(v.voteShown && v.voteShown.ok ? 'approve' : 'reject'); F.haptic(v.voteShown && v.voteShown.ok ? 'success' : 'warn'); }, true);
+        break;
+      }
+      case 'result': fx(F => { const leak = v.ship && v.ship.kind === 'leak'; F.sound(leak ? 'smuggle' : 'deliver'); F.haptic(leak ? 'error' : 'success'); }); break;
+      case 'hr': fx(F => { F.sound('alarm'); F.haptic('alarm'); }); break;
+      case 'inquiry': fx(F => { if (was === 'hr') F.sound('vote'); else { F.sound('alarm'); F.haptic('alarm'); } }); break;
+      case 'inquired': fx(F => F.sound(v.inqShown && v.inqShown.who != null ? 'reject' : 'turn')); break;
+      case 'fired': fx(F => { F.sound('reject'); F.haptic('error'); }); break;
+      case 'power': fx(F => F.sound('reveal')); break;
+      case 'over': {
+        const side = v.winner === 'spy' ? 'spy' : 'loyal';
+        const mine = me != null && v.players[me] ? v.players[me].role : null;
+        const won = mine == null || v.winner == null || (v.winner === 'eng') === (mine === 'eng');
+        fx(F => { F.sound(won ? 'win' : 'lose'); F.haptic(won ? 'win' : 'lose'); });
+        if (v.winner) later(350, F => { if (screen === 'game') F.confetti(side); }, true);
+        break;
+      }
+      default: if (was) fx(F => F.sound('turn'));
+    }
+  }
+  function fxMoodFor(v) {
+    if (!v) return 'calm';
+    if (v.phase === 'over') return 'over';
+    if (['vote', 'hr', 'inquiry', 'receipt'].includes(v.phase)) return 'tense';
+    if (v.phase === 'result' && v.ship) return v.ship.kind === 'leak' ? 'spy' : 'loyal';
+    return 'calm';
+  }
+  function fxAfterRender(v) {
+    try {
+      const a = app(); if (!a) return;
+      const now = Date.now();
+      const key = screen + '|' + (v ? [v.match, v.nom, v.phase, MODE === 'local' ? holder : ''].join('/') : '');
+      const prev = fxPrev;
+      const sameGame = prev && v && prev.n === v.n && prev.screen === 'game';
+      if (key !== fxKey) {
+        const screenChanged = !fxKey || fxKey.split('|')[0] !== screen;
+        fxKey = key; fxAt = now; fxPip = [];
+        fxTimers.forEach(clearTimeout); fxTimers = [];
+        if (v && sameGame) {
+          const sel = v.direct ? (k, n) => `.race .${k} span i:nth-child(${n})` : (k, n) => `.tracks .track:nth-child(${k === 'launch' ? 1 : 2}) .slot:nth-child(${n})`;
+          if (v.launches > prev.launches) fxPip.push(sel('launch', v.launches));
+          if (v.leaks > prev.leaks) fxPip.push(sel('leak', v.leaks));
+        }
+        if (v && !document.hidden && (!prev || prev.phase !== v.phase || !sameGame)) fxPhase(v, sameGame ? prev : null);
+        if (screenChanged) fxAt = -now; // marks a screen change for the class below
+      }
+      if (v && v.phase !== 'roles') roleFlip = null;
+      // in a game the mood follows the phase (never the private role card); elsewhere the scene picks its own
+      fxMood_(screen === 'game' ? fxMoodFor(v) : 'auto');
+      fxPrev = v ? { phase: v.phase, launches: v.launches, leaks: v.leaks, n: v.n, screen } : { screen };
+      const started = Math.abs(fxAt), t = now - started;
+      if (t > FXW) return;
+      a.style.setProperty('--fx-t', -t + 'ms');
+      const add = (el, c) => { if (el) el.classList.add(c); };
+      if (fxAt < 0) add(a.firstElementChild, 'fx-screen');
+      else if (screen === 'game') add($('#stage', a), 'fx-enter');
+      const votes = $('.stage .votes', a);
+      if (votes && v && v.phase === 'voted') { add(votes, 'fx-stagger'); [...votes.children].forEach((el, i) => el.style.setProperty('--fx-i', i)); }
+      fxPip.forEach(sel => add($(sel, a), 'fx-pip'));
+    } catch (e) { /* effects must never break the game */ }
+  }
 
   // Three staff badges use the same atlas as the table. Real player photos stay in the game.
   function employeeCard(i,number,featured=false) {
@@ -759,7 +840,10 @@
         rule(578);
         font(35,'QuarkDisplay');write('Internal',267,633,paper,'right');
         font(35,'QuarkDisplay','italic 700');write('Affairs',275,633,gold,'left');
-        download.href=canvas.toDataURL('image/png');
+        await new Promise(r=>setTimeout(r,0));
+        const blob=await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('no blob')),'image/png'));
+        if (!m.isConnected) return;
+        download.href=URL.createObjectURL(blob);
         download.textContent='Save match card';
       } catch(e) {
         $('#cardError',m).textContent='Couldn’t prepare this card. Your results are still on the table.';
@@ -884,6 +968,17 @@
     return `<div class="roleCard ${me.role === 'eng' ? 'good' : 'bad'}"><div class="rArt">${Art.role(R.art)}</div><div class="meChar">${av(v.players[me.seat].av)}<span>You're playing as <b>${esc((Art.CHARS[v.players[me.seat].av] || {}).name || '')}</b></span></div><small>${esc(nm(v, me.seat))}, you are</small><h2>${esc(R.name)}</h2><p class="team">${esc(R.team)}</p><p>${esc(R.goal)}</p>${kn}${ck}${privateTie(me)}${me.mission ? `<div class="mission"><b>Side mission: ${esc(me.mission.name)}</b><span>${esc(me.mission.text)}</span><em>Just for fun. It doesn't change who wins.</em></div>` : ''}</div>`;
   }
 
+  // The role card is dealt face down; tap to flip it. A re-render keeps it the way the player left it.
+  function flipRole(card, key, done) {
+    const up = roleFlip === key, t = Date.now() - roleFlipAt;
+    // a re-render mid-flip continues the flip (negative delay) instead of restarting it
+    return `<div class="fx-flip${up ? ' is-flipped' : ''}${up && t < 800 ? ` fx-flipping" style="--fx-ft:${-t}ms` : ''}"><div class="fx-flip-in">
+      <button type="button" class="fx-back" id="flipRole" data-flip="${esc(key)}" aria-label="Tap to see your secret role" ${up ? 'tabindex="-1" aria-hidden="true"' : ''}>
+        <span class="fx-seal">QW</span><strong>Your secret role</strong><small>Tap to flip. Keep it to yourself.</small></button>
+      <div class="fx-front"${up ? '' : ' aria-hidden="true"'}>${card}</div></div></div>
+      <button class="go big" id="seen"${up ? '' : ' hidden'}>${done}</button>`;
+  }
+
   function passHtml(v, seat, why) {
     return `<div class="pass"><div class="passAv">${av(v.players[seat].av)}</div><h2>Pass the phone to ${esc(nm(v, seat))}</h2><p>${esc(why)}</p><p class="small">Everyone else, look away.</p><button class="go big" data-hold="${seat}">I'm ${esc(nm(v, seat))}, show me</button></div>`;
   }
@@ -908,10 +1003,10 @@
     }
     switch (v.phase) {
       case 'roles': {
-        if (local) return `${roleCard(v, me)}<button class="go big" id="seen">Hide and pass on</button>`;
+        if (local) return flipRole(roleCard(v, me), 'L' + holder, 'Hide and pass on');
         const done = v.seen.includes(mySeat);
         if (done) return `<div class="pass"><h2>Role hidden</h2><p class="wait">Waiting for ${v.n-v.seen.length} more to check their role…</p></div>`;
-        return `${roleCard(v,me)}<button class="go big" id="seen">Got it</button>`;
+        return flipRole(roleCard(v, me), 'S' + mySeat, 'Got it');
       }
       case 'nominate': {
         const canPick = local || mySeat === L;
@@ -1106,7 +1201,7 @@
       $('#clkH').textContent = 'Vote now';
       $('#clkP').textContent = 'Most votes wins. A tie suspends nobody.';
       const buttons = $('.clkBtns',el); if (buttons) buttons.hidden = true;
-      if (!hrClock.buzzed) { hrClock.buzzed = true; buzz(100); }
+      if (!hrClock.buzzed) { hrClock.buzzed = true; buzz(100); fx(F => F.sound('alarm')); }
       if (MODE === 'online' && NET.host) scheduleBots();
     }
   }
@@ -1328,6 +1423,15 @@
     on('#readGossip', () => readGossip(v));
     a.querySelectorAll('[data-release]').forEach(b => b.onclick = () => doAct('release', b.dataset.release === '1'));
     on('#seen', () => doAct('seen'));
+    on('#flipRole', () => {
+      const b = $('#flipRole', a), w = b && b.closest('.fx-flip');
+      if (!w || w.classList.contains('is-flipped')) return;
+      roleFlip = b.dataset.flip; roleFlipAt = Date.now();
+      w.style.setProperty('--fx-ft', '0ms'); w.classList.add('is-flipped', 'fx-flipping'); b.setAttribute('aria-hidden', 'true'); b.tabIndex = -1;
+      const f = $('.fx-front', w); if (f) f.removeAttribute('aria-hidden');
+      const s = $('#seen', a); if (s) s.hidden = false;
+      fx(F => { F.sound('reveal'); F.haptic('success'); });
+    });
     a.querySelectorAll('[data-nom]').forEach((b) => { b.onclick = () => doAct('nominate', +b.dataset.nom, v.lead); });
     a.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { buzz(15); doAct('vote', b.dataset.v === '1'); }; });
     on('#allYes', () => {
@@ -1646,11 +1750,14 @@
       <button class="ghost" id="mh">How to play</button>
       <button class="ghost" id="ml">What happened so far</button>
       <button class="ghost" id="mt">${prefs.tips === false ? 'Show playing tips' : 'Hide playing tips'}</button>
+      ${window.FX ? `<button class="ghost" id="ms" aria-pressed="${!window.FX.muted}">${window.FX.muted ? 'Sound: off' : 'Sound: on'}</button>` : ''}
       ${NET && NET.host ? '<button class="ghost" id="mp">Players and connections</button>' : ''}
       <button class="bad" id="mq">${MODE === 'local' ? 'Quit this game' : NET && NET.host ? 'End the room' : 'Leave the room'}</button>
       <button class="go" id="mc">Back to the game</button></div>`, (m, close) => {
       $('#mh', m).onclick = () => howSheet();
       $('#mt', m).onclick = () => { prefs.tips = prefs.tips === false; savePrefs(); close(); keepScroll = true; render(); };
+      const ms = $('#ms', m);
+      if (ms) ms.onclick = () => fx(F => { F.muted = !F.muted; ms.textContent = F.muted ? 'Sound: off' : 'Sound: on'; ms.setAttribute('aria-pressed', String(!F.muted)); if (!F.muted) F.sound('approve'); });
       $('#ml', m).onclick = () => openSheet(`<h2>What happened</h2><ol class="log">${v.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>`);
       const mp = $('#mp', m); if (mp) mp.onclick = () => hostPlayersSheet();
       $('#mc', m).onclick = close;
@@ -2285,8 +2392,9 @@
   // versions can't play online together. Offer a one-tap update when no game is running.
   const cmpVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
   let newVer = null;
+  const previewBuild = /preview/.test(APP_VER); // a preview build never offers an update
   function showUpdate() {
-    if (!newVer || document.getElementById('upd') || NET || (S && S.phase !== 'over')) return;
+    if (previewBuild || !newVer || document.getElementById('upd') || NET || (S && S.phase !== 'over')) return;
     const d = document.createElement('div');
     d.id = 'upd';
     d.setAttribute('role', 'status');
@@ -2298,7 +2406,7 @@
     document.body.appendChild(d);
   }
   function checkUpdate() {
-    if (!/(^|\.)github\.io$/.test(location.hostname)) return Promise.resolve(null);
+    if (previewBuild || !/(^|\.)github\.io$/.test(location.hostname)) return Promise.resolve(null);
     return fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (j && j.v && cmpVer(j.v, APP_VER) > 0) { newVer = j.v; showUpdate(); } return newVer; })
@@ -2308,6 +2416,12 @@
   // ---------- boot ----------
   function boot() {
     document.body.insertAdjacentHTML('afterbegin', Art.DEFS);
+    // a soft click on every button; a vote gets its own sound. The flip and the sound toggle play their own.
+    document.addEventListener('click', (e) => {
+      const b = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!b || b.disabled || b.id === 'flipRole' || b.id === 'ms') return;
+      fx(F => { F.sound(b.matches('[data-v],[data-iq],[data-ty],[data-tn]') ? 'vote' : 'tap'); F.haptic('tap'); });
+    }, true);
     ownCast();
     loadPub();
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadPub(); });
