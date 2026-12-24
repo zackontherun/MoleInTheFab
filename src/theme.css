@@ -1876,3 +1876,232 @@ main.game.ng-compact .ng-case__title,main.game.ng-compact .stage .ng-case__title
 main.game.ng-compact .ng-evidence{margin-top:14px}
 /* the verdict stamp clears the pair standing on the ticket */
 .ng-hero-item__ticket:has(.ng-verdict-stamp){padding-bottom:50px!important}
+
+/* =====================================================================
+   ROUND 6 — film grain, painted texture, the HR emblem, no dead space,
+   the line-up, the desk, a reveal that fills the screen
+   ===================================================================== */
+
+/* ---------- 1. film grain + vignette: baked once into the scene canvas by scene.js (over the scene, behind the UI).
+   A full-screen fixed CSS layer cost ~10 fps on the role screen in software compositing, so it lives in the canvas. ---------- */
+:root{--ng-felt:url("data:image/png;base64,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")}
+
+/* ---------- 2. painterly felt + paper on every card: the UI sits nearer the painted portraits ---------- */
+main.game{--ng-tex:var(--ng-felt) 0 0/192px 192px repeat,var(--ng-felt) 61px 37px/137px 137px repeat}
+main.game.ed-starter>.stage{background:var(--ng-tex),var(--ph-bg),radial-gradient(140% 55% at 0% 0%,rgba(94,234,212,.12),transparent 60%),radial-gradient(110% 50% at 100% 100%,rgba(96,165,250,.11),transparent 62%),
+   linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.015) 42%,rgba(255,255,255,.03)),rgba(6,18,32,.86)}
+main.game.ed-classic>.stage{background:var(--ng-tex),var(--ph-bg),radial-gradient(120% 34% at 50% 0%,rgba(255,196,110,.14),transparent 62%),repeating-linear-gradient(90deg,rgba(255,226,170,.024) 0 1px,transparent 1px 26px),
+   linear-gradient(180deg,rgba(18,42,32,.94),rgba(8,20,15,.95))}
+main.game.ed-afterhours>.stage{background:var(--ng-tex),var(--ph-bg),radial-gradient(120% 42% at 50% 0%,rgba(255,77,196,.18),transparent 60%),radial-gradient(90% 40% at 100% 100%,rgba(120,80,255,.18),transparent 65%),
+   repeating-linear-gradient(104deg,rgba(220,200,255,.03) 0 1px,transparent 1px 11px),linear-gradient(180deg,rgba(30,9,46,.9),rgba(13,5,24,.93))}
+main.game:not([class*=ed-])>.stage,.stage:not(.game>.stage),.sheet{background-image:var(--ng-felt),var(--ng-felt),radial-gradient(140% 60% at 0% 0%,rgba(143,216,255,.07),transparent 60%),linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.015) 42%,rgba(255,255,255,.035));background-size:192px 192px,137px 137px,auto,auto;background-position:0 0,61px 37px,0 0,0 0;background-color:var(--ng-glass)}
+.sheet{background-color:rgba(10,16,30,.985)}
+main.game .race{background-image:var(--ng-felt),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0))!important;background-size:160px 160px,auto!important}
+main.game.ed-starter .race{background-color:rgba(6,18,32,.88)}
+main.game.ed-classic .race{background-color:rgba(12,30,23,.95)}
+main.game.ed-afterhours .race{background-color:rgba(24,8,38,.92)}
+
+/* ---------- 3. portraits are always square or round, never stretched ---------- */
+#app svg[viewBox="0 0 40 40"]:not(.ng-scene):not([class*=icon]),svg.portrait,.ng-case__hr,.ng-takeover__face,.ng-evidence__face,.ng-hero-item__who>svg,.ng-transit__who>svg,.passAv svg,.ng-waiting__face svg,.ng-award__face svg,.ng-lobby__face svg,.ng-fired__portrait svg{aspect-ratio:1/1}
+#app img,.ng-reveal img,.ng-takeover img{object-fit:cover}
+.ng-case__hr,main.game.ng-compact .ng-case__hr,.ng-case--compact .ng-case__hr{height:auto!important;aspect-ratio:1/1!important;flex:none}
+.ng-case__hr>svg,.ng-case__hr>img{width:100%!important;height:100%!important}
+
+/* ---------- 4. the HR emblem: a seal under a hanging lamp, swaying gently on its chain ---------- */
+.ng-case__hr{--seal-glow:255,214,150}
+.ng-case__hr>svg{background:radial-gradient(circle at 50% 38%,#2b1a40,#120a1e 70%)}
+/* warm lamp halo behind the seal (static) */
+.ng-case__spot::after{content:'';position:absolute;left:50%;top:calc(48px + 6%);width:58%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(var(--seal-glow),.42),rgba(var(--seal-glow),.14) 55%,transparent)}
+/* the chain the seal hangs from */
+.ng-case__hr>.ng-case__spot+svg,.ng-case__hr>svg{transform-origin:50% -30%}
+@media(prefers-reduced-motion:no-preference){
+ .ng-case__hr{animation:ngSealSway 6.5s 1.2s ease-in-out infinite;transform-origin:50% -46px;will-change:transform}
+ .game:not(.noReplay) .ng-case__hr{animation:ngRiseS .6s .1s cubic-bezier(.2,.9,.3,1) both,ngSealSway 6.5s 1.2s ease-in-out infinite}
+ .ng-takeover__face{animation:ngSealSway 5s .9s ease-in-out infinite;transform-origin:50% -60px}
+ .ng-takeover:not(.ng-takeover--quick) .ng-takeover__face{animation:ngTkFace .55s cubic-bezier(.2,1.5,.4,1) both,ngSealSway 5s .9s ease-in-out infinite}
+ @keyframes ngSealSway{0%,100%{transform:rotate(0)}25%{transform:rotate(2.2deg)}75%{transform:rotate(-2.2deg)}}
+}
+/* the HR Department seal replaces the portrait: gold rim, lamp glow, no face shading */
+.ng-case__hr:has(.ng-hrseal)::before{background:radial-gradient(70% 50% at 50% 0%,rgba(255,242,215,.16),transparent 60%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,236,190,.55),inset 0 -10px 18px -8px rgba(0,0,0,.6),
+   0 0 0 3px #150c24,0 0 0 5.5px #e9b44c,0 0 0 7px rgba(255,214,150,.35),0 0 50px 10px rgba(255,200,120,.32),0 0 90px 20px rgba(var(--cv),.28),0 30px 44px -18px #000}
+.ng-case__hr .ng-hrseal{border-radius:50%}
+.ng-case__hr:has(.ng-hrseal) .ng-siren{right:-12%!important;bottom:-4%!important;width:44px!important;height:44px!important;padding:8px!important}
+main.game.ng-compact .ng-case__hr:has(.ng-hrseal) .ng-siren{width:36px!important;height:36px!important;padding:6px!important;right:-14%!important}
+/* the takeover: the seal hangs in a cone of light, the room is dark */
+.ng-takeover__face{position:relative;display:inline-block;isolation:isolate}
+.ng-takeover__face svg{width:min(170px,44vw)!important;height:auto!important;aspect-ratio:1/1;border-radius:50%;box-shadow:0 0 0 3px #1a0a14,0 0 0 6px #e9b44c,0 0 0 8px rgba(255,214,150,.35),0 0 60px 14px rgba(255,190,110,.45),0 0 110px 30px rgba(255,93,130,.35)!important}
+.ng-takeover__face::before{content:'';position:absolute;left:50%;bottom:30%;width:320%;height:60vh;transform:translateX(-50%);z-index:-1;pointer-events:none;
+  clip-path:polygon(47% 0,53% 0,86% 100%,14% 100%);background:linear-gradient(0deg,rgba(255,236,200,.34),rgba(255,236,200,.08) 55%,transparent)}
+.ng-takeover__face::after{content:'';position:absolute;left:-40%;right:-40%;top:-40%;bottom:-40%;z-index:-1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,214,150,.45),rgba(255,93,130,.16) 55%,transparent)}
+
+/* ---------- 5. no dead space ---------- */
+/* the centre block owns the free height and centres what it holds */
+.game>.stage>.ng-centre{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;align-items:stretch;margin-block:10px;min-height:0}
+.game>.stage>.ng-centre>*{flex:0 0 auto}
+.game>.stage>.ng-centre>.say,.game>.stage>.ng-centre>.ng-verdict-stamp{align-self:center}
+.game>.stage>.ng-centre~:is(.go,.voteBtns,.deliver,.sabotage,.choices,.ng-choices){margin-top:0}
+/* any quote/callout that follows the result floats with the result, not at the top */
+.game>.stage>.ng-centre .brief,.game>.stage>.ng-centre .quip,.game>.stage>.ng-centre .coach{text-align:left}
+
+/* the desk: folders rest on its lit top, a lamp and a mug either side (layout from fx.js) */
+.ng-desk{filter:drop-shadow(0 14px 16px rgba(0,0,0,.55))}
+.ng-desk--under{margin-inline:-16px!important}
+main.game.ed-classic .ng-desk{filter:drop-shadow(0 14px 16px rgba(0,0,0,.6)) sepia(.08)}
+main.game.ed-afterhours .ng-desk{filter:drop-shadow(0 14px 16px rgba(0,0,0,.6)) hue-rotate(-18deg) saturate(1.1)}
+/* the free height goes above the folders and below the desk, so the set sits at the visual centre */
+.game>.stage>.files:has(+.ng-desk--under){margin-top:auto!important}
+.game>.stage>.ng-desk--under+.go{margin-top:0}
+.game>.stage>.ng-desk--under{margin-bottom:auto!important}
+/* bigger folders when they are the whole screen */
+.game>.stage>.files.two:has(+.ng-desk--under) .ng-file:has(.ng-file__tab){min-height:170px}
+.game>.stage>.reveal:first-child .files .ng-file:has(.ng-file__tab){min-height:168px}
+
+/* ---------- 6. the line-up: fire someone (.ng-lineup) and the power picks, police-style ---------- */
+:is(.ng-lineup,.game>.stage>.say+.pickGrid){--h:rgba(255,236,200,.13);position:relative;isolation:isolate;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px 10px!important;align-content:center;
+  flex:1 1 auto!important;margin:12px -6px 10px!important;padding:22px 12px 16px 26px!important;border-radius:14px;overflow:hidden;
+  background:
+   radial-gradient(34% 46% at 22% 0%,rgba(255,240,210,.17),transparent 70%),radial-gradient(34% 46% at 54% 0%,rgba(255,240,210,.19),transparent 70%),radial-gradient(34% 46% at 86% 0%,rgba(255,240,210,.17),transparent 70%),
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40'%3E%3Cpath d='M0 .5h60' stroke='%23ffecc8' stroke-opacity='.22' stroke-width='1.2'/%3E%3Cpath d='M0 20.5h60' stroke='%23ffecc8' stroke-opacity='.08'/%3E%3Cpath d='M0 10.5h8M0 30.5h8' stroke='%23ffecc8' stroke-opacity='.16'/%3E%3C/svg%3E") 0 12px/60px 40px repeat,
+   linear-gradient(180deg,#1d2231,#11141d 72%,#0b0d14);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 -40px 50px -30px rgba(0,0,0,.8),0 18px 30px -18px #000}
+:is(.ng-lineup,.game>.stage>.say+.pickGrid):has(>:nth-child(4)):not(:has(>:nth-child(5))){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+:is(.ng-lineup,.game>.stage>.say+.pickGrid):has(>:nth-child(10)){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px 8px!important}
+/* the height scale down the left edge */
+:is(.ng-lineup,.game>.stage>.say+.pickGrid)::before{content:'190 180 170 160 150 140 130 120 110';position:absolute;left:3px;top:6px;bottom:0;width:20px;z-index:-1;pointer-events:none;
+  font:800 8px/40px ui-monospace,Menlo,monospace;color:rgba(255,236,200,.34);white-space:normal;word-spacing:30px;overflow:hidden;text-align:left}
+:is(.ng-lineup,.game>.stage>.say+.pickGrid)::after{content:'';position:absolute;left:0;right:0;bottom:0;height:18px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent)}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk){position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px!important;min-width:0;min-height:136px;margin:0;padding:14px 6px 11px!important;border:0;border-radius:14px!important;cursor:pointer;
+  color:#fff;font:inherit;text-align:center;counter-increment:lu;
+  background:radial-gradient(90% 60% at 50% 0%,rgba(255,244,220,.2),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02))!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.16),0 10px 18px -10px #000!important}
+:is(.ng-lineup,.game>.stage>.say+.pickGrid){counter-reset:lu}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk)>svg,.ng-lineup__p img{width:min(80px,21vw)!important;height:auto!important;aspect-ratio:1/1;border-radius:50%;
+  box-shadow:0 0 0 2px rgba(255,255,255,.55),0 0 0 5px rgba(0,0,0,.35),0 10px 18px -6px rgba(0,0,0,.8)!important;background:#1a2335}
+:is(.ng-lineup,.game>.stage>.say+.pickGrid):has(>:nth-child(10)) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk)>svg{width:min(62px,16.5vw)!important}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk) b,:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk) strong{display:block;max-width:100%;font-size:13.5px;font-weight:800;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk) small{display:block;max-width:100%;font-size:10.5px;line-height:1.15;color:#c8d3df;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk)::before{content:counter(lu);position:absolute;top:7px;left:7px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;
+  font:900 11px/20px ui-monospace,Menlo,monospace;color:#1a1408;background:linear-gradient(180deg,#fff7e2,#e6d4a8);box-shadow:0 2px 4px rgba(0,0,0,.5)}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk)::after{content:'';position:absolute;left:12%;right:12%;bottom:4px;height:14px;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,236,200,.28),transparent)}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):active:not(:disabled){transform:translateY(2px) scale(.98)}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):is(.sel,.on,[aria-pressed=true],.is-picked,.freshPick){
+  background:radial-gradient(90% 70% at 50% 0%,rgba(255,120,150,.38),transparent 72%),linear-gradient(180deg,rgba(255,93,130,.2),rgba(255,93,130,.06))!important;
+  box-shadow:inset 0 0 0 2px #ff5d82,0 0 26px -4px rgba(255,60,100,.75),0 10px 18px -10px #000!important}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):is(.sel,.on,[aria-pressed=true],.is-picked,.freshPick)>svg{box-shadow:0 0 0 2.5px #ffd0dc,0 0 0 5.5px #e11d58,0 0 24px rgba(255,60,100,.7)!important}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):disabled{opacity:.5;cursor:default}
+main.game.ed-classic :is(.ng-lineup,.game>.stage>.say+.pickGrid){border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,206,130,.45),inset 0 -40px 50px -30px rgba(0,0,0,.8),0 18px 30px -18px #000}
+main.game.ed-classic :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk){border-radius:6px!important}
+main.game.ed-classic :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk)>svg{box-shadow:0 0 0 2px rgba(255,214,150,.75),0 0 0 5px rgba(0,0,0,.35),0 10px 18px -6px rgba(0,0,0,.8)!important}
+@media(prefers-reduced-motion:no-preference){
+ .game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk){animation:ngLuIn .45s cubic-bezier(.2,1.1,.4,1) both}
+ .game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):nth-child(2){animation-delay:.05s}.game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):nth-child(3){animation-delay:.1s}
+ .game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):nth-child(4){animation-delay:.15s}.game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):nth-child(5){animation-delay:.2s}
+ .game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):nth-child(n+6){animation-delay:.25s}
+ @keyframes ngLuIn{from{opacity:0;transform:translateY(14px)}}
+}
+/* the call to action on each suspect: a small pill */
+.ng-lineup__p .ng-lineup__cta{margin-top:1px;padding:2px 9px 1px;border-radius:999px;font-size:9.5px!important;font-weight:900;letter-spacing:.12em;text-transform:uppercase;
+  color:#06302a!important;background:linear-gradient(180deg,#b3fff0,#5eead4);box-shadow:0 0 10px rgba(94,234,212,.4)}
+.ng-lineup--fire .ng-lineup__p .ng-lineup__cta{color:#fff!important;background:linear-gradient(180deg,#ff7d9c,#e11d58);box-shadow:0 0 10px rgba(255,60,100,.5)}
+.ng-lineup--fire::after{background:linear-gradient(180deg,rgba(255,93,130,.12),transparent)}
+/* outcome blocks float in the free height instead of hugging the top */
+.game>.stage>.reveal:first-child{margin-block:auto}
+.game>.stage>.reveal:first-child~.go{margin-top:0}
+
+/* ---------- 7. the reveal fills the phone: composition centred, light and a reflective floor to the bottom edge ---------- */
+.ng-reveal{justify-content:center!important;padding-top:max(28px,env(safe-area-inset-top))!important;gap:20px!important}
+.ng-reveal{background:
+   radial-gradient(60% 30% at 50% 36%,rgba(var(--rc),.34),transparent 72%),
+   radial-gradient(90% 26% at 50% 100%,rgba(var(--rc),.34),rgba(var(--rc),.08) 60%,transparent 80%),
+   linear-gradient(180deg,transparent 60%,rgba(var(--rc),.07) 76%,rgba(var(--rc),.16)),
+   repeating-linear-gradient(90deg,transparent 0 46px,rgba(var(--rc2),.05) 46px 47px),
+   radial-gradient(150% 95% at 50% 42%,transparent 40%,rgba(0,0,0,.85) 100%),
+   linear-gradient(180deg,#03130d,#020906 60%,#04140d)}
+.ng-reveal--smuggle{background:
+   radial-gradient(60% 30% at 50% 38%,rgba(var(--rc),.42),transparent 72%),
+   radial-gradient(90% 26% at 50% 100%,rgba(var(--rc),.36),rgba(var(--rc),.1) 60%,transparent 80%),
+   linear-gradient(180deg,transparent 60%,rgba(var(--rc),.08) 76%,rgba(var(--rc),.18)),
+   repeating-linear-gradient(90deg,transparent 0 46px,rgba(var(--rc2),.05) 46px 47px),
+   radial-gradient(150% 95% at 50% 42%,transparent 36%,rgba(0,0,0,.88) 100%),
+   linear-gradient(180deg,#14020a,#080105 60%,#180208)}
+/* the beam reaches the floor */
+.ng-reveal::before{height:112%!important;top:-6%!important}
+/* the scene's reflection on the polished floor, under the frame */
+.ng-reveal__art{-webkit-box-reflect:below 14px linear-gradient(transparent 55%,rgba(255,255,255,.2))}
+.ng-reveal .ng-reveal__in{position:relative}
+.ng-reveal .ng-reveal__in::after{content:'';position:absolute;left:50%;top:100%;width:150%;height:120px;transform:translateX(-50%);z-index:-1;pointer-events:none;
+  background:radial-gradient(50% 40% at 50% 0%,rgba(var(--rc),.22),transparent 72%)}
+
+/* a polished warehouse floor in the bottom 40%: lines running to a vanishing point, a pool of light, the scene's reflection */
+.ng-reveal .ng-reveal__bg{opacity:1}
+.ng-reveal .ng-reveal__bg>svg{opacity:.5}
+.ng-reveal .ng-reveal__bg::after{background:radial-gradient(70% 42% at 50% 36%,rgba(var(--rc),.12),rgba(2,4,8,.66) 62%,rgba(0,0,0,.9)),linear-gradient(180deg,transparent 55%,rgba(0,0,0,.4))}
+.ng-reveal .ng-reveal__bg::before{content:'';position:absolute;left:0;right:0;bottom:0;height:46%;z-index:1;pointer-events:none;
+  background:
+   radial-gradient(50% 46% at 50% 64%,rgba(var(--rc),.28),transparent 72%),
+   repeating-conic-gradient(from 180deg at 50% -70%,transparent 0 3.4deg,rgba(var(--rc2),.13) 3.4deg 3.65deg),
+   repeating-linear-gradient(0deg,rgba(var(--rc2),.07) 0 1px,transparent 1px 30px),
+   linear-gradient(180deg,transparent,rgba(var(--rc),.12));
+  -webkit-mask-image:radial-gradient(75% 95% at 50% 100%,#000 35%,transparent 100%);mask-image:radial-gradient(75% 95% at 50% 100%,#000 35%,transparent 100%)}
+.ng-reveal .ng-reveal__in{position:static}
+.ng-reveal .ng-reveal__in::after{display:none}
+/* the scene's reflection gets its own band on the floor */
+.ng-reveal .ng-reveal__art{margin-bottom:58px;-webkit-box-reflect:below 10px linear-gradient(transparent 62%,rgba(255,255,255,.26))}
+.ng-reveal .ng-reveal__tap{position:absolute;left:0;right:0;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:max-content;margin:0 auto;z-index:3}
+.ng-reveal{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;gap:0!important}
+.ng-reveal .ng-reveal__title{font-size:clamp(56px,17vw,88px)}
+/* the painted portraits inside the scenes: framed, lit and grounded */
+.ng-reveal__art .ng-scene{filter:saturate(1.08) contrast(1.04)}
+
+/* ---------- 8. small fixes ---------- */
+/* the verdict stamp: its own row (wrapper from fx.js), centred, never on the ticket text */
+.ng-hero-item__verdict .ng-verdict-stamp{position:relative!important;transform:none!important}
+.ng-hero-item__ticket:has(.ng-hero-item__verdict){padding-bottom:58px!important}
+/* the evidence tag: its own line under the name and face, then the note */
+.ng-evidence__card{background:radial-gradient(70% 45% at 85% 95%,rgba(150,100,40,.14),transparent 70%),linear-gradient(172deg,#fffaea,#f2e7c9 70%,#eadcb8)!important}
+.ng-evidence__name{min-height:40px;padding-top:0!important;align-content:center;white-space:normal!important;line-height:1.1!important;
+  display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ng-evidence__tag{padding:0!important;margin-top:8px!important}
+.ng-evidence__say{margin-top:8px!important}
+/* the QW seal on the face-down role card sits dead centre */
+.fx-back,.game>.stage>.fx-flip .fx-back{justify-items:center;text-align:center}
+.fx-back .fx-seal{justify-self:center;margin-inline:auto}
+/* the live dot rides beside the first tag line, not on a line of its own */
+.ng-evidence__card--live .ng-evidence__tag::before{float:left;margin:3px 5px 0 0!important}
+/* the painted outcome under the receipt: a lit frame in the faction colour, depth and a soft floor glow */
+.ng-outcome{position:relative;isolation:isolate}
+.ng-outcome>.ng-outcome__scene{--oc:62,224,161;position:relative;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.6),0 0 0 5px rgba(var(--oc),.35),0 0 30px 2px rgba(var(--oc),.4),0 26px 40px -18px #000}
+.ng-outcome>.ng-outcome__scene.ng-scene--smuggle{--oc:225,29,72}
+.ng-outcome::after{content:'';position:absolute;left:6%;right:6%;bottom:-16px;height:30px;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,236,200,.18),transparent)}
+/* the verdict owns the centre: bigger portraits on a lit podium */
+.ng-centre--verdict .ng-verdict{position:relative;isolation:isolate;margin:22px 0 8px;padding:18px 0 34px}
+.ng-centre--verdict .ng-verdict__who svg{width:min(138px,35vw)!important}
+.ng-centre--verdict .ng-verdict__who small{font-size:16px}
+.ng-centre--verdict .ng-verdict::before{content:'';position:absolute;left:50%;top:-40px;width:120%;height:calc(100% + 40px);transform:translateX(-50%);z-index:-1;pointer-events:none;
+  clip-path:polygon(44% 0,56% 0,84% 100%,16% 100%);background:linear-gradient(180deg,rgba(255,246,226,.2),rgba(255,236,200,.06) 70%,transparent)}
+.ng-centre--verdict .ng-verdict::after{content:'';position:absolute;left:10%;right:10%;bottom:6px;height:34px;z-index:-1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(var(--ea,255,206,130),.3),rgba(var(--ea,255,206,130),.07) 60%,transparent)}
+.ng-centre--verdict .ng-verdict>.ng-stamp{font-size:clamp(24px,7.4vw,34px)}
+/* 7-10 players: seat labels come back, staggered over two lines so each label gets two seats of width and never truncates */
+main.game.ng-compact .table:has(>.pl:nth-child(7))>.pl b{display:block!important;position:relative;width:max-content;max-width:calc(2 * var(--av) + 14px);margin:3px 0 0 50%;transform:translateX(-50%);
+  overflow:visible;text-overflow:clip;font-size:9px;letter-spacing:-.01em;line-height:1.05}
+main.game.ng-compact .table:has(>.pl:nth-child(7))>.pl:nth-child(even) b{margin-top:13px;color:#b9c6d4}
+main.game.ng-compact .table:has(>.pl:nth-child(7))>.pl:nth-child(even) b::before{content:'';position:absolute;left:50%;top:-10px;width:1px;height:8px;background:rgba(255,255,255,.22)}
+.game>.stage>.files:has(+.ng-desk--under) .ng-file:has(.ng-file__tab){min-height:150px}
+/* long names on a line-up card wrap to two lines instead of truncating */
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk) b{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13px!important;line-height:1.12!important;overflow-wrap:anywhere}
+/* someone else is acting and nothing else is on screen: their portrait takes the stage under a lamp */
+.game>.stage>.say+.ng-waiting:not(.ng-waiting--mini){flex:1 1 auto;align-content:center;position:relative;isolation:isolate;margin-block:8px!important;gap:22px;padding:40px 0 34px}
+.game>.stage>.say+.ng-waiting:not(.ng-waiting--mini) .ng-waiting__face{width:min(176px,46vw)}
+.game>.stage>.say+.ng-waiting:not(.ng-waiting--mini) .ng-waiting__text{font-size:18px;font-weight:700}
+.game>.stage>.say+.ng-waiting:not(.ng-waiting--mini)::before{content:'';position:absolute;left:50%;top:0;bottom:12%;width:150%;transform:translateX(-50%);z-index:-1;pointer-events:none;
+  clip-path:polygon(45% 0,55% 0,80% 100%,20% 100%);background:linear-gradient(180deg,rgba(255,246,226,.2),rgba(255,236,200,.07) 70%,transparent)}
+.game>.stage>.say+.ng-waiting:not(.ng-waiting--mini)::after{content:'';position:absolute;left:14%;right:14%;bottom:8%;height:44px;z-index:-1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(var(--ea,94,234,212),.26),rgba(var(--ea,94,234,212),.06) 60%,transparent)}
+/* the turned role card fills the panel like its back did (no hole above the button) */
+.game>.stage>.fx-flip .fx-front{display:flex;flex-direction:column}
+.game>.stage>.fx-flip .fx-front>.roleCard{flex:1 1 auto;display:grid;align-content:center}

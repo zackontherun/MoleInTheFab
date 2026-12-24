@@ -505,6 +505,35 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
 .ng-spyface__word.ng-spyface__word--long{font-size:19px;letter-spacing:.08em}
 .ng-finale .ng-finale__winfaces.ng-finale__winfaces--spaced{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px}
 .ng-finale .ng-finale__winfaces.ng-finale__winfaces--spaced>.ng-finale__winner{margin-left:0}
+/* ---- round 6 hooks: layout only, theme.css owns the look ---- */
+/* every portrait is a fixed square (round where the theme rounds it), never stretched into an oval */
+.ng-case__hr,.ng-takeover__face{aspect-ratio:1/1;height:auto!important}
+.ng-case__hr>svg,.ng-takeover__face>svg{display:block;width:100%!important;height:auto!important;aspect-ratio:1/1;object-fit:cover}
+:is(.pl,.pk,.passAv,.chk,.ng-evidence__face,.ng-hero-item__who,.ng-waiting__face,.ng-transit__who,.ng-verdict__who,.ng-award__face,.rArt,.meChar)>svg{aspect-ratio:1/1;object-fit:cover;flex-shrink:0}
+/* the HR seal sits in the same circle as a portrait */
+svg.ng-hrseal{display:block;aspect-ratio:1/1}
+/* evidence tag: role and record on their own lines, separate from the note */
+.ng-evidence__tag{display:block}
+.ng-evidence__tagline{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng-evidence__say{clear:both}
+/* the verdict stamp has its own row in the ticket, below the chips line */
+.ng-hero-item__verdict{grid-column:2;display:flex;justify-content:center;align-items:center;min-height:46px;margin:10px 0 2px;position:relative;z-index:3}
+.ng-hero-item__verdict>.ng-verdict-stamp{margin:0!important;grid-column:auto!important;justify-self:auto!important}
+/* line-up: big cards standing in rows; it takes the free height so the pick fills the card */
+.ng-lineup{position:relative;flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:12px 10px;margin:8px 0 4px}
+.ng-lineup>.ng-lineup__p{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;min-height:120px}
+.ng-lineup>.ng-lineup__p>svg{aspect-ratio:1/1}
+/* the order's painted outcome under the receipt (Starter result) */
+.ng-outcome{width:100%;margin:6px 0 10px}
+.ng-outcome>.ng-outcome__scene{display:block;width:100%;height:auto;aspect-ratio:3/2;max-height:260px;border-radius:16px}
+/* a desk edge with a lamp and a mug under the folders */
+.ng-deskset{position:relative}
+.ng-desk{position:relative;z-index:0;height:86px;margin:-44px -14px 6px;pointer-events:none}
+.ng-desk>svg{display:block;width:100%;height:100%}
+.mailCount .files{position:relative;z-index:1}
+.game>.stage>.files:has(+.ng-desk){margin-bottom:0;z-index:1}
+.game>.stage>.ng-desk--under{margin:-48px -14px auto}
+
 `;
     const s = document.createElement('style'); s.id = 'fx-style'; s.textContent = css;
     // first in <head>, so the base styles and theme.css can restyle any of it

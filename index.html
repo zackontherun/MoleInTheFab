@@ -2467,6 +2467,235 @@ main.game.ng-compact .ng-case__title,main.game.ng-compact .stage .ng-case__title
 main.game.ng-compact .ng-evidence{margin-top:14px}
 /* the verdict stamp clears the pair standing on the ticket */
 .ng-hero-item__ticket:has(.ng-verdict-stamp){padding-bottom:50px!important}
+
+/* =====================================================================
+   ROUND 6 — film grain, painted texture, the HR emblem, no dead space,
+   the line-up, the desk, a reveal that fills the screen
+   ===================================================================== */
+
+/* ---------- 1. film grain + vignette: baked once into the scene canvas by scene.js (over the scene, behind the UI).
+   A full-screen fixed CSS layer cost ~10 fps on the role screen in software compositing, so it lives in the canvas. ---------- */
+:root{--ng-felt:url("data:image/png;base64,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")}
+
+/* ---------- 2. painterly felt + paper on every card: the UI sits nearer the painted portraits ---------- */
+main.game{--ng-tex:var(--ng-felt) 0 0/192px 192px repeat,var(--ng-felt) 61px 37px/137px 137px repeat}
+main.game.ed-starter>.stage{background:var(--ng-tex),var(--ph-bg),radial-gradient(140% 55% at 0% 0%,rgba(94,234,212,.12),transparent 60%),radial-gradient(110% 50% at 100% 100%,rgba(96,165,250,.11),transparent 62%),
+   linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.015) 42%,rgba(255,255,255,.03)),rgba(6,18,32,.86)}
+main.game.ed-classic>.stage{background:var(--ng-tex),var(--ph-bg),radial-gradient(120% 34% at 50% 0%,rgba(255,196,110,.14),transparent 62%),repeating-linear-gradient(90deg,rgba(255,226,170,.024) 0 1px,transparent 1px 26px),
+   linear-gradient(180deg,rgba(18,42,32,.94),rgba(8,20,15,.95))}
+main.game.ed-afterhours>.stage{background:var(--ng-tex),var(--ph-bg),radial-gradient(120% 42% at 50% 0%,rgba(255,77,196,.18),transparent 60%),radial-gradient(90% 40% at 100% 100%,rgba(120,80,255,.18),transparent 65%),
+   repeating-linear-gradient(104deg,rgba(220,200,255,.03) 0 1px,transparent 1px 11px),linear-gradient(180deg,rgba(30,9,46,.9),rgba(13,5,24,.93))}
+main.game:not([class*=ed-])>.stage,.stage:not(.game>.stage),.sheet{background-image:var(--ng-felt),var(--ng-felt),radial-gradient(140% 60% at 0% 0%,rgba(143,216,255,.07),transparent 60%),linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.015) 42%,rgba(255,255,255,.035));background-size:192px 192px,137px 137px,auto,auto;background-position:0 0,61px 37px,0 0,0 0;background-color:var(--ng-glass)}
+.sheet{background-color:rgba(10,16,30,.985)}
+main.game .race{background-image:var(--ng-felt),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,0))!important;background-size:160px 160px,auto!important}
+main.game.ed-starter .race{background-color:rgba(6,18,32,.88)}
+main.game.ed-classic .race{background-color:rgba(12,30,23,.95)}
+main.game.ed-afterhours .race{background-color:rgba(24,8,38,.92)}
+
+/* ---------- 3. portraits are always square or round, never stretched ---------- */
+#app svg[viewBox="0 0 40 40"]:not(.ng-scene):not([class*=icon]),svg.portrait,.ng-case__hr,.ng-takeover__face,.ng-evidence__face,.ng-hero-item__who>svg,.ng-transit__who>svg,.passAv svg,.ng-waiting__face svg,.ng-award__face svg,.ng-lobby__face svg,.ng-fired__portrait svg{aspect-ratio:1/1}
+#app img,.ng-reveal img,.ng-takeover img{object-fit:cover}
+.ng-case__hr,main.game.ng-compact .ng-case__hr,.ng-case--compact .ng-case__hr{height:auto!important;aspect-ratio:1/1!important;flex:none}
+.ng-case__hr>svg,.ng-case__hr>img{width:100%!important;height:100%!important}
+
+/* ---------- 4. the HR emblem: a seal under a hanging lamp, swaying gently on its chain ---------- */
+.ng-case__hr{--seal-glow:255,214,150}
+.ng-case__hr>svg{background:radial-gradient(circle at 50% 38%,#2b1a40,#120a1e 70%)}
+/* warm lamp halo behind the seal (static) */
+.ng-case__spot::after{content:'';position:absolute;left:50%;top:calc(48px + 6%);width:58%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(var(--seal-glow),.42),rgba(var(--seal-glow),.14) 55%,transparent)}
+/* the chain the seal hangs from */
+.ng-case__hr>.ng-case__spot+svg,.ng-case__hr>svg{transform-origin:50% -30%}
+@media(prefers-reduced-motion:no-preference){
+ .ng-case__hr{animation:ngSealSway 6.5s 1.2s ease-in-out infinite;transform-origin:50% -46px;will-change:transform}
+ .game:not(.noReplay) .ng-case__hr{animation:ngRiseS .6s .1s cubic-bezier(.2,.9,.3,1) both,ngSealSway 6.5s 1.2s ease-in-out infinite}
+ .ng-takeover__face{animation:ngSealSway 5s .9s ease-in-out infinite;transform-origin:50% -60px}
+ .ng-takeover:not(.ng-takeover--quick) .ng-takeover__face{animation:ngTkFace .55s cubic-bezier(.2,1.5,.4,1) both,ngSealSway 5s .9s ease-in-out infinite}
+ @keyframes ngSealSway{0%,100%{transform:rotate(0)}25%{transform:rotate(2.2deg)}75%{transform:rotate(-2.2deg)}}
+}
+/* the HR Department seal replaces the portrait: gold rim, lamp glow, no face shading */
+.ng-case__hr:has(.ng-hrseal)::before{background:radial-gradient(70% 50% at 50% 0%,rgba(255,242,215,.16),transparent 60%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,236,190,.55),inset 0 -10px 18px -8px rgba(0,0,0,.6),
+   0 0 0 3px #150c24,0 0 0 5.5px #e9b44c,0 0 0 7px rgba(255,214,150,.35),0 0 50px 10px rgba(255,200,120,.32),0 0 90px 20px rgba(var(--cv),.28),0 30px 44px -18px #000}
+.ng-case__hr .ng-hrseal{border-radius:50%}
+.ng-case__hr:has(.ng-hrseal) .ng-siren{right:-12%!important;bottom:-4%!important;width:44px!important;height:44px!important;padding:8px!important}
+main.game.ng-compact .ng-case__hr:has(.ng-hrseal) .ng-siren{width:36px!important;height:36px!important;padding:6px!important;right:-14%!important}
+/* the takeover: the seal hangs in a cone of light, the room is dark */
+.ng-takeover__face{position:relative;display:inline-block;isolation:isolate}
+.ng-takeover__face svg{width:min(170px,44vw)!important;height:auto!important;aspect-ratio:1/1;border-radius:50%;box-shadow:0 0 0 3px #1a0a14,0 0 0 6px #e9b44c,0 0 0 8px rgba(255,214,150,.35),0 0 60px 14px rgba(255,190,110,.45),0 0 110px 30px rgba(255,93,130,.35)!important}
+.ng-takeover__face::before{content:'';position:absolute;left:50%;bottom:30%;width:320%;height:60vh;transform:translateX(-50%);z-index:-1;pointer-events:none;
+  clip-path:polygon(47% 0,53% 0,86% 100%,14% 100%);background:linear-gradient(0deg,rgba(255,236,200,.34),rgba(255,236,200,.08) 55%,transparent)}
+.ng-takeover__face::after{content:'';position:absolute;left:-40%;right:-40%;top:-40%;bottom:-40%;z-index:-1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,214,150,.45),rgba(255,93,130,.16) 55%,transparent)}
+
+/* ---------- 5. no dead space ---------- */
+/* the centre block owns the free height and centres what it holds */
+.game>.stage>.ng-centre{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;align-items:stretch;margin-block:10px;min-height:0}
+.game>.stage>.ng-centre>*{flex:0 0 auto}
+.game>.stage>.ng-centre>.say,.game>.stage>.ng-centre>.ng-verdict-stamp{align-self:center}
+.game>.stage>.ng-centre~:is(.go,.voteBtns,.deliver,.sabotage,.choices,.ng-choices){margin-top:0}
+/* any quote/callout that follows the result floats with the result, not at the top */
+.game>.stage>.ng-centre .brief,.game>.stage>.ng-centre .quip,.game>.stage>.ng-centre .coach{text-align:left}
+
+/* the desk: folders rest on its lit top, a lamp and a mug either side (layout from fx.js) */
+.ng-desk{filter:drop-shadow(0 14px 16px rgba(0,0,0,.55))}
+.ng-desk--under{margin-inline:-16px!important}
+main.game.ed-classic .ng-desk{filter:drop-shadow(0 14px 16px rgba(0,0,0,.6)) sepia(.08)}
+main.game.ed-afterhours .ng-desk{filter:drop-shadow(0 14px 16px rgba(0,0,0,.6)) hue-rotate(-18deg) saturate(1.1)}
+/* the free height goes above the folders and below the desk, so the set sits at the visual centre */
+.game>.stage>.files:has(+.ng-desk--under){margin-top:auto!important}
+.game>.stage>.ng-desk--under+.go{margin-top:0}
+.game>.stage>.ng-desk--under{margin-bottom:auto!important}
+/* bigger folders when they are the whole screen */
+.game>.stage>.files.two:has(+.ng-desk--under) .ng-file:has(.ng-file__tab){min-height:170px}
+.game>.stage>.reveal:first-child .files .ng-file:has(.ng-file__tab){min-height:168px}
+
+/* ---------- 6. the line-up: fire someone (.ng-lineup) and the power picks, police-style ---------- */
+:is(.ng-lineup,.game>.stage>.say+.pickGrid){--h:rgba(255,236,200,.13);position:relative;isolation:isolate;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px 10px!important;align-content:center;
+  flex:1 1 auto!important;margin:12px -6px 10px!important;padding:22px 12px 16px 26px!important;border-radius:14px;overflow:hidden;
+  background:
+   radial-gradient(34% 46% at 22% 0%,rgba(255,240,210,.17),transparent 70%),radial-gradient(34% 46% at 54% 0%,rgba(255,240,210,.19),transparent 70%),radial-gradient(34% 46% at 86% 0%,rgba(255,240,210,.17),transparent 70%),
+   url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40'%3E%3Cpath d='M0 .5h60' stroke='%23ffecc8' stroke-opacity='.22' stroke-width='1.2'/%3E%3Cpath d='M0 20.5h60' stroke='%23ffecc8' stroke-opacity='.08'/%3E%3Cpath d='M0 10.5h8M0 30.5h8' stroke='%23ffecc8' stroke-opacity='.16'/%3E%3C/svg%3E") 0 12px/60px 40px repeat,
+   linear-gradient(180deg,#1d2231,#11141d 72%,#0b0d14);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.1),inset 0 -40px 50px -30px rgba(0,0,0,.8),0 18px 30px -18px #000}
+:is(.ng-lineup,.game>.stage>.say+.pickGrid):has(>:nth-child(4)):not(:has(>:nth-child(5))){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+:is(.ng-lineup,.game>.stage>.say+.pickGrid):has(>:nth-child(10)){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px 8px!important}
+/* the height scale down the left edge */
+:is(.ng-lineup,.game>.stage>.say+.pickGrid)::before{content:'190 180 170 160 150 140 130 120 110';position:absolute;left:3px;top:6px;bottom:0;width:20px;z-index:-1;pointer-events:none;
+  font:800 8px/40px ui-monospace,Menlo,monospace;color:rgba(255,236,200,.34);white-space:normal;word-spacing:30px;overflow:hidden;text-align:left}
+:is(.ng-lineup,.game>.stage>.say+.pickGrid)::after{content:'';position:absolute;left:0;right:0;bottom:0;height:18px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.07),transparent)}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk){position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px!important;min-width:0;min-height:136px;margin:0;padding:14px 6px 11px!important;border:0;border-radius:14px!important;cursor:pointer;
+  color:#fff;font:inherit;text-align:center;counter-increment:lu;
+  background:radial-gradient(90% 60% at 50% 0%,rgba(255,244,220,.2),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02))!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.16),0 10px 18px -10px #000!important}
+:is(.ng-lineup,.game>.stage>.say+.pickGrid){counter-reset:lu}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk)>svg,.ng-lineup__p img{width:min(80px,21vw)!important;height:auto!important;aspect-ratio:1/1;border-radius:50%;
+  box-shadow:0 0 0 2px rgba(255,255,255,.55),0 0 0 5px rgba(0,0,0,.35),0 10px 18px -6px rgba(0,0,0,.8)!important;background:#1a2335}
+:is(.ng-lineup,.game>.stage>.say+.pickGrid):has(>:nth-child(10)) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk)>svg{width:min(62px,16.5vw)!important}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk) b,:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk) strong{display:block;max-width:100%;font-size:13.5px;font-weight:800;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk) small{display:block;max-width:100%;font-size:10.5px;line-height:1.15;color:#c8d3df;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk)::before{content:counter(lu);position:absolute;top:7px;left:7px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:4px;
+  font:900 11px/20px ui-monospace,Menlo,monospace;color:#1a1408;background:linear-gradient(180deg,#fff7e2,#e6d4a8);box-shadow:0 2px 4px rgba(0,0,0,.5)}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk)::after{content:'';position:absolute;left:12%;right:12%;bottom:4px;height:14px;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,236,200,.28),transparent)}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):active:not(:disabled){transform:translateY(2px) scale(.98)}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):is(.sel,.on,[aria-pressed=true],.is-picked,.freshPick){
+  background:radial-gradient(90% 70% at 50% 0%,rgba(255,120,150,.38),transparent 72%),linear-gradient(180deg,rgba(255,93,130,.2),rgba(255,93,130,.06))!important;
+  box-shadow:inset 0 0 0 2px #ff5d82,0 0 26px -4px rgba(255,60,100,.75),0 10px 18px -10px #000!important}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):is(.sel,.on,[aria-pressed=true],.is-picked,.freshPick)>svg{box-shadow:0 0 0 2.5px #ffd0dc,0 0 0 5.5px #e11d58,0 0 24px rgba(255,60,100,.7)!important}
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):disabled{opacity:.5;cursor:default}
+main.game.ed-classic :is(.ng-lineup,.game>.stage>.say+.pickGrid){border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,206,130,.45),inset 0 -40px 50px -30px rgba(0,0,0,.8),0 18px 30px -18px #000}
+main.game.ed-classic :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk){border-radius:6px!important}
+main.game.ed-classic :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk)>svg{box-shadow:0 0 0 2px rgba(255,214,150,.75),0 0 0 5px rgba(0,0,0,.35),0 10px 18px -6px rgba(0,0,0,.8)!important}
+@media(prefers-reduced-motion:no-preference){
+ .game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk){animation:ngLuIn .45s cubic-bezier(.2,1.1,.4,1) both}
+ .game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):nth-child(2){animation-delay:.05s}.game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):nth-child(3){animation-delay:.1s}
+ .game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):nth-child(4){animation-delay:.15s}.game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):nth-child(5){animation-delay:.2s}
+ .game:not(.noReplay) :is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk):nth-child(n+6){animation-delay:.25s}
+ @keyframes ngLuIn{from{opacity:0;transform:translateY(14px)}}
+}
+/* the call to action on each suspect: a small pill */
+.ng-lineup__p .ng-lineup__cta{margin-top:1px;padding:2px 9px 1px;border-radius:999px;font-size:9.5px!important;font-weight:900;letter-spacing:.12em;text-transform:uppercase;
+  color:#06302a!important;background:linear-gradient(180deg,#b3fff0,#5eead4);box-shadow:0 0 10px rgba(94,234,212,.4)}
+.ng-lineup--fire .ng-lineup__p .ng-lineup__cta{color:#fff!important;background:linear-gradient(180deg,#ff7d9c,#e11d58);box-shadow:0 0 10px rgba(255,60,100,.5)}
+.ng-lineup--fire::after{background:linear-gradient(180deg,rgba(255,93,130,.12),transparent)}
+/* outcome blocks float in the free height instead of hugging the top */
+.game>.stage>.reveal:first-child{margin-block:auto}
+.game>.stage>.reveal:first-child~.go{margin-top:0}
+
+/* ---------- 7. the reveal fills the phone: composition centred, light and a reflective floor to the bottom edge ---------- */
+.ng-reveal{justify-content:center!important;padding-top:max(28px,env(safe-area-inset-top))!important;gap:20px!important}
+.ng-reveal{background:
+   radial-gradient(60% 30% at 50% 36%,rgba(var(--rc),.34),transparent 72%),
+   radial-gradient(90% 26% at 50% 100%,rgba(var(--rc),.34),rgba(var(--rc),.08) 60%,transparent 80%),
+   linear-gradient(180deg,transparent 60%,rgba(var(--rc),.07) 76%,rgba(var(--rc),.16)),
+   repeating-linear-gradient(90deg,transparent 0 46px,rgba(var(--rc2),.05) 46px 47px),
+   radial-gradient(150% 95% at 50% 42%,transparent 40%,rgba(0,0,0,.85) 100%),
+   linear-gradient(180deg,#03130d,#020906 60%,#04140d)}
+.ng-reveal--smuggle{background:
+   radial-gradient(60% 30% at 50% 38%,rgba(var(--rc),.42),transparent 72%),
+   radial-gradient(90% 26% at 50% 100%,rgba(var(--rc),.36),rgba(var(--rc),.1) 60%,transparent 80%),
+   linear-gradient(180deg,transparent 60%,rgba(var(--rc),.08) 76%,rgba(var(--rc),.18)),
+   repeating-linear-gradient(90deg,transparent 0 46px,rgba(var(--rc2),.05) 46px 47px),
+   radial-gradient(150% 95% at 50% 42%,transparent 36%,rgba(0,0,0,.88) 100%),
+   linear-gradient(180deg,#14020a,#080105 60%,#180208)}
+/* the beam reaches the floor */
+.ng-reveal::before{height:112%!important;top:-6%!important}
+/* the scene's reflection on the polished floor, under the frame */
+.ng-reveal__art{-webkit-box-reflect:below 14px linear-gradient(transparent 55%,rgba(255,255,255,.2))}
+.ng-reveal .ng-reveal__in{position:relative}
+.ng-reveal .ng-reveal__in::after{content:'';position:absolute;left:50%;top:100%;width:150%;height:120px;transform:translateX(-50%);z-index:-1;pointer-events:none;
+  background:radial-gradient(50% 40% at 50% 0%,rgba(var(--rc),.22),transparent 72%)}
+
+/* a polished warehouse floor in the bottom 40%: lines running to a vanishing point, a pool of light, the scene's reflection */
+.ng-reveal .ng-reveal__bg{opacity:1}
+.ng-reveal .ng-reveal__bg>svg{opacity:.5}
+.ng-reveal .ng-reveal__bg::after{background:radial-gradient(70% 42% at 50% 36%,rgba(var(--rc),.12),rgba(2,4,8,.66) 62%,rgba(0,0,0,.9)),linear-gradient(180deg,transparent 55%,rgba(0,0,0,.4))}
+.ng-reveal .ng-reveal__bg::before{content:'';position:absolute;left:0;right:0;bottom:0;height:46%;z-index:1;pointer-events:none;
+  background:
+   radial-gradient(50% 46% at 50% 64%,rgba(var(--rc),.28),transparent 72%),
+   repeating-conic-gradient(from 180deg at 50% -70%,transparent 0 3.4deg,rgba(var(--rc2),.13) 3.4deg 3.65deg),
+   repeating-linear-gradient(0deg,rgba(var(--rc2),.07) 0 1px,transparent 1px 30px),
+   linear-gradient(180deg,transparent,rgba(var(--rc),.12));
+  -webkit-mask-image:radial-gradient(75% 95% at 50% 100%,#000 35%,transparent 100%);mask-image:radial-gradient(75% 95% at 50% 100%,#000 35%,transparent 100%)}
+.ng-reveal .ng-reveal__in{position:static}
+.ng-reveal .ng-reveal__in::after{display:none}
+/* the scene's reflection gets its own band on the floor */
+.ng-reveal .ng-reveal__art{margin-bottom:58px;-webkit-box-reflect:below 10px linear-gradient(transparent 62%,rgba(255,255,255,.26))}
+.ng-reveal .ng-reveal__tap{position:absolute;left:0;right:0;bottom:calc(30px + env(safe-area-inset-bottom,0px));width:max-content;margin:0 auto;z-index:3}
+.ng-reveal{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important;gap:0!important}
+.ng-reveal .ng-reveal__title{font-size:clamp(56px,17vw,88px)}
+/* the painted portraits inside the scenes: framed, lit and grounded */
+.ng-reveal__art .ng-scene{filter:saturate(1.08) contrast(1.04)}
+
+/* ---------- 8. small fixes ---------- */
+/* the verdict stamp: its own row (wrapper from fx.js), centred, never on the ticket text */
+.ng-hero-item__verdict .ng-verdict-stamp{position:relative!important;transform:none!important}
+.ng-hero-item__ticket:has(.ng-hero-item__verdict){padding-bottom:58px!important}
+/* the evidence tag: its own line under the name and face, then the note */
+.ng-evidence__card{background:radial-gradient(70% 45% at 85% 95%,rgba(150,100,40,.14),transparent 70%),linear-gradient(172deg,#fffaea,#f2e7c9 70%,#eadcb8)!important}
+.ng-evidence__name{min-height:40px;padding-top:0!important;align-content:center;white-space:normal!important;line-height:1.1!important;
+  display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ng-evidence__tag{padding:0!important;margin-top:8px!important}
+.ng-evidence__say{margin-top:8px!important}
+/* the QW seal on the face-down role card sits dead centre */
+.fx-back,.game>.stage>.fx-flip .fx-back{justify-items:center;text-align:center}
+.fx-back .fx-seal{justify-self:center;margin-inline:auto}
+/* the live dot rides beside the first tag line, not on a line of its own */
+.ng-evidence__card--live .ng-evidence__tag::before{float:left;margin:3px 5px 0 0!important}
+/* the painted outcome under the receipt: a lit frame in the faction colour, depth and a soft floor glow */
+.ng-outcome{position:relative;isolation:isolate}
+.ng-outcome>.ng-outcome__scene{--oc:62,224,161;position:relative;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.6),0 0 0 5px rgba(var(--oc),.35),0 0 30px 2px rgba(var(--oc),.4),0 26px 40px -18px #000}
+.ng-outcome>.ng-outcome__scene.ng-scene--smuggle{--oc:225,29,72}
+.ng-outcome::after{content:'';position:absolute;left:6%;right:6%;bottom:-16px;height:30px;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,rgba(255,236,200,.18),transparent)}
+/* the verdict owns the centre: bigger portraits on a lit podium */
+.ng-centre--verdict .ng-verdict{position:relative;isolation:isolate;margin:22px 0 8px;padding:18px 0 34px}
+.ng-centre--verdict .ng-verdict__who svg{width:min(138px,35vw)!important}
+.ng-centre--verdict .ng-verdict__who small{font-size:16px}
+.ng-centre--verdict .ng-verdict::before{content:'';position:absolute;left:50%;top:-40px;width:120%;height:calc(100% + 40px);transform:translateX(-50%);z-index:-1;pointer-events:none;
+  clip-path:polygon(44% 0,56% 0,84% 100%,16% 100%);background:linear-gradient(180deg,rgba(255,246,226,.2),rgba(255,236,200,.06) 70%,transparent)}
+.ng-centre--verdict .ng-verdict::after{content:'';position:absolute;left:10%;right:10%;bottom:6px;height:34px;z-index:-1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(var(--ea,255,206,130),.3),rgba(var(--ea,255,206,130),.07) 60%,transparent)}
+.ng-centre--verdict .ng-verdict>.ng-stamp{font-size:clamp(24px,7.4vw,34px)}
+/* 7-10 players: seat labels come back, staggered over two lines so each label gets two seats of width and never truncates */
+main.game.ng-compact .table:has(>.pl:nth-child(7))>.pl b{display:block!important;position:relative;width:max-content;max-width:calc(2 * var(--av) + 14px);margin:3px 0 0 50%;transform:translateX(-50%);
+  overflow:visible;text-overflow:clip;font-size:9px;letter-spacing:-.01em;line-height:1.05}
+main.game.ng-compact .table:has(>.pl:nth-child(7))>.pl:nth-child(even) b{margin-top:13px;color:#b9c6d4}
+main.game.ng-compact .table:has(>.pl:nth-child(7))>.pl:nth-child(even) b::before{content:'';position:absolute;left:50%;top:-10px;width:1px;height:8px;background:rgba(255,255,255,.22)}
+.game>.stage>.files:has(+.ng-desk--under) .ng-file:has(.ng-file__tab){min-height:150px}
+/* long names on a line-up card wrap to two lines instead of truncating */
+:is(.ng-lineup__p,.game>.stage>.say+.pickGrid>.pk) b{white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13px!important;line-height:1.12!important;overflow-wrap:anywhere}
+/* someone else is acting and nothing else is on screen: their portrait takes the stage under a lamp */
+.game>.stage>.say+.ng-waiting:not(.ng-waiting--mini){flex:1 1 auto;align-content:center;position:relative;isolation:isolate;margin-block:8px!important;gap:22px;padding:40px 0 34px}
+.game>.stage>.say+.ng-waiting:not(.ng-waiting--mini) .ng-waiting__face{width:min(176px,46vw)}
+.game>.stage>.say+.ng-waiting:not(.ng-waiting--mini) .ng-waiting__text{font-size:18px;font-weight:700}
+.game>.stage>.say+.ng-waiting:not(.ng-waiting--mini)::before{content:'';position:absolute;left:50%;top:0;bottom:12%;width:150%;transform:translateX(-50%);z-index:-1;pointer-events:none;
+  clip-path:polygon(45% 0,55% 0,80% 100%,20% 100%);background:linear-gradient(180deg,rgba(255,246,226,.2),rgba(255,236,200,.07) 70%,transparent)}
+.game>.stage>.say+.ng-waiting:not(.ng-waiting--mini)::after{content:'';position:absolute;left:14%;right:14%;bottom:8%;height:44px;z-index:-1;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(var(--ea,94,234,212),.26),rgba(var(--ea,94,234,212),.06) 60%,transparent)}
+/* the turned role card fills the panel like its back did (no hole above the button) */
+.game>.stage>.fx-flip .fx-front{display:flex;flex-direction:column}
+.game>.stage>.fx-flip .fx-front>.roleCard{flex:1 1 auto;display:grid;align-content:center}
 </style>
 <!-- dm-sans font licence
 Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
@@ -3878,6 +4107,22 @@ var Art = (() => {
   const lg = (id, stops, x2 = 0, y2 = 1, x1 = 0, y1 = 0) => `<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a != null ? ` stop-opacity="${a}"` : ''}/>`).join('')}</linearGradient>`;
   const rg = (id, stops, cx = .5, cy = .5, r = .5) => `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}">${stops.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a != null ? ` stop-opacity="${a}"` : ''}/>`).join('')}</radialGradient>`;
   const stars = (pts, fill = '#fff6dc') => pts.map(([x, y, r, o]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" opacity="${o}"/>`).join('');
+  // ---------- painterly finish: a pre-baked grain tile (64 px PNG), a vignette and soft haze, shared by every scene ----------
+  const GRAIN = 'data:image/png;base64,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';
+  const haze = (P, id, c, a = .22) => lg(P + id, [[0, c, 0], [.5, c, a], [1, c, 0]]);
+  const finish = (P, w, h, warm = '#ffd9a0') => `<defs><pattern id="${P}gr" patternUnits="userSpaceOnUse" width="56" height="56"><image href="${GRAIN}" width="56" height="56"/></pattern>
+      ${rg(P + 'vig', [[0, '#000', 0], [.58, '#000', 0], [1, '#000', .66]], .5, .48, .78)}${lg(P + 'top', [[0, warm, .1], [.4, warm, 0]])}</defs>
+      <rect width="${w}" height="${h}" fill="url(#${P}top)"/><rect width="${w}" height="${h}" fill="url(#${P}vig)"/>
+      <rect width="${w}" height="${h}" fill="url(#${P}gr)" opacity=".2" style="mix-blend-mode:overlay"/><rect width="${w}" height="${h}" fill="url(#${P}gr)" opacity=".05"/>`;
+  // a painted cast portrait placed inside a scene (the castFaces atlas, or the owner's photo), square or round
+  const faceAt = (k, x, y, s, round) => {
+    if (k == null || !CHARS.length) return `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 40 40"><rect width="40" height="40" fill="#1b2433"/><circle cx="20" cy="15.6" r="6.6" fill="#fff" fill-opacity=".22"/><path d="M6.4 40q.8-11.6 13.6-11.6T33.6 40z" fill="#fff" fill-opacity=".22"/></svg>`;
+    const kk = ((k % CHARS.length) + CHARS.length) % CHARS.length;
+    const f = CHARS[kk].img ? `<image href="${CHARS[kk].img}" width="40" height="40" preserveAspectRatio="xMidYMid slice"/>`
+      : `<use href="#castFaces" x="${-40 * (kk % 4)}" y="${-40 * Math.floor(kk / 4)}"/>`;
+    return `<svg x="${x}" y="${y}" width="${s}" height="${s}" viewBox="0 0 40 40" preserveAspectRatio="xMidYMid slice">${round ? `<g clip-path="url(#avc)">${f}</g>` : f}</svg>`;
+  };
+  const pairOf = (opt) => { const f = Array.isArray(opt.faces) ? opt.faces : []; return [f[0] != null ? f[0] : null, f[1] != null ? f[1] : null]; };
   // a lit loading bay at night: a sealed crate on the dock under a green DELIVERED light
   function sceneDeliver(P, opt) {
     const sign = String(opt.sign || 'DELIVERED').replace(/[^A-Z0-9 ]/gi, '').toUpperCase().slice(0, 12);
@@ -3898,8 +4143,13 @@ var Art = (() => {
       <path d="M0 128V96h18v-8h14v14h12V80h20v24h10V92h16v36z" fill="#0b1424"/>
       <path d="M272 128V90h14V74h18v20h12V86h20v14h24v28z" fill="#0b1424"/>
       <g fill="#ffd27e" opacity=".7"><rect x="23" y="94" width="3" height="3"/><rect x="50" y="86" width="3" height="3"/><rect x="56" y="96" width="3" height="3"/><rect x="292" y="80" width="3" height="3"/><rect x="322" y="94" width="3" height="3"/><rect x="341" y="104" width="3" height="3"/></g>
+      <defs>${haze(P, 'hz', '#9fc4ff', .2)}${haze(P, 'hzg', '#7dffbf', .16)}${lg(P + 'rim', [[0, '#b9ffd9', 0], [.5, '#e6fff1', .95], [1, '#b9ffd9', 0]], 1, 0)}
+      ${lg(P + 'shaft', [[0, '#ffe7b0', .24], [1, '#ffe7b0', 0]])}${lg(P + 'board', [[0, '#7a4f2c'], [1, '#3e2614']])}${lg(P + 'paper', [[0, '#fffaf0'], [1, '#e9dcc0']])}
+      ${lg(P + 'clip', [[0, '#f4f6fa'], [.5, '#9aa3b2'], [1, '#596273']])}${lg(P + 'prim', [[0, '#ffd890', 0], [1, '#ffd890', .9]], 1, 0)}</defs>
+      <rect x="0" y="88" width="360" height="48" fill="url(#${P}hz)"/>
       <rect x="56" y="58" width="248" height="122" fill="url(#${P}wall)"/>
       <rect x="50" y="52" width="260" height="10" rx="2" fill="#323d50"/>
+      <path d="M50 52.6h260" stroke="url(#${P}rim)" stroke-width="1.6"/><path d="M56 62v116" stroke="#7dffbf" stroke-opacity=".18" stroke-width="2"/><path d="M304 62v116" stroke="#7dffbf" stroke-opacity=".18" stroke-width="2"/>
       <path d="M70 62v118M290 62v118" stroke="#0a0e15" stroke-width="3" opacity=".6"/>
       <path d="M74 70h30v6H74zM256 70h30v6h-30z" fill="#3b475c"/>
       <rect x="104" y="96" width="152" height="84" fill="url(#${P}bay)"/>
@@ -3923,6 +4173,7 @@ var Art = (() => {
       <ellipse cx="180" cy="222" rx="70" ry="9" fill="url(#${P}pud)"/>
       <path d="M130 222h22M196 224h30M160 228h16" stroke="#b9ffd9" stroke-opacity=".35" stroke-width="1.2" stroke-linecap="round"/>
       <rect x="150" y="166" width="66" height="8" rx="1" fill="#7a5230"/><path d="M156 166v8M170 166v8M184 166v8M198 166v8M210 166v8" stroke="#4e3219" stroke-width="2"/>
+      <path d="M112 114L60 240h90l14-126zM248 114l52 126h-90l-14-126z" fill="url(#${P}shaft)" opacity=".7"/>
       <path d="M152 128l14-10h56l-14 10z" fill="url(#${P}woodT)"/>
       <path d="M208 128l14-10v38l-14 10z" fill="url(#${P}woodS)"/>
       <rect x="152" y="128" width="56" height="38" fill="url(#${P}wood)"/>
@@ -3934,10 +4185,29 @@ var Art = (() => {
       <text x="158" y="138" font-family="ui-monospace,Menlo,monospace" font-weight="700" font-size="5.5" fill="#5a3418" opacity=".8">QW·07</text>
       <path d="M210 122l7-5M214 126l7-5" stroke="#fff3d0" stroke-opacity=".5" stroke-width="1"/>
       <g fill="#fff6dc"><path d="M232 132l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z" opacity=".85"/><path d="M140 120l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" opacity=".6"/></g>
-      <g><rect x="40" y="176" width="10" height="30" rx="3" fill="#ffc94a"/><path d="M40 184h10M40 194h10" stroke="#14171d" stroke-width="4"/><rect x="310" y="176" width="10" height="30" rx="3" fill="#ffc94a"/><path d="M310 184h10M310 194h10" stroke="#14171d" stroke-width="4"/></g>`;
+      <path d="M152.5 128.4l13.6-10h55.4" stroke="#fff3d0" stroke-opacity=".75" stroke-width="1.1" fill="none"/><path d="M221.6 118.4v37.6" stroke="#ffe7b0" stroke-opacity=".5" stroke-width="1"/>
+      <rect x="0" y="170" width="360" height="34" fill="url(#${P}hzg)"/>
+      <g><rect x="310" y="176" width="10" height="30" rx="3" fill="#ffc94a"/><path d="M310 184h10M310 194h10" stroke="#14171d" stroke-width="4"/><path d="M311 177v28" stroke="#fff6d0" stroke-opacity=".6" stroke-width="1.2"/></g>
+      ${(() => { const [a, b] = pairOf(opt); return `<g transform="translate(18 116) rotate(-7 48 58)">
+        <ellipse cx="50" cy="118" rx="52" ry="7" fill="#000" opacity=".55"/>
+        <rect x="0" y="0" width="98" height="116" rx="6" fill="url(#${P}board)"/><rect x=".8" y=".8" width="96.4" height="114.4" rx="5.4" fill="none" stroke="#c48a52" stroke-opacity=".5"/>
+        <rect x="6" y="12" width="86" height="98" rx="1.5" fill="url(#${P}paper)"/>
+        <path d="M92 13v96" stroke="url(#${P}prim)" stroke-width="2"/>
+        <rect x="34" y="-5" width="30" height="13" rx="3" fill="url(#${P}clip)"/><rect x="41" y="-9" width="16" height="7" rx="3" fill="none" stroke="#9aa3b2" stroke-width="2"/>
+        <text x="12" y="23" font-family="ui-monospace,Menlo,monospace" font-weight="800" font-size="5.2" letter-spacing=".4" fill="#5b4a33">SIGNED FOR · QW-07</text>
+        <path d="M12 26.5h74" stroke="#b9a582" stroke-width=".7"/>
+        <rect x="11" y="30" width="34" height="34" fill="#1b2433"/>${faceAt(a, 12, 31, 32, false)}<rect x="11" y="30" width="34" height="34" fill="none" stroke="#3b2c1a" stroke-width="1.2"/>
+        <rect x="52" y="30" width="34" height="34" fill="#1b2433"/>${faceAt(b, 53, 31, 32, false)}<rect x="52" y="30" width="34" height="34" fill="none" stroke="#3b2c1a" stroke-width="1.2"/>
+        <path d="M12 30l7-4M79 26l7 4" stroke="#c9c2b4" stroke-width="3" stroke-linecap="round"/>
+        <path d="M13 75q4-8 7-1t6-3 5 2 6-4M54 75q3-7 7 0t5-4 4 3 7-3" stroke="#1f3d8a" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        <path d="M11 79h34M52 79h34" stroke="#8d7c5e" stroke-width=".7"/>
+        <path d="M12 86h50M12 91h38" stroke="#c9b893" stroke-width="1.6" stroke-linecap="round"/>
+        <g transform="rotate(-10 66 96)"><rect x="47" y="89" width="40" height="14" rx="2.5" fill="none" stroke="#17a463" stroke-width="1.8" opacity=".9"/><text x="67" y="99" text-anchor="middle" font-family="QuarkSans,system-ui,sans-serif" font-weight="900" font-size="7" letter-spacing=".5" fill="#17a463" opacity=".9">RECEIVED</text></g>
+      </g>`; })()}
+      ${finish(P, 360, 240, '#bfffe0')}`;
   }
   // a dark port at night: a crate splits open on the pier, red light spills out, a small boat waits
-  function sceneSmuggle(P) {
+  function sceneSmuggle(P, opt) {
     return `<defs>${lg(P + 'sky', [[0, '#02030a'], [.6, '#0c0f1f'], [1, '#2a0d1c']])}
       ${lg(P + 'sea', [[0, '#141b2e'], [1, '#020308']])}
       ${rg(P + 'red', [[0, '#ffe1e6'], [.18, '#ff4d6d', .95], [.5, '#c4163f', .38], [1, '#c4163f', 0]])}
@@ -3974,7 +4244,30 @@ var Art = (() => {
       <path d="M94 164h36l-2 6H96z" fill="#3a2414"/>
       <g><rect x="104" y="120" width="7" height="5" rx="1" fill="#ffd166" transform="rotate(-20 107 122)"/><rect x="118" y="114" width="7" height="5" rx="1" fill="#74e5af" transform="rotate(16 121 116)"/><rect x="112" y="104" width="6" height="4" rx="1" fill="#ffd166" transform="rotate(30 115 106)"/><rect x="126" y="126" width="6" height="4" rx="1" fill="#ffe3a0"/></g>
       <rect x="0" y="120" width="360" height="26" fill="url(#${P}fog)"/>
-      <rect x="0" y="196" width="360" height="22" fill="url(#${P}fog)"/>`;
+      <rect x="0" y="196" width="360" height="22" fill="url(#${P}fog)"/>
+      <defs>${haze(P, 'hz', '#ff9fb4', .14)}${lg(P + 'rimR', [[0, '#ff4d6d', .95], [1, '#ff4d6d', 0]], 1, 0)}${lg(P + 'scan', [[0, '#000', .0], [1, '#000', .0]])}
+        <pattern id="${P}sl" patternUnits="userSpaceOnUse" width="4" height="3"><rect width="4" height="1.1" fill="#000" opacity=".38"/></pattern>
+        <clipPath id="${P}c1"><circle cx="46" cy="44" r="24"/></clipPath><clipPath id="${P}c2"><circle cx="104" cy="44" r="24"/></clipPath></defs>
+      <rect x="0" y="100" width="360" height="40" fill="url(#${P}hz)"/>
+      <g>
+        <ellipse cx="178" cy="163" rx="20" ry="3.4" fill="#000" opacity=".6"/>
+        <path d="M168 124q2-8 10-9 8 1 10 9l2 10 3 28h-30l3-28z" fill="#06050a"/>
+        <path d="M171 121q0-11 7-12.5 7 1.5 7 12.5-3 3-7 3t-7-3z" fill="#09070e"/>
+        <path d="M173 120q5 3 10 0" stroke="#000" stroke-width="2.4" fill="none"/>
+        <path d="M169.5 125q-1.6 8-2.6 14l-3 23" stroke="url(#${P}rimR)" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        <path d="M171.2 120.6q.3-9.6 6.8-11" stroke="#ff6b86" stroke-opacity=".9" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        <path d="M166 140l-6 8" stroke="#06050a" stroke-width="4.2" stroke-linecap="round"/><rect x="152" y="146" width="12" height="9" rx="1.5" fill="#1a1016" transform="rotate(-10 158 150)"/>
+        <circle cx="176" cy="118.5" r=".9" fill="#ff8aa0"/>
+        <text x="194" y="116" font-family="QuarkSans,system-ui,sans-serif" font-weight="900" font-size="13" fill="#ff4d6d" opacity=".85">?</text>
+      </g>
+      <path d="M118 58Q150 74 168 112" stroke="#ff6b86" stroke-opacity=".55" stroke-width="1" stroke-dasharray="3 3" fill="none"/><circle cx="168" cy="112" r="2" fill="#ff6b86" opacity=".8"/>
+      ${(() => { const [a, b] = pairOf(opt); const cam = (k, cx, n, c) => `<g><circle cx="${cx}" cy="44" r="27" fill="#ff2d55" opacity=".16"/><circle cx="${cx}" cy="44" r="24" fill="#0b0d16"/>
+        <g clip-path="url(#${P}${c})">${faceAt(k, cx - 24, 20, 48, false)}<rect x="${cx - 24}" y="20" width="48" height="48" fill="#ff2d55" opacity=".2" style="mix-blend-mode:color"/><rect x="${cx - 24}" y="20" width="48" height="48" fill="url(#${P}sl)"/></g>
+        <circle cx="${cx}" cy="44" r="24" fill="none" stroke="#ff4d6d" stroke-width="2"/><circle cx="${cx}" cy="44" r="27.5" fill="none" stroke="#ffd0dc" stroke-opacity=".35" stroke-width=".8" stroke-dasharray="2 3"/>
+        <rect x="${cx - 17}" y="71" width="34" height="9" rx="4.5" fill="#1a0a12" stroke="#ff4d6d" stroke-width=".8"/><circle cx="${cx - 11}" cy="75.5" r="1.8" fill="#ff2d55"/>
+        <text x="${cx + 3}" y="77.8" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-weight="800" font-size="5.6" letter-spacing=".6" fill="#ffd0dc">CAM ${n}</text></g>`;
+        return cam(a, 46, 1, 'c1') + cam(b, 104, 2, 'c2'); })()}
+      ${finish(P, 360, 240, '#ffb3c2')}`;
   }
   // a lorry with its headlights on, on a road at night. anim: moving road and a gentle bob (SVG only).
   function sceneTransit(P, opt) {
@@ -3987,11 +4280,13 @@ var Art = (() => {
       ${lg(P + 'beam', [[0, '#fff4cc', .7], [1, '#fff4cc', 0]], 1, 0)}
       ${rg(P + 'hl', [[0, '#ffffff'], [.3, '#fff1b8', .9], [1, '#fff1b8', 0]])}
       ${rg(P + 'tail', [[0, '#ff8aa0', .9], [1, '#ff2d55', 0]])}
-      ${rg(P + 'lamp', [[0, '#ffd98e', .55], [1, '#ffd98e', 0]])}</defs>
+      ${rg(P + 'lamp', [[0, '#ffd98e', .55], [1, '#ffd98e', 0]])}${haze(P, 'hz', '#a8c4ff', .2)}
+      <clipPath id="${P}win"><path d="M181 67h27.4q3 0 4.6 2.6l11 18q1.2 2 1.2 4.2V93h-44.2z"/></clipPath></defs>
       <rect width="320" height="150" fill="url(#${P}sky)"/>
       ${stars([[20, 14, 1, .8], [64, 28, .7, .5], [118, 10, .9, .7], [176, 24, .7, .5], [236, 12, 1, .8], [296, 30, .8, .6]])}
       <circle cx="262" cy="30" r="9" fill="#f6ecd2"/><circle cx="266" cy="27" r="8" fill="#142640" opacity=".45"/>
       <path d="M0 92q40-26 86-10t92-4 86-14 56 10v26H0z" fill="#101a2c"/>
+      <rect x="0" y="70" width="320" height="34" fill="url(#${P}hz)"/>
       <path d="M0 100q50-14 110-2t110-6 100 4v14H0z" fill="#0a1220"/>
       <g fill="#ffd27e" opacity=".55"><rect x="48" y="90" width="2" height="2"/><rect x="140" y="94" width="2" height="2"/><rect x="210" y="88" width="2" height="2"/></g>
       <rect x="0" y="104" width="320" height="46" fill="url(#${P}road)"/>
@@ -4000,7 +4295,7 @@ var Art = (() => {
         <g fill="#ffe3a0"><rect x="46" y="42" width="12" height="3" rx="1.5"/><rect x="206" y="42" width="12" height="3" rx="1.5"/><rect x="366" y="42" width="12" height="3" rx="1.5"/></g>
         <g fill="url(#${P}lamp)"><ellipse cx="52" cy="110" rx="30" ry="6"/><ellipse cx="212" cy="110" rx="30" ry="6"/><ellipse cx="372" cy="110" rx="30" ry="6"/></g></g>
       <g>${anim('0 0;-40 0', '.5s')}<path d="M-20 128H420" stroke="#f3e3b8" stroke-width="2.6" stroke-dasharray="20 20" opacity=".75"/></g>
-      <path d="M214 106l106-12v52l-106-24z" fill="url(#${P}beam)"/>
+      <path d="M232 104l88-14v56l-88-30z" fill="url(#${P}beam)"/>
       <ellipse cx="250" cy="140" rx="60" ry="4" fill="#fff4cc" opacity=".12"/>
       <g>${anim('0 0;0 -.8;0 0', '.36s')}
         <path d="M30 112h-18M26 104h-22M32 120h-14" stroke="#9fb0c2" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
@@ -4011,17 +4306,24 @@ var Art = (() => {
         <rect x="88" y="78" width="34" height="24" rx="3" fill="#10263d" stroke="#6bc7db" stroke-width="1.4"/>
         <text x="105" y="94" text-anchor="middle" font-family="QuarkSans,system-ui,sans-serif" font-weight="800" font-size="10" fill="#ffc778">QW</text>
         <rect x="38" y="104" width="4" height="8" rx="1" fill="#ff4d6d"/>
-        <rect x="170" y="112" width="12" height="6" fill="#2a3442"/>
-        <path d="M180 76h26l16 18v26h-42z" fill="url(#${P}cab)"/>
-        <path d="M186 80h18l12 14h-30z" fill="url(#${P}glass)"/><path d="M190 81l-4 12" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
-        <path d="M186 98v18" stroke="#7a1430" stroke-width="1.2"/><rect x="192" y="100" width="7" height="2" rx="1" fill="#7a1430"/>
-        <rect x="214" y="104" width="10" height="10" rx="2" fill="#3a1220"/><path d="M216 106v6M219 106v6M222 106v6" stroke="#ff9fb4" stroke-width=".8"/>
-        <circle cx="220" cy="99" r="10" fill="url(#${P}hl)"/><circle cx="220" cy="99" r="3" fill="#fff"/>
-        <rect x="176" y="118" width="50" height="5" rx="2" fill="#1f2632"/>
-        <path d="M184 76v-8h4v8" fill="#4a5568"/><circle cx="187" cy="64" r="3" fill="#cfd6e0" opacity=".35"/><circle cx="183" cy="58" r="4" fill="#cfd6e0" opacity=".2"/>
-        <g fill="#141a24" stroke="#8fa0b4" stroke-width="2"><circle cx="62" cy="124" r="10"/><circle cx="86" cy="124" r="10"/><circle cx="200" cy="124" r="10"/></g>
-        <g fill="#cfd6e0"><circle cx="62" cy="124" r="3"/><circle cx="86" cy="124" r="3"/><circle cx="200" cy="124" r="3"/></g>
-        <path d="M72 116v12M210 116v12" stroke="#0c0f14" stroke-width="3"/></g>`;
+        <path d="M40 62.6h130" stroke="#ffe3a0" stroke-opacity=".75" stroke-width="1.2"/>
+        <rect x="168" y="112" width="10" height="6" fill="#2a3442"/>
+        <path d="M184 62v-8h4v8" fill="#4a5568"/><circle cx="187" cy="50" r="3" fill="#cfd6e0" opacity=".35"/><circle cx="183" cy="44" r="4" fill="#cfd6e0" opacity=".2"/>
+        <path d="M176 62h33q6 0 9.4 5.4l13.2 21q3.4 5.6 3.4 11.2V120h-59z" fill="url(#${P}cab)"/>
+        <path d="M176.5 62.6h32.4q5 0 8 4.6" stroke="#ffd0dc" stroke-opacity=".7" stroke-width="1.1" fill="none"/>
+        <path d="M181 67h27.4q3 0 4.6 2.6l11 18q1.2 2 1.2 4.2V93h-44.2z" fill="#0b1622"/>
+        <g clip-path="url(#${P}win)">${(() => { const [a, b] = pairOf(opt); return faceAt(b, 180, 69, 24, false) + faceAt(a, 202, 69.5, 24, false); })()}
+          <path d="M181 67h46v26h-46z" fill="url(#${P}glass)" opacity=".38"/><path d="M196 67l-10 26h5l10-26zM214 67l-10 26h2.4l10-26z" fill="#fff" opacity=".22"/></g>
+        <path d="M181 67h27.4q3 0 4.6 2.6l11 18q1.2 2 1.2 4.2V93h-44.2z" fill="none" stroke="#3a0d1c" stroke-width="1.6"/>
+        <path d="M203 67v26" stroke="#3a0d1c" stroke-width="1.6"/>
+        <path d="M203 96v22" stroke="#7a1430" stroke-width="1.2"/><rect x="207" y="99" width="7" height="2" rx="1" fill="#7a1430"/>
+        <rect x="224" y="102" width="10" height="10" rx="2" fill="#3a1220"/><path d="M226 104v6M229 104v6M232 104v6" stroke="#ff9fb4" stroke-width=".8"/>
+        <circle cx="231" cy="98" r="10" fill="url(#${P}hl)"/><circle cx="231" cy="98" r="3" fill="#fff"/>
+        <rect x="172" y="118" width="64" height="5" rx="2" fill="#1f2632"/>
+        <g fill="#141a24" stroke="#8fa0b4" stroke-width="2"><circle cx="62" cy="124" r="10"/><circle cx="86" cy="124" r="10"/><circle cx="210" cy="124" r="10"/></g>
+        <g fill="#cfd6e0"><circle cx="62" cy="124" r="3"/><circle cx="86" cy="124" r="3"/><circle cx="210" cy="124" r="3"/></g>
+        <path d="M72 116v12M220 116v12" stroke="#0c0f14" stroke-width="3"/></g>
+      ${finish(P, 320, 150, '#ffe3a0')}`;
   }
   const SCENES = { deliver: [sceneDeliver, '0 0 360 240'], smuggle: [sceneSmuggle, '0 0 360 240'], transit: [sceneTransit, '0 0 320 150'] };
   const scene = (kind, opt = {}) => {
@@ -4041,9 +4343,80 @@ var Art = (() => {
       <circle cx="21.5" cy="28" r="5.4" fill="#0c3a24" stroke="#5cf0a6" stroke-width="1.2"/><path d="M19 28.4l2 2 3.6-4" stroke="#d6ffe9" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
       <rect x="6" y="38" width="36" height="4" rx="1.5" fill="#5a3a20"/>`, '0 0 48 48', 'ng-choice__svg');
   };
+  // ---------- the HR Department seal: the game's narrator, deliberately not a player's face ----------
+  // A desk-lamp-lit badge on a lanyard: gold rosette rim, "HR" in the display font, an arc of small caps and a ribbon.
+  const hrSeal = (cls = '') => {
+    const P = 'hr' + (++sceneSeq);
+    const lobes = Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2; return `<circle cx="${(60 + 33.5 * Math.cos(a)).toFixed(2)}" cy="${(70 + 33.5 * Math.sin(a)).toFixed(2)}" r="5.4"/>`; }).join('');
+    const dots = Array.from({ length: 36 }, (_, i) => { const a = i / 36 * Math.PI * 2; return `<circle cx="${(60 + 25.4 * Math.cos(a)).toFixed(2)}" cy="${(70 + 25.4 * Math.sin(a)).toFixed(2)}" r=".55"/>`; }).join('');
+    return `<svg viewBox="0 0 120 120" class="ng-hrseal${cls ? ' ' + cls : ''}" role="img" aria-label="HR Department">
+      <defs>${rg(P + 'bg', [[0, '#3a1830'], [.55, '#1c0c1a'], [1, '#090409']], .5, .22, .9)}
+        ${lg(P + 'cone', [[0, '#ffe2a6', .55], [.7, '#ffcf80', .12], [1, '#ffcf80', 0]])}
+        ${rg(P + 'pool', [[0, '#ffe7b8', .5], [1, '#ffe7b8', 0]])}
+        ${lg(P + 'gold', [[0, '#fff3c4'], [.35, '#f2c457'], [.7, '#b07a22'], [1, '#6e4510']], 1, 1)}
+        ${lg(P + 'goldR', [[0, '#7a4c12'], [.5, '#e9b44c'], [1, '#fff0b8']], 1, 1)}
+        ${rg(P + 'disc', [[0, '#9c1f45'], [.6, '#5e0f2a'], [1, '#2a0614']], .42, .34, .75)}
+        ${lg(P + 'strapL', [[0, '#6a1531'], [1, '#c2264f']], 1, 0)}${lg(P + 'strapR', [[0, '#c2264f'], [1, '#5a1029']], 1, 0)}
+        ${lg(P + 'metal', [[0, '#f6f8fb'], [.5, '#a7afbd'], [1, '#5d6574']])}
+        ${lg(P + 'rib', [[0, '#d63a62'], [1, '#7e1434']])}
+        ${rg(P + 'spec', [[0, '#fff', .75], [1, '#fff', 0]])}
+        <path id="${P}arc" d="M37.5 70a22.5 22.5 0 0 1 45 0"/></defs>
+      <rect width="120" height="120" fill="url(#${P}bg)"/>
+      <path d="M50 4h20l34 116H16z" fill="url(#${P}cone)"/>
+      <path d="M46 0h28l-4 6H50z" fill="#140a10"/><path d="M50 6h20" stroke="#ffd98e" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="60" cy="7" rx="7" ry="2" fill="#fff4d2" opacity=".9"/>
+      <ellipse cx="60" cy="74" rx="52" ry="40" fill="url(#${P}pool)"/>
+      <path d="M36 -2L55 33h4L44 -2z" fill="url(#${P}strapL)"/><path d="M84 -2L65 33h-4L76 -2z" fill="url(#${P}strapR)"/>
+      <path d="M40 0l16.4 30.6M80 0L63.6 30.6" stroke="#ffd0dc" stroke-opacity=".55" stroke-width=".7" stroke-dasharray="2 1.6"/>
+      <path d="M38.5 -2l17.2 32.4" stroke="#ff9fb4" stroke-opacity=".45" stroke-width=".8"/>
+      <rect x="54" y="30" width="12" height="8" rx="2" fill="url(#${P}metal)"/><circle cx="60" cy="40" r="3.4" fill="none" stroke="url(#${P}metal)" stroke-width="1.8"/>
+      <ellipse cx="60" cy="112" rx="34" ry="5" fill="#000" opacity=".55"/>
+      <g fill="url(#${P}gold)">${lobes}</g><circle cx="60" cy="70" r="33.5" fill="url(#${P}gold)"/>
+      <circle cx="60" cy="70" r="30" fill="none" stroke="url(#${P}goldR)" stroke-width="2.4"/>
+      <circle cx="60" cy="70" r="28" fill="url(#${P}disc)"/>
+      <g fill="#f6d27a" opacity=".55">${dots}</g>
+      <text font-family="QuarkSans,system-ui,sans-serif" font-weight="800" font-size="4.3" letter-spacing=".8" fill="#f6d27a"><textPath href="#${P}arc" startOffset="50%" text-anchor="middle">HUMAN RESOURCES</textPath></text>
+      <text x="60" y="83" text-anchor="middle" font-family="QuarkDisplay,Fraunces,Georgia,serif" font-weight="800" font-size="27" letter-spacing="-1" fill="url(#${P}gold)" stroke="#3a0a1a" stroke-width=".7" paint-order="stroke">HR</text>
+      <path d="M41.5 87.5h37" stroke="#f6d27a" stroke-opacity=".6" stroke-width=".7"/>
+      <g fill="#f6d27a" transform="translate(0 6)"><path d="M37 63.4l.9 2 2.2.3-1.6 1.5.4 2.2-1.9-1.1-1.9 1.1.4-2.2-1.6-1.5 2.2-.3z"/><path d="M83 63.4l.9 2 2.2.3-1.6 1.5.4 2.2-1.9-1.1-1.9 1.1.4-2.2-1.6-1.5 2.2-.3z"/></g>
+      <path d="M33 96l-6 3 4 3.6-3 4 8-1.6 1-6zM87 96l6 3-4 3.6 3 4-8-1.6-1-6z" fill="#5e0f2a"/>
+      <path d="M33 94q27 7 54 0l-1.6 10q-25.4 6-50.8 0z" fill="url(#${P}rib)"/><path d="M34.2 95.6q25.8 6.6 51.6 0" stroke="#ffd0dc" stroke-opacity=".5" stroke-width=".6" fill="none"/>
+      <text x="60" y="102.6" text-anchor="middle" font-family="QuarkSans,system-ui,sans-serif" font-weight="900" font-size="5" letter-spacing="1.4" fill="#fff1f4">DEPARTMENT</text>
+      <ellipse cx="49" cy="55" rx="12" ry="7" fill="url(#${P}spec)" transform="rotate(-28 49 55)"/>
+      <path d="M33 58a28 28 0 0 1 22-15" stroke="#fff8dc" stroke-opacity=".7" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+      <g fill="#fff6dc"><path d="M90 46l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/><path d="M27 80l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z" opacity=".7"/></g>
+    </svg>`;
+  };
+  // set dressing under the folders: a desk edge with a lamp, a coffee mug and a pen (viewBox 360 x 96)
+  const desk = () => {
+    const P = 'dk' + (++sceneSeq);
+    return `<svg viewBox="0 0 360 96" preserveAspectRatio="xMidYMax slice" class="ng-desk__svg" aria-hidden="true">
+      <defs>${lg(P + 'top', [[0, '#5a3a22'], [1, '#2e1c10']])}${lg(P + 'edge', [[0, '#8a5a34'], [1, '#3a2312']])}
+        ${rg(P + 'pool', [[0, '#ffe2a6', .55], [.6, '#ffcf80', .14], [1, '#ffcf80', 0]], .5, .5, .5)}
+        ${lg(P + 'shade', [[0, '#3c4a40'], [1, '#18211c']])}${lg(P + 'mug', [[0, '#f4efe6'], [1, '#bdb2a0']], 1, 0)}
+        ${lg(P + 'brass', [[0, '#f6d27a'], [1, '#8a5a1c']])}</defs>
+      <path d="M-10 38h380l-14 40H4z" fill="url(#${P}top)"/>
+      <path d="M8 46h344M18 58h324" stroke="#000" stroke-opacity=".18" stroke-width="1.2"/>
+      <path d="M40 52q60-4 120 0M200 64q70-4 130 0" stroke="#7a4e2c" stroke-opacity=".35" stroke-width="1"/>
+      <path d="M-10 38h380" stroke="#c48a52" stroke-opacity=".6" stroke-width="1.2"/>
+      <path d="M4 78h352v18H4z" fill="url(#${P}edge)"/><path d="M4 78.6h352" stroke="#e0a868" stroke-opacity=".55" stroke-width="1.2"/>
+      <ellipse cx="62" cy="54" rx="70" ry="16" fill="url(#${P}pool)"/>
+      <ellipse cx="44" cy="58" rx="16" ry="4" fill="#000" opacity=".45"/>
+      <ellipse cx="44" cy="55" rx="14" ry="4" fill="url(#${P}brass)"/>
+      <path d="M44 54L30 22" stroke="url(#${P}brass)" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="22" r="2.6" fill="#c9952e"/>
+      <path d="M30 22l24-12" stroke="url(#${P}brass)" stroke-width="3" stroke-linecap="round"/>
+      <path d="M46 4l22 6-6 14-22-6z" fill="url(#${P}shade)"/><path d="M40 18l22 6" stroke="#fff3c4" stroke-opacity=".8" stroke-width="1.4"/>
+      <ellipse cx="300" cy="60" rx="18" ry="4" fill="#000" opacity=".45"/>
+      <path d="M286 34h26v22q0 4-4 4h-18q-4 0-4-4z" fill="url(#${P}mug)"/><ellipse cx="299" cy="34" rx="13" ry="3" fill="#3a2414"/>
+      <path d="M312 39q9 0 9 7t-9 7" stroke="#d8cfc0" stroke-width="3" fill="none"/>
+      <text x="299" y="50" text-anchor="middle" font-family="QuarkSans,system-ui,sans-serif" font-weight="900" font-size="7" fill="#8a1e3c">QW</text>
+      <path d="M294 28q-3-5 0-9t0-9M302 28q-3-5 0-9t0-9" stroke="#fff" stroke-opacity=".25" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <path d="M210 66l52-8" stroke="#16202c" stroke-width="3.2" stroke-linecap="round"/><path d="M256 59l6-1" stroke="url(#${P}brass)" stroke-width="3.2" stroke-linecap="round"/>
+      <rect x="150" y="56" width="30" height="16" rx="1" fill="#ffd166" transform="rotate(-6 165 64)" opacity=".9"/><path d="M154 62h20M154 66h14" stroke="#7a5a12" stroke-opacity=".5" stroke-width="1" transform="rotate(-6 165 64)"/>
+    </svg>`;
+  };
   // deal n different characters at random
   const deal = (n) => { const a = CHARS.map((_, i) => i); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, n); };
-  return { scene, icon, mystery, deal, CHARS, BASE, setCast, setOne, castOf, isEdited, DEFS, avatar, role, file, back, ship, rocket, svg };
+  return { scene, icon, hrSeal, desk, mystery, deal, CHARS, BASE, setCast, setOne, castOf, isEdited, DEFS, avatar, role, file, back, ship, rocket, svg };
 })();
 </script>
 <script>/* Sound, haptics and screen transitions. Exposes window.FX.
@@ -4553,6 +4926,35 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
 .ng-spyface__word.ng-spyface__word--long{font-size:19px;letter-spacing:.08em}
 .ng-finale .ng-finale__winfaces.ng-finale__winfaces--spaced{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px}
 .ng-finale .ng-finale__winfaces.ng-finale__winfaces--spaced>.ng-finale__winner{margin-left:0}
+/* ---- round 6 hooks: layout only, theme.css owns the look ---- */
+/* every portrait is a fixed square (round where the theme rounds it), never stretched into an oval */
+.ng-case__hr,.ng-takeover__face{aspect-ratio:1/1;height:auto!important}
+.ng-case__hr>svg,.ng-takeover__face>svg{display:block;width:100%!important;height:auto!important;aspect-ratio:1/1;object-fit:cover}
+:is(.pl,.pk,.passAv,.chk,.ng-evidence__face,.ng-hero-item__who,.ng-waiting__face,.ng-transit__who,.ng-verdict__who,.ng-award__face,.rArt,.meChar)>svg{aspect-ratio:1/1;object-fit:cover;flex-shrink:0}
+/* the HR seal sits in the same circle as a portrait */
+svg.ng-hrseal{display:block;aspect-ratio:1/1}
+/* evidence tag: role and record on their own lines, separate from the note */
+.ng-evidence__tag{display:block}
+.ng-evidence__tagline{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng-evidence__say{clear:both}
+/* the verdict stamp has its own row in the ticket, below the chips line */
+.ng-hero-item__verdict{grid-column:2;display:flex;justify-content:center;align-items:center;min-height:46px;margin:10px 0 2px;position:relative;z-index:3}
+.ng-hero-item__verdict>.ng-verdict-stamp{margin:0!important;grid-column:auto!important;justify-self:auto!important}
+/* line-up: big cards standing in rows; it takes the free height so the pick fills the card */
+.ng-lineup{position:relative;flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:12px 10px;margin:8px 0 4px}
+.ng-lineup>.ng-lineup__p{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;min-height:120px}
+.ng-lineup>.ng-lineup__p>svg{aspect-ratio:1/1}
+/* the order's painted outcome under the receipt (Starter result) */
+.ng-outcome{width:100%;margin:6px 0 10px}
+.ng-outcome>.ng-outcome__scene{display:block;width:100%;height:auto;aspect-ratio:3/2;max-height:260px;border-radius:16px}
+/* a desk edge with a lamp and a mug under the folders */
+.ng-deskset{position:relative}
+.ng-desk{position:relative;z-index:0;height:86px;margin:-44px -14px 6px;pointer-events:none}
+.ng-desk>svg{display:block;width:100%;height:100%}
+.mailCount .files{position:relative;z-index:1}
+.game>.stage>.files:has(+.ng-desk){margin-bottom:0;z-index:1}
+.game>.stage>.ng-desk--under{margin:-48px -14px auto}
+
 `;
     const s = document.createElement('style'); s.id = 'fx-style'; s.textContent = css;
     // first in <head>, so the base styles and theme.css can restyle any of it
@@ -4571,7 +4973,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
 </script>
 <script>/* Animated backdrop scene. Exposes window.Scene.
    A night skyline of chip fabs behind the app: sky glow, sweeping searchlights, lit windows,
-   rooftop beacons, rising data motes and passing light streaks. One <canvas> at 1x, ~24 fps,
+   rooftop beacons, rising data motes and passing light streaks, under a static film grain and vignette. One <canvas> at 1x, ~24 fps,
    paused when the tab is hidden, a single still frame under prefers-reduced-motion.
    API (every call is safe at any time and a no-op on failure):
      Scene.mount()            create the canvas (runs by itself on load)
@@ -4610,7 +5012,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
   var KEYS = ['top', 'hz', 'g1', 'g2', 'p', 'beam'];
   var FLASH = { good: [62, 224, 161], bad: [255, 80, 120], gold: [255, 200, 110] };
   var cv = null, ctx = null, W = 0, H = 0, DPR = 1;
-  var far = null, near = null, bgc = null, bctx = null, lastBg = -1, tier = 0, slow = 0, iv = 0, glow = null, gctx = null, sprite = null, spriteKey = '';
+  var fin = null, far = null, near = null, bgc = null, bctx = null, lastBg = -1, tier = 0, slow = 0, iv = 0, glow = null, gctx = null, sprite = null, spriteKey = '';
   var beacons = [], flick = [], motes = [], streaks = [];
   var cur = clone(MOODS.calm), target = MOODS.calm, moodName = 'calm', manual = null;
   var siren = 0, sirenSpr = null;
@@ -4685,6 +5087,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
     hzg.addColorStop(0, 'rgba(3,6,14,0)'); hzg.addColorStop(1, 'rgba(3,6,14,0.6)');
     ng.fillStyle = hzg; ng.fillRect(0, 0, W, nh);
     bgc = document.createElement('canvas'); bgc.width = W; bgc.height = H; bctx = bgc.getContext('2d');
+    fin = finish();
     lastBg = -1;
     glow = document.createElement('canvas');
     glow.width = Math.max(8, Math.round(W / 16)); glow.height = Math.max(8, Math.round(glow.width * H / W));
@@ -4698,6 +5101,27 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
     rain = [];
     var rr = rng(51), nr = Math.max(36, Math.min(80, Math.round(area / 6000)));
     for (var d = 0; d < nr; d++) rain.push({ x: rr() * W * 1.2, y: rr() * H, l: (9 + rr() * 16) * DPR, v: (420 + rr() * 300) * DPR });
+  }
+  // Film finish: a static grain tile and a soft vignette, baked once per resize into one canvas.
+  // Laid over the slow layer (sky, glows, beams, skyline), so the grain sits over the scene and under the UI, and never animates.
+  function finish() {
+    try {
+      var f = document.createElement('canvas'); f.width = W; f.height = H;
+      var g = f.getContext('2d'), N = 96, tile = document.createElement('canvas'); tile.width = tile.height = N;
+      var tg = tile.getContext('2d'), im = tg.createImageData(N, N), d = im.data, r = rng(1234);
+      for (var i = 0; i < d.length; i += 4) {
+        var v = r(), lightGrain = v < 0.5, a = r();
+        d[i] = d[i + 1] = d[i + 2] = lightGrain ? 255 : 0;
+        d[i + 3] = a < 0.45 ? 0 : (lightGrain ? 6 + a * 16 : 10 + a * 22) | 0;
+      }
+      tg.putImageData(im, 0, 0);
+      g.fillStyle = g.createPattern(tile, 'repeat'); g.fillRect(0, 0, W, H);
+      var cx = W / 2, cy = H * 0.4, R = Math.sqrt(W * W + H * H) * 0.62;
+      var vg = g.createRadialGradient(cx, cy, R * 0.42, cx, cy, R);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.55, 'rgba(1,2,6,0.28)'); vg.addColorStop(1, 'rgba(0,0,0,0.62)');
+      g.fillStyle = vg; g.fillRect(0, 0, W, H);
+      return f;
+    } catch (e) { return null; }
   }
   function newStreak(r, initial) {
     r = r || Math.random;
@@ -4784,6 +5208,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
     g.globalCompositeOperation = 'source-over';
     g.drawImage(far, 0, far.y);
     g.drawImage(near, 0, near.y); // the near skyline is static: baked into the slow layer
+    if (fin) g.drawImage(fin, 0, 0); // film grain + vignette ride on the slow layer: no per-frame cost
   }
 
   // Fast layer: one blit of the slow layer, then streaks, motes, flickering windows, beacons.
@@ -5427,7 +5852,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
       const d = document.createElement('div');
       d.className = 'ng-takeover' + (quick ? ' ng-takeover--quick' : '');
       d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'assertive');
-      d.innerHTML = `<div class="ng-takeover__in"><div class="ng-takeover__face">${Art.avatar(7, true)}</div>
+      d.innerHTML = `<div class="ng-takeover__in"><div class="ng-takeover__face">${Art.hrSeal()}</div>
         <span class="ng-takeover__kicker">${esc(CO)} · HR</span>
         <h2 class="ng-takeover__title">HR has entered the chat</h2>
         <p class="ng-takeover__sub">${pair ? `${pair}, ${v.direct ? 'explain where the chips went.' : 'HR wants your statements.'}` : 'Everyone, stay where you are.'}</p>
@@ -5456,7 +5881,9 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
       const kicker = v.direct ? `Order ${String((v.projects || []).length).padStart(2, '0')}${o.customer ? ' · ' + esc(o.customer) : ''}` : `Round ${Math.max(1, v.nom)}${sh.deadline ? ' · Deadline ship' : ''}`;
       const title = v.direct ? (leak ? 'Smuggled' : 'Delivered') : !leak ? 'Clean launch!' : sh.leaky === 2 ? 'Double leak!' : 'Leak!';
       const sub = v.direct ? (leak ? 'To China · Spies +1' : 'To customer · Loyal Employees +1') : (leak ? 'Secrets in China +1' : 'Launches +1');
-      const art = (cls) => Art.scene(kind, { sign: v.direct ? 'Delivered' : 'Launched', cls });
+      const pairSeats = sh.lead != null ? [sh.lead, sh.partner] : v.direct ? [v.lead, v.partner] : [];
+      const faces = pairSeats.map(i => i != null && v.players[i] ? v.players[i].av : null);
+      const art = (cls) => Art.scene(kind, { sign: v.direct ? 'Delivered' : 'Launched', cls, faces });
       const d = document.createElement('div');
       d.className = `ng-reveal ng-reveal--${kind}${quick ? ' ng-reveal--quick' : ''}`;
       d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'assertive');
@@ -5872,9 +6299,9 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
   // An inline siren badge replaces the 🚨 emoji everywhere in the HR flow.
   const SIREN = `<span class="ng-siren" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20v-6.5a7 7 0 0 1 14 0V20z" fill="#ff4d6d"/><path d="M8.2 19v-5.4a3.8 3.8 0 0 1 3.8-3.8" stroke="#ffd0dc" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".85"/><rect x="3" y="19.2" width="18" height="3.3" rx="1.2" fill="#ffc778"/><path d="M12 1.6v2.6M3.6 5.2l1.9 1.8M20.4 5.2l-1.9 1.8M1 11.6h2.4M20.6 11.6H23" stroke="#ffc778" stroke-width="1.8" stroke-linecap="round"/></svg></span>`;
   const NG_MAIL = `<span class="ng-ico" aria-hidden="true">${NG_ICON.mail}</span>`;
-  // title, sub: already escaped HTML. Kak HR (cast 7) is always the painted original.
+  // title, sub: already escaped HTML. The narrator is the HR Department seal, never a cast face (cast faces are players).
   function caseHtml(title, sub, body = '', mod = '') {
-    return `<section class="ng-case${mod ? mod.split(' ').map(m => ' ng-case--' + m).join('') : ''}"><div class="ng-case__hr"><span class="ng-case__spot" aria-hidden="true"></span>${Art.avatar(7, true)}${SIREN}</div>
+    return `<section class="ng-case${mod ? mod.split(' ').map(m => ' ng-case--' + m).join('') : ''}"><div class="ng-case__hr"><span class="ng-case__spot" aria-hidden="true"></span>${Art.hrSeal()}${SIREN}</div>
       <span class="ng-case__kicker">${esc(CO)} · HR case file</span>
       <h2 class="ng-case__title">${title}</h2>${sub ? `<p class="ng-case__sub">${sub}</p>` : ''}${body}</section>`;
   }
@@ -5882,7 +6309,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
   function evidenceHtml(v, cards, mod = '') {
     cards = cards.filter(c => c.seat != null && v.players[c.seat]);
     return `<div class="ng-evidence${mod ? ' ng-evidence--' + mod : ''}">${cards.map(c => `<div class="ng-evidence__card${c.mod ? ' ng-evidence__card--' + c.mod : ''}">
-      <div class="ng-evidence__face">${av(v.players[c.seat].av)}</div><b class="ng-evidence__name">${esc(nm(v, c.seat))}</b>${c.tag ? `<small class="ng-evidence__tag">${esc(c.tag)}</small>` : ''}
+      <div class="ng-evidence__face">${av(v.players[c.seat].av)}</div><b class="ng-evidence__name">${esc(nm(v, c.seat))}</b>${c.tag ? `<small class="ng-evidence__tag">${c.tag.split(' · ').map(t => `<span class="ng-evidence__tagline">${esc(t)}</span>`).join('')}</small>` : ''}
       <p class="ng-evidence__say">${c.say}</p></div>`).join('')}</div>`;
   }
   // The inquiry's outcome: the suspended player (or the cleared pair) under a stamp.
@@ -5906,7 +6333,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
     const still = !!(window.FX && window.FX.reduced && window.FX.reduced());
     const anim = (vals, dur) => still ? '' : `<animateTransform attributeName="transform" type="translate" values="${vals}" dur="${dur}" repeatCount="indefinite"/>`;
     const who = (i) => `<span class="ng-transit__who">${v.players[i] ? av(v.players[i].av) : Art.mystery()}<small>${esc(nm(v, i))}</small></span>`;
-    const truck = Art.scene('transit', { anim: false, cls: 'ng-transit__scene' });
+    const truck = Art.scene('transit', { anim: false, cls: 'ng-transit__scene', faces: [a, b].map(i => v.players[i] ? v.players[i].av : null) });
     return `<div class="ng-transit ng-transit--scene" role="img" aria-label="Shipment in transit: ${esc(nm(v, a))} and ${esc(nm(v, b))} decide in secret">${who(a)}<div class="ng-transit__road">${truck}<small class="ng-transit__label">In transit</small></div>${who(b)}</div>`;
   }
   const thinking = '<span class="ng-thinking" aria-hidden="true"><i></i><i></i><i></i></span>';
@@ -5923,7 +6350,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
   function heroItem(v, seats = [], stamp = null, compact = false) {
     const faces = seats.length ? `<div class="ng-hero-item__pair">${seats.map(i => i != null && !v.players[i] ? null : i).map(i => `<span class="ng-hero-item__who">${i == null ? Art.mystery() : av(v.players[i].av)}<small>${i == null ? '?' : esc(nm(v, i))}</small></span>`).join('<i class="ng-hero-item__plus" aria-hidden="true">+</i>')}</div>` : '';
     // the verdict sits below the key text, never on top of it
-    const st = stamp ? `<div class="ng-verdict-stamp ng-verdict-stamp--${stamp[1]}"><b>${esc(stamp[0])}</b></div>` : '';
+    const st = stamp ? `<div class="ng-hero-item__verdict"><div class="ng-verdict-stamp ng-verdict-stamp--${stamp[1]}"><b>${esc(stamp[0])}</b></div></div>` : '';
     if (!v.direct) {
       // Classic decides a chip launch: two face-down files from the pile.
       return `<div class="ng-hero-item ng-hero-item--files${compact ? ' ng-hero-item--compact' : ''}"><div class="ng-hero-item__ticket">
@@ -6032,7 +6459,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
     if(v.phase==='voted' && !v.voteShown.ok && v.blocks===1 && !v.projects.length)
       return '<p class="quip">Minutes of the meeting · No chips have moved.</p>';
     if(v.phase==='inquired' && v.inqShown.who!=null && v.leaks===1)
-      return `<p class="quip">Kak HR · ${esc(nm(v,v.inqShown.who))}, your pass still works at the canteen.</p>`;
+      return `<p class="quip">HR · ${esc(nm(v,v.inqShown.who))}, your pass still works at the canteen.</p>`;
     return '';
   }
   function receipt(v) {
@@ -6252,7 +6679,8 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
           <p class="small">Both must choose delivery for the customer to get the chips.</p>`;
       case 'result': {
         const stolen = v.ship.kind === 'leak';
-        return `${receipt(v)}
+        const pairAv = [v.ship.lead != null ? v.ship.lead : v.lead, v.ship.partner != null ? v.ship.partner : v.partner].map(i => i != null && v.players[i] ? v.players[i].av : null);
+        return `${receipt(v)}<div class="ng-centre ng-outcome">${Art.scene(stolen ? 'smuggle' : 'deliver', { sign: 'Delivered', faces: pairAv, cls: 'ng-outcome__scene' })}</div>
           ${stolen && me ? `<details class="secretTip"><summary>Private · Your clue</summary>${deduction(v)}</details>` : ''}
           ${salesChat(v,v.projects.at(-1))}
           <button class="go big" id="cont">${stolen ? 'Question the pair' : 'Next order'}</button>`;
@@ -6263,7 +6691,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
         const speaks = i => (bots && i !== seat) || v.players[i].bot;
         const cards = team.map(i => ({ seat: i, tag: (i === L ? 'Leader' : 'Teammate') + (recordFor(v, i) ? ' · ' + recordFor(v, i) : ''),
           say: speaks(i) ? `“${botLine(v, i, i === L ? P : L)}”` : i === seat ? 'Your turn to explain.' : 'Explaining out loud…', mod: speaks(i) ? '' : 'live' }));
-        return caseHtml('Who should sit out?', `<b>Kak HR:</b> “${hrQuestion(v)}”`, evidenceHtml(v, cards))
+        return caseHtml('Who should sit out?', `<b>HR:</b> “${hrQuestion(v)}”`, evidenceHtml(v, cards))
           + `${bots ? hint(deduction(v)) : clockHtml(v)}
           <p class="small ng-case__rule">${local ? 'Show hands, tap the winner. ' : ''}Most votes wins. A tie suspends nobody.</p>${hint('A suspension lasts two team picks. Roles stay secret either way.')}
           <div class="voteBtns three">${btn('lead', 'Suspend ' + lead)}${btn('partner','Suspend ' + partner)}${btn('none',local ? 'Nobody or a tie' : 'Suspend nobody')}</div>
@@ -6285,6 +6713,8 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
       <div class="meta ng-meta"><span>Deadlock <i class="${v.grid >= 1 ? 'on' : ''}"></i><i class="${v.grid >= 2 ? 'on' : ''}"></i><i class="${v.grid >= 3 ? 'on' : ''}"></i></span><span>${v.deckLeft} files in the pile</span>${v.leaks >= 3 ? '<span class="warn">Fixer danger zone</span>' : ''}</div>`;
   }
   const picksLeft=(v,p)=>Math.max(0,p.returns-v.nom-(v.phase==='inquired'?1:0));
+  // the compact strip shows a short label: a long two-word name keeps its first word ("Cleaner Aunty" -> "Cleaner")
+  const seatLabel = (name) => { const n = String(name || ''); const w = n.trim().split(/\s+/); return n.length >= 10 && w.length > 1 ? w[0] : n; };
   function tableHtml(v) {
     return `<section class="table${v.players.length > 5 ? ' many n' + v.players.length : ''}">${v.players.map((p, i) => {
       const st = []; // [kind, label]: shown as a ring and a corner badge on the avatar, read out by screen readers
@@ -6299,7 +6729,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
       const badge = (x, pos) => `<i class="ng-badge ng-badge--${x[0]}${pos ? ' ng-badge--' + pos : ''}" role="img" aria-label="${esc(x[1])}">${x[0] === 'suspended' && v.direct ? `<span>${picksLeft(v,p)}</span>` : NG_ICON[x[0]]}</i>`;
       const rings = st.filter(x => ['lead', 'team', 'out', 'suspended'].includes(x[0])).map(x => ' ng-ring--' + x[0]).join('');
       const done = (v.phase === 'receipt' && v.night.receipt.done.includes(i)) || (v.phase === 'vote' && v.voted.includes(i)) || (v.phase === 'inquiry' && v.inqd.includes(i)) || (v.phase === 'roles' && v.seen.includes(i));
-      return `<button type="button" class="pl ${p.out ? 'gone' : ''} ${i === v.lead && v.phase !== 'over' ? 'isLead' : ''}${rings}" data-p="${i}" title="${esc(p.name)}">${av(p.av)}${done ? '<i class="tick">✓</i>' : ''}${main ? badge(main) : ''}${extra ? badge(extra, 'alt') : ''}<b>${esc(p.name)}</b></button>`;
+      return `<button type="button" class="pl ${p.out ? 'gone' : ''} ${i === v.lead && v.phase !== 'over' ? 'isLead' : ''}${rings}" data-p="${i}" title="${esc(p.name)}" aria-label="${esc([p.name, ...st.map(x => x[1])].join(', '))}">${av(p.av)}${done ? '<i class="tick">✓</i>' : ''}${main ? badge(main) : ''}${extra ? badge(extra, 'alt') : ''}<b aria-hidden="true">${esc(seatLabel(p.name))}</b></button>`;
     }).join('')}</section>`;
   }
 
@@ -6413,9 +6843,9 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
         if (amClerk && !done) {
           const n = me.mailCount;
           return `<div class="say mailroom"><h2>${NG_MAIL} Mailroom duty</h2><p>You signed for the 4 files going to ${lead}. Only you see this.</p></div>
-            <div class="mailCount"><div class="files four">${[0, 1, 2, 3].map((k) => fileArt(k < n ? 'L' : 'C', { cls: 'mini ng-file--mini' })).join('')}</div>
+            <div class="ng-centre ng-deskset"><div class="mailCount"><div class="files four">${[0, 1, 2, 3].map((k) => fileArt(k < n ? 'L' : 'C', { cls: 'mini ng-file--mini' })).join('')}</div><div class="ng-desk" aria-hidden="true">${Art.desk()}</div>
             <b>${n === 0 ? 'No leaky files' : n === 1 ? '1 leaky file' : n + ' leaky files'}</b><span>came in, out of 4. You don't know which ones.</span></div>
-            <p class="small">${cl.length > 1 ? 'Another player saw the same files. ' : ''}You can tell the table later, or lie about it.${local ? ' Remember the number before you hide it.' : ''}</p>
+            <p class="small">${cl.length > 1 ? 'Another player saw the same files. ' : ''}You can tell the table later, or lie about it.${local ? ' Remember the number before you hide it.' : ''}</p></div>
             <button class="go big" id="mailok">${local ? 'Got it, hide and pass on' : 'Got it'}</button>`;
         }
         return `<div class="say mailroom"><h2>${NG_MAIL} Files are in the mailroom</h2><p>${names} ${cl.length > 1 ? 'are' : 'is'} signing for the 4 files, and will know how many are leaky.</p></div>${heroItem(v, [L, P])}${waitingHtml(v, cl.find(i => !v.mail.seen.includes(i)) ?? cl[0], amClerk ? 'Waiting for the other clerk…' : 'Waiting for the mailroom…')}`;
@@ -6425,6 +6855,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
           const sel = window.__giveSel || [];
           return `<div class="say"><h2>Your 4 files</h2><p>Tap 2 to pass to ${part}. You keep the other 2. Nobody else sees these.</p></div>
             <div class="files">${me.four.map((c, i) => fileArt(c, { tag: 'button', attrs: ` data-f="${i}" aria-pressed="${sel.includes(i)}" aria-label="${c === 'C' ? 'Clean' : 'Leaky'} file${sel.includes(i) ? `, going to ${part}` : ''}"`, pick: true, picked: sel.includes(i), cls: sel.includes(i) ? 'sel' : '', extra: (sel.includes(i) ? `<em class="ng-file__to">To ${part}</em>` : '') + fileCta(sel.includes(i) ? 'picked' : 'pick') })).join('')}</div>
+            <div class="ng-desk ng-desk--under" aria-hidden="true">${Art.desk()}</div>
             <button class="go big" id="give" ${sel.length === 2 ? '' : 'disabled'}>Pass 2 files to ${part}</button>
             ${local ? '<button class="link" id="hide">Hide, not ready yet</button>' : ''}`;
         }
@@ -6498,7 +6929,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
             ? `<div class="say"><h2>Background check</h2><p>${by} picks one player and secretly sees which team they're on.</p></div>`
             : `<div class="say badT"><h2>${by} must fire someone</h2><p>Fire the Fixer and the Loyal Employees win. Fired players are out for good.</p></div>`;
           if (!mine) return `${head}${waitingHtml(v, pw.by, `Waiting for ${by} to choose…`)}`;
-          return `${head}<div class="pickGrid">${others.map((i) => `<button class="pk ${pw.kind === 'fire' ? 'fire' : ''}" data-tg="${i}">${av(v.players[i].av)}<b>${esc(nm(v, i))}</b></button>`).join('')}</div>`;
+          return `${head}<div class="ng-lineup ng-lineup--${pw.kind}" role="group" aria-label="${pw.kind === 'fire' ? 'Choose who to fire' : 'Choose who to check'}">${others.map((i, k) => `<button class="pk ${pw.kind === 'fire' ? 'fire ' : ''}ng-lineup__p" data-tg="${i}" style="--k:${k}">${av(v.players[i].av)}<b>${esc(nm(v, i))}</b><small class="ng-lineup__cta">${pw.kind === 'fire' ? 'Fire' : 'Check'}</small></button>`).join('')}</div>`;
         }
         if (me && me.power && me.power.result) {
           const spy = me.power.result === 'spy';
@@ -6576,7 +7007,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
     const last = v.log.slice(-1)[0] || '';
     const slip = ''; // the order now sits inside the action card as .ng-hero-item
     trackShips(v);
-    return `<main class="game ed-${edKey(v)} ph-${esc(v.phase)}${COMPACT.includes(v.phase) ? ' ng-compact' : ''}${v.direct ? ' simple' : ''}${(MODE === 'local' ? S?.botMode : v.players.some(p => p.bot)) ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>${v.direct ? (v.phase === 'over' ? 'Final score' : v.phase === 'roles' ? 'Your role' : `Order ${Math.max(1,v.projects.length + (['result','inquiry','inquired'].includes(v.phase) ? 0 : 1))}`) : `Round ${Math.max(1,v.nom)}`}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
+    return `<main class="game ed-${edKey(v)} ph-${esc(v.phase)}${COMPACT.includes(v.phase) ? ' ng-compact' : ''}${v.direct ? ' simple' : ''}${(MODE === 'local' ? S?.botMode : v.players.some(p => p.bot)) ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>${v.phase === 'over' ? 'Final' : v.direct ? (v.phase === 'roles' ? 'Your role' : `Order ${Math.max(1,v.projects.length + (['result','inquiry','inquired'].includes(v.phase) ? 0 : 1))}`) : `Round ${Math.max(1,v.nom)}`}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' && (v.phase !== 'roles' || roleFlip) ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
       ${v.phase === 'over' ? '' : tracksHtml(v)}${v.phase === 'over' || (v.direct && v.phase === 'roles') ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Dex’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
       ${NET?.host && v.players.some((p,i)=>!p.out && !v.online[i]) ? '<button class="link offline" id="connections">Someone is offline · Manage players</button>' : ''}
       ${v.direct && v.launches===4 && v.leaks===4 && ['nominate','vote','voted','play'].includes(v.phase)?'<div class="matchPoint">4–4 · This order decides the game</div>':''}${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
@@ -6805,6 +7236,7 @@ main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
       w.style.setProperty('--fx-ft', '0ms'); w.classList.add('is-flipped', 'fx-flipping'); b.setAttribute('aria-hidden', 'true'); b.tabIndex = -1;
       const f = $('.fx-front', w); if (f) f.removeAttribute('aria-hidden');
       const s = $('#seen', a); if (s) s.hidden = false;
+      const pill = $('#myrole', a); const cv = curView(); if (pill && cv && cv.direct && S && S.botMode && cv.me) pill.textContent = cv.me.role === 'eng' ? 'Loyal' : 'Spy';
       fx(F => { F.sound('reveal'); F.haptic('success'); });
     });
     a.querySelectorAll('[data-nom]').forEach((b) => { b.onclick = () => doAct('nominate', +b.dataset.nom, v.lead); });

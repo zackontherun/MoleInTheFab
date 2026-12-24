@@ -1,6 +1,6 @@
 /* Animated backdrop scene. Exposes window.Scene.
    A night skyline of chip fabs behind the app: sky glow, sweeping searchlights, lit windows,
-   rooftop beacons, rising data motes and passing light streaks. One <canvas> at 1x, ~24 fps,
+   rooftop beacons, rising data motes and passing light streaks, under a static film grain and vignette. One <canvas> at 1x, ~24 fps,
    paused when the tab is hidden, a single still frame under prefers-reduced-motion.
    API (every call is safe at any time and a no-op on failure):
      Scene.mount()            create the canvas (runs by itself on load)
@@ -39,7 +39,7 @@
   var KEYS = ['top', 'hz', 'g1', 'g2', 'p', 'beam'];
   var FLASH = { good: [62, 224, 161], bad: [255, 80, 120], gold: [255, 200, 110] };
   var cv = null, ctx = null, W = 0, H = 0, DPR = 1;
-  var far = null, near = null, bgc = null, bctx = null, lastBg = -1, tier = 0, slow = 0, iv = 0, glow = null, gctx = null, sprite = null, spriteKey = '';
+  var fin = null, far = null, near = null, bgc = null, bctx = null, lastBg = -1, tier = 0, slow = 0, iv = 0, glow = null, gctx = null, sprite = null, spriteKey = '';
   var beacons = [], flick = [], motes = [], streaks = [];
   var cur = clone(MOODS.calm), target = MOODS.calm, moodName = 'calm', manual = null;
   var siren = 0, sirenSpr = null;
@@ -114,6 +114,7 @@
     hzg.addColorStop(0, 'rgba(3,6,14,0)'); hzg.addColorStop(1, 'rgba(3,6,14,0.6)');
     ng.fillStyle = hzg; ng.fillRect(0, 0, W, nh);
     bgc = document.createElement('canvas'); bgc.width = W; bgc.height = H; bctx = bgc.getContext('2d');
+    fin = finish();
     lastBg = -1;
     glow = document.createElement('canvas');
     glow.width = Math.max(8, Math.round(W / 16)); glow.height = Math.max(8, Math.round(glow.width * H / W));
@@ -127,6 +128,27 @@
     rain = [];
     var rr = rng(51), nr = Math.max(36, Math.min(80, Math.round(area / 6000)));
     for (var d = 0; d < nr; d++) rain.push({ x: rr() * W * 1.2, y: rr() * H, l: (9 + rr() * 16) * DPR, v: (420 + rr() * 300) * DPR });
+  }
+  // Film finish: a static grain tile and a soft vignette, baked once per resize into one canvas.
+  // Laid over the slow layer (sky, glows, beams, skyline), so the grain sits over the scene and under the UI, and never animates.
+  function finish() {
+    try {
+      var f = document.createElement('canvas'); f.width = W; f.height = H;
+      var g = f.getContext('2d'), N = 96, tile = document.createElement('canvas'); tile.width = tile.height = N;
+      var tg = tile.getContext('2d'), im = tg.createImageData(N, N), d = im.data, r = rng(1234);
+      for (var i = 0; i < d.length; i += 4) {
+        var v = r(), lightGrain = v < 0.5, a = r();
+        d[i] = d[i + 1] = d[i + 2] = lightGrain ? 255 : 0;
+        d[i + 3] = a < 0.45 ? 0 : (lightGrain ? 6 + a * 16 : 10 + a * 22) | 0;
+      }
+      tg.putImageData(im, 0, 0);
+      g.fillStyle = g.createPattern(tile, 'repeat'); g.fillRect(0, 0, W, H);
+      var cx = W / 2, cy = H * 0.4, R = Math.sqrt(W * W + H * H) * 0.62;
+      var vg = g.createRadialGradient(cx, cy, R * 0.42, cx, cy, R);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.55, 'rgba(1,2,6,0.28)'); vg.addColorStop(1, 'rgba(0,0,0,0.62)');
+      g.fillStyle = vg; g.fillRect(0, 0, W, H);
+      return f;
+    } catch (e) { return null; }
   }
   function newStreak(r, initial) {
     r = r || Math.random;
@@ -213,6 +235,7 @@
     g.globalCompositeOperation = 'source-over';
     g.drawImage(far, 0, far.y);
     g.drawImage(near, 0, near.y); // the near skyline is static: baked into the slow layer
+    if (fin) g.drawImage(fin, 0, 0); // film grain + vignette ride on the slow layer: no per-frame cost
   }
 
   // Fast layer: one blit of the slow layer, then streaks, motes, flickering windows, beacons.
