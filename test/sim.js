@@ -87,7 +87,7 @@ for (let g = 0; g < N; g++) {
     if (e) throw new Error(`act error "${e}" in ${S.phase} game ${g}`);
     // card conservation
     const total = S.deck.length + S.discard.length + (S.hand && (S.phase === 'mail' || S.phase === 'give' || S.phase === 'play') ? 4 : 0);
-    if (total !== (direct ? 0 : 20)) throw new Error('cards ' + total + ' in ' + S.phase + ' game ' + g);
+    if (total !== (direct ? 0 : M.CLASSIC_DECK[n][0] + M.CLASSIC_DECK[n][1])) throw new Error('cards ' + total + ' in ' + S.phase + ' game ' + g);
     // secret check: an engineer's view never holds others' roles
     for (let i = 0; i < n; i++) {
       const v = M.viewFor(S, i); const js = JSON.stringify(v.players);

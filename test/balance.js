@@ -22,7 +22,7 @@ function botGame(n, g, opts) {
   const S = deal(n, g, opts); S.players.forEach(p => { p.bot = true; });
   for (let k = 0; S.phase !== 'over'; k++) {
     if (k > 3000) throw Error('stuck ' + S.phase);
-    if (['voted', 'result', 'inquired'].includes(S.phase)) cont(S); else botStep(M, Rnd, S);
+    if (['voted', 'result', 'inquired', 'fired'].includes(S.phase)) cont(S); else botStep(M, Rnd, S);
   }
   return S;
 }
@@ -93,6 +93,17 @@ function rate(n, play) { let w = 0, r = 0; for (let g = 1; g <= N; g++) { const 
 const pct = x => (x * 100).toFixed(0).padStart(4) + '%';
 module.exports = { botGame, thinkGame, rate, pct, N };
 if (require.main === module) {
+  if (process.argv.includes('--bots')) {
+    console.log('Loyal wins (%)', ...[5,6,7,8,9,10]);
+    for (const [mode, opts] of Object.entries({ Standard: {}, AfterHours: { starter: false, afterHours: true }, Classic: { starter: false } })) {
+      console.log(mode, ...[5,6,7,8,9,10].map(n => {
+        let wins = 0;
+        for (let g = 1; g <= N; g++) wins += botGame(n, g, opts).winner === 'eng';
+        return (100 * wins / N).toFixed(2);
+      }));
+    }
+    return;
+  }
   const rows = { 'game bots': (n, g) => botGame(n, g) };
   for (const sharp of [.4, .7, .95]) for (const spy of ['loud', 'quiet']) for (const named of [true, false])
     rows[`sharp ${sharp} ${spy} spies, ${named ? 'named votes' : 'count only '}`] = (n, g) => thinkGame(n, g, { named, spy, sharp });

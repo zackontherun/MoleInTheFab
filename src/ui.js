@@ -218,7 +218,7 @@
     <p><b>Previous After Hours saves only</b> All stories involve fictional adults. Night Shift and the Ex are secret parts independent of your spy or Loyal Employee card. At the first HR inquiry, vote privately to publish the true two-file handoff and reveal Night Shift. Night Shift has three votes, everyone else has one. A tie buries it. The Ex sees the files either way and can lie. This changes the evidence, never the win conditions.</p>
     <p><b>Classic.</b> Every few rounds ${CEO} does something silly and one player gets a small job, like a public apology.</p>
     <p><b>Side missions.</b> Everyone gets a secret silly mission, like saying "synergy" three times. It's just for laughs and never changes who wins. Results show at the end with the performance review.</p>
-    <p>The deck has 11 clean and 9 leaky files. Talk, bluff and accuse out loud: the phones only keep the secrets.</p>`;
+    <p><b>Classic deck by starting player count</b> (clean / leaky files)<br>${Object.entries(M.CLASSIC_DECK).map(([n, files]) => n + ' players · ' + files.join(' / ')).join('<br>')}<br> Talk, bluff and accuse out loud: the phones only keep the secrets.</p>`;
   function howSheet(onDone) {
     const night = screen === 'game' ? Boolean(curView()?.night) : afterHours();
     if (screen === 'game' ? curView()?.direct : (screen==='home' || salesMode())) {
@@ -2006,8 +2006,8 @@
     // Per size: new teammate, split up Spies, block Loyal pairs, steal.
     // Loyal bots: back a clean-looking pair, back a pair with a loss on record.
     const [freshRate, split, block, steal, trust, wary] = ({
-      5: [.83, .45, .46, .90, .67, .16],
-      6: [.54, .70, .41, .88, .75, .20],
+      5: [.83, .45, .46, .87, .67, .16],
+      6: [.54, .70, .49, .88, .75, .20],
       7: [.70, .50, .60, .82, .67, .05],
       8: [.83, .59, .64, .88, .73, .11],
       9: [.56, .32, .74, .86, .83, .24],
@@ -2060,7 +2060,7 @@
         const cl = [0, 1, 2, 3].filter((k) => f[k] === 'C'), lk = [0, 1, 2, 3].filter((k) => f[k] === 'L');
         let idx;
         if (!spy(L)) idx = cl.length >= 2 ? [cl[0], cl.length >= 3 ? cl[1] : (lk[0] != null ? lk[0] : cl[1])] : cl.length === 1 ? [cl[0], lk[0]] : [lk[0], lk[1]];
-        else if (friends(L).includes(P) || spy(P)) idx = lk.length >= 2 ? [lk[0], lk[1]] : lk.length ? [lk[0], cl[0]] : [0, 1];
+        else if (friends(L).includes(P)) idx = lk.length >= 2 ? [lk[0], lk[1]] : lk.length ? [lk[0], cl[0]] : [0, 1];
         else idx = lk.length && cl.length ? [lk[0], cl[0]] : [0, 1];
         if (idx[0] == null || idx[1] == null || idx[0] === idx[1]) idx = [0, 1];
         A(L, 'give', idx);
@@ -2107,7 +2107,7 @@
         if (pw.kind === 'peek' || pw.target != null) { A(by, 'powerDone'); break; }
         const o = S.players.map((p, i) => i).filter((i) => i !== by && !S.players[i].out);
         let t;
-        if (spy(by)) { const e = o.filter((i) => !spy(i)); t = pickR(e.length ? e : o); }
+        if (spy(by)) { const e = o.filter(i => !friends(by).includes(i)); t = pickR(e.length ? e : o); }
         else t = o.slice().sort((a, b) => sus(by, b) - sus(by, a) + (R() - 0.5))[0];
         A(by, 'target', t);
       } break;
@@ -2239,7 +2239,7 @@
   // Online relay: phones on 4G often can't link directly, so moves go through a free public
   // MQTT relay (like a normal game server). Two relays at once, so one being down doesn't stop a game.
   // The direct PeerJS link is only the last backup. Anyone who knows the room code could read the moves and names.
-  const APP_VER = '3.2.0';
+  const APP_VER = '3.2.1';
   const RELAY_URL = 'wss://public.cloud.shiftr.io';
   const RELAY_URL2 = 'wss://broker.emqx.io:8084/mqtt';
   const RELAY_STALE = 120000;

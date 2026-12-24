@@ -4,7 +4,9 @@
   'use strict';
 
   const ROLE_COUNTS = { 5: [3, 1], 6: [4, 1], 7: [4, 2], 8: [5, 2], 9: [5, 3], 10: [6, 3] }; // [engineers, moles] + 1 Fixer
-  const MIN = 5, MAX = 10, WIN = 5, DEADLOCK = 3, DECK_CLEAN = 11, DECK_LEAK = 9;
+  const MIN = 5, MAX = 10, WIN = 5, DEADLOCK = 3;
+  // Classic [clean, leaky] files. Keep the five-point tracks and Fixer powers fixed.
+  const CLASSIC_DECK = { 5: [13, 12], 6: [13, 14], 7: [13, 11], 8: [17, 16], 9: [14, 11], 10: [15, 13] };
   // Points each side needs in chip sales, by table size. Tuned with test/balance.js towards an even race.
   const LOYAL_WIN = { 5: 6, 6: 6, 7: 6, 8: 6, 9: 4, 10: 5 };
   const SPY_WIN = { 5: 4, 6: 3, 7: 5, 8: 4, 9: 5, 10: 5 };
@@ -81,8 +83,9 @@
     shuffle(S, roles);
     roles.forEach((r, i) => { S.players[i].role = r; });
     if (!S.direct) {
-      for (let i = 0; i < DECK_CLEAN; i++) S.deck.push('C');
-      for (let i = 0; i < DECK_LEAK; i++) S.deck.push('L');
+      const [clean, leaky] = CLASSIC_DECK[n];
+      for (let i = 0; i < clean; i++) S.deck.push('C');
+      for (let i = 0; i < leaky; i++) S.deck.push('L');
       shuffle(S, S.deck);
     }
     S.lead = Math.floor(rand(S) * n);
@@ -926,7 +929,7 @@
     return V;
   }
 
-  const api = { STMTS, STMT_TXT, MISSIONS, newGame, act, viewFor, alive, partnerChoices, knows, isSpy, ROLE_COUNTS, MIN, MAX, WIN, SPY_WIN, LOYAL_WIN, POWERS, DEADLOCK };
+  const api = { STMTS, STMT_TXT, MISSIONS, newGame, act, viewFor, alive, partnerChoices, knows, isSpy, ROLE_COUNTS, CLASSIC_DECK, MIN, MAX, WIN, SPY_WIN, LOYAL_WIN, POWERS, DEADLOCK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Mole = api;
 })(typeof window !== 'undefined' ? window : globalThis);
