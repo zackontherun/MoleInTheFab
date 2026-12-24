@@ -207,11 +207,11 @@
 
   // Keep archived chat indices usable without repeating the story between its four beats.
   const afterDark = banter;
-  function beats(projects, over, spyWin = 5) {
+  function beats(projects, over, spyWin = 5, loyalWin = 5) {
     if (!projects.length) return 0;
     if (over && projects.length >= Math.min(4, spyWin)) return 4;
     const missing=projects.filter(r=>r.kind==='leak').length;
-    if (missing >= spyWin - 1 || projects.length-missing >= 4) return 3;
+    if (missing >= spyWin - 1 || projects.length-missing >= loyalWin - 1) return 3;
     return projects.length>=3 ? 2 : 1;
   }
   const data = { beats, ceo, orders, banter, afterDark, affairs, pickAffair, threads, incidents };

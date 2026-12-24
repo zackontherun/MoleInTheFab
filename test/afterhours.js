@@ -8,9 +8,9 @@ const all = (s,a,b) => M.alive(s).forEach(i => act(s,i,a,b));
 
 assert.ok(new Set(stories.orders.map(o => o.customer)).size >= 9);
 for (const adult of [false, true]) {
-  const old = {spyWin:5, secretVotes:false}; // the full nine orders, with open votes
+  const old = {spyWin:5, loyalWin:5, secretVotes:false}; // the full nine orders, with open votes
   const s = M.newGame(names,45,adult ? {afterHours:true,...old} : {starter:true,...old});
-  const starter = M.newGame(names,45,{starter:true});
+  const starter = M.newGame(names,45,{starter:true,...old});
   assert.deepEqual(s.players,starter.players);
   assert.deepEqual(s.orders,starter.orders);
   assert.equal(pub(s).adult,adult);
@@ -87,8 +87,8 @@ let recentAffairs = [];
 assert.ok(stories.affairs.length >= 9);
 assert.ok(stories.affairs.some(s=>!s.scenes[0].some(([a])=>a==='Chio Bu')));
 for (let seed=1; seed<=36; seed++) {
-  const s=M.newGame(names,seed,{afterHours:true,recentAffairs});
-  const starter=M.newGame(names,seed,{starter:true});
+  const s=M.newGame(names,seed,{afterHours:true,recentAffairs,loyalWin:5});
+  const starter=M.newGame(names,seed,{starter:true,loyalWin:5});
   const script=stories.affairs[s.affair];
   assert.ok(['Dinobu','Cleaner Aunty','Kak HR'].includes(script.lover));
   assert.ok(script.scenes[0].length >= 2);

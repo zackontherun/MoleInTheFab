@@ -225,7 +225,7 @@
       const adult = screen === 'game' ? curView()?.adult : screen!=='home' && afterHours();
       openSheet(`<h2>${adult ? 'After Hours · 18+' : 'How to play'}</h2>
         ${screen==='home'?'<button class="go big" id="learn">Learn in one round<small>Try both sides of a theft</small></button>':''}
-        <p><b>Loyal Employees</b> win with 5 deliveries. <b>Spies</b> win by smuggling ${screen === 'game' ? `<b>${curView().spyWin}</b> shipments` : 'enough shipments'} to China first.${screen === 'game' ? '' : ` They need ${M.SPY_WIN[6]} with 6 players, ${M.SPY_WIN[5]} with 5 or 8, and ${M.SPY_WIN[7]} with 7, 9 or 10.`}</p>
+        <p><b>Loyal Employees</b> win by delivering enough orders. <b>Spies</b> win by smuggling enough shipments to China first.${screen === 'game' ? ` In this match that’s <b>${curView().loyalWin} deliveries</b> against <b>${curView().spyWin} thefts</b>.` : ' The scoreboard shows how many each side needs. It changes with the number of players to keep the race even.'}</p>
         <ol class="steps">
           <li><b>Pick two.</b> The leader chooses a teammate. Vote to approve the pair. If they lack a majority, the next leader picks.${screen !== 'game' || curView()?.runoff ? ' After two rejections, choose between the last pair and a new pair. A tie picks the new pair.' : ''}</li>
           <li><b>Send the chips.</b> Both decide in private. Loyal players always deliver. Spies know each other and can deliver to earn trust. One Spy can steal the whole shipment.</li>
@@ -922,8 +922,8 @@
     const pwText = powers ? Object.keys(powers).filter(k => powers[k]).map(k => `${k}: ${POWER_TXT[powers[k]]}`).join(', ') : '';
     return `<div class="${cls}"><strong>${name}</strong><b>${n}/${goal}</b><span aria-hidden="true">${pips}</span>${pwText ? `<small class="ng-sr">Powers at ${esc(pwText)}</small>` : ''}</div>`;
   }
-  function starterScore(launches, leaks, goal = 5) {
-    return `<section class="race">${raceTrack(launches, 'Delivered', 'launch')}${raceTrack(leaks, 'Smuggled', 'leak', null, goal)}</section>`;
+  function starterScore(launches, leaks, goal = 5, loyalGoal = 5) {
+    return `<section class="race">${raceTrack(launches, 'Delivered', 'launch', null, loyalGoal)}${raceTrack(leaks, 'Smuggled', 'leak', null, goal)}</section>`;
   }
   function starterRole(v, me) {
     const loyal = me.role === 'eng';
@@ -932,7 +932,7 @@
       <div class="rArt">${av(v.players[me.seat].av)}</div>
       <b>${esc(nm(v, me.seat))}, you’re a</b>
       <h2>${loyal ? 'Loyal Employee' : 'Spy'}</h2>
-      <p>${loyal ? `Get <b>5 orders</b> to their customers before the Spies steal <b>${v.spyWin}</b>. You always deliver, so choose a teammate you trust.` : `Smuggle <b>${v.spyWin} shipments to China</b> with your fellow Spies. You can also deliver an order to gain trust.`}</p>
+      <p>${loyal ? `Get <b>${v.loyalWin} orders</b> to their customers before the Spies steal <b>${v.spyWin}</b>. You always deliver, so choose a teammate you trust.` : `Smuggle <b>${v.spyWin} shipments to China</b> with your fellow Spies. You can also deliver an order to gain trust.`}</p>
       ${allies ? `<div class="knows"><b>Fellow Spies</b>${allies}</div>` : `<p class="small">There are ${v.n - M.ROLE_COUNTS[v.n][0]} hidden Spies. Only they can steal a shipment.</p>`}
     </div>`;
   }
@@ -1022,7 +1022,7 @@
   }
   function receipt(v) {
     const stolen=v.ship.kind==='leak';
-    const spyPoint=v.leaks===v.spyWin-1, loyalPoint=v.launches===4;
+    const spyPoint=v.leaks===v.spyWin-1, loyalPoint=v.launches===v.loyalWin-1;
     const outcome=stolen?'Smuggled':'Delivered';
     const line=loyalPoint && spyPoint ? `${v.launches}–${v.leaks}. The next order decides the game.` :
       loyalPoint || spyPoint ? (spyPoint?'One more theft and the Spies win.':'One more delivery and the Loyal Employees win.') :
@@ -1038,7 +1038,7 @@
   function caseSummary(v) {
     const last=v.projects.at(-1);
     const lines=[];
-    if(last && (v.launches===5 || v.leaks===v.spyWin)){
+    if(last && (v.launches===v.loyalWin || v.leaks===v.spyWin)){
       const names=ids=>ids.map(i=>nm(v,i)).join(' and ');
       if(last.kind==='leak'){
         lines.push(`${names(last.saboteurs)} stole the final shipment.`);
@@ -1266,7 +1266,7 @@
   }
 
   function tracksHtml(v) {
-    if (v.direct) return starterScore(v.launches, v.leaks, v.spyWin);
+    if (v.direct) return starterScore(v.launches, v.leaks, v.spyWin, v.loyalWin);
     return `<section class="race classic">${raceTrack(v.launches, 'Launches', 'launch', M.POWERS.launch)}${raceTrack(v.leaks, 'Secrets in China', 'leak', M.POWERS.leak)}</section>
       <div class="meta ng-meta"><span>Deadlock <i class="${v.grid >= 1 ? 'on' : ''}"></i><i class="${v.grid >= 2 ? 'on' : ''}"></i><i class="${v.grid >= 3 ? 'on' : ''}"></i></span><span>${v.deckLeft} files in the pile</span>${v.leaks >= 3 ? '<span class="warn">Fixer danger zone</span>' : ''}</div>`;
   }
@@ -1574,7 +1574,7 @@
     return `<main class="game ed-${edKey(v)} ph-${esc(v.phase)}${COMPACT.includes(v.phase) ? ' ng-compact' : ''}${v.direct ? ' simple' : ''}${(MODE === 'local' ? S?.botMode : v.players.some(p => p.bot)) ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>${v.phase === 'over' ? 'Final' : v.direct ? (v.phase === 'roles' ? 'Your role' : `Order ${Math.max(1,v.projects.length + (['result','inquiry','inquired'].includes(v.phase) ? 0 : 1))}`) : `Round ${Math.max(1,v.nom)}`}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' && (v.phase !== 'roles' || roleFlip) ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
       ${v.phase === 'over' ? '' : tracksHtml(v)}${v.phase === 'over' || (v.direct && v.phase === 'roles') ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Dex’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
       ${NET?.host && v.players.some((p,i)=>!p.out && !v.online[i]) ? '<button class="link offline" id="connections">Someone is offline · Manage players</button>' : ''}
-      ${v.direct && v.launches===4 && v.leaks===v.spyWin-1 && ['nominate','vote','voted','play'].includes(v.phase)?'<div class="matchPoint">'+v.launches+'–'+v.leaks+' · This order decides the game</div>':''}${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
+      ${v.direct && v.launches===v.loyalWin-1 && v.leaks===v.spyWin-1 && ['nominate','vote','voted','play'].includes(v.phase)?'<div class="matchPoint">'+v.launches+'–'+v.leaks+' · This order decides the game</div>':''}${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
   }
 
   // ---------- "Why it matters" tips during a real game ----------
@@ -1624,8 +1624,8 @@
     switch (T.k) {
       case 0:
         body = `<div class="say"><div class="rArt">${Art.role('eng')}</div><h2>You’re a Loyal Employee</h2>
-          <p>Your company sells AI chips. Deliver <b>5 orders</b> before the Spies smuggle <b>${M.SPY_WIN[5]} shipments to China</b>.</p>
-          <p>You’re the team leader. Pick someone to handle this order with you.</p><p class="small">The Spies’ target changes with the number of players. This is a table of 5.</p></div>
+          <p>Your company sells AI chips. Deliver <b>${M.LOYAL_WIN[5]} orders</b> before the Spies smuggle <b>${M.SPY_WIN[5]} shipments to China</b>.</p>
+          <p>You’re the team leader. Pick someone to handle this order with you.</p><p class="small">The targets change with the number of players. This is a table of 5.</p></div>
           <div class="pickGrid sample">${pick(1)}${pick(2)}</div>`;
         break;
       case 1:
@@ -1675,7 +1675,7 @@
         break;
     }
     return `<main class="learn simple"><header class="bar"><button class="ghost sm" id="lback">${T.k ? '‹ Back' : '‹ Home'}</button><h2>Practice · ${T.k + 1}/9</h2><button class="ghost sm" id="lexit">Exit</button></header>
-      ${starterScore(T.k === 8 && !T.steal ? 1 : 0, T.k === 8 && T.steal ? 3 : T.k >= 5 ? 2 : T.k >= 3 ? 1 : 0, M.SPY_WIN[5])}
+      ${starterScore(T.k === 8 && !T.steal ? 1 : 0, T.k === 8 && T.steal ? 3 : T.k >= 5 ? 2 : T.k >= 3 ? 1 : 0, M.SPY_WIN[5], M.LOYAL_WIN[5])}
       ${T.k < 3 ? orderSlip(sample, 1) : ''}
       <section class="stage">${body}</section></main>`;
   }
@@ -2006,12 +2006,12 @@
     // Per size: new teammate, split up Spies, block Loyal pairs, steal.
     // Loyal bots: back a clean-looking pair, back a pair with a loss on record.
     const [freshRate, split, block, steal, trust, wary] = ({
-      5: [.62, .38, .70, .90, .67, .34],
-      6: [.70, .41, .76, .91, .80, .35],
-      7: [.62, .49, .57, .92, .79, .22],
-      8: [.57, .42, .46, .91, .75, .38],
-      9: [.73, .32, .36, .91, .71, .18],
-      10: [.40, .80, .72, .92, .78, .07],
+      5: [.83, .45, .46, .90, .67, .16],
+      6: [.54, .70, .41, .88, .75, .20],
+      7: [.70, .50, .60, .82, .67, .05],
+      8: [.83, .59, .64, .88, .73, .11],
+      9: [.56, .32, .74, .86, .83, .24],
+      10: [.62, .58, .64, .87, .63, .16],
     })[S.players.length];
     let did = false;
     const A = (seat, name, arg) => { if (!M.act(S, seat, name, arg)) did = true; };
@@ -2068,7 +2068,7 @@
       case 'play': if (S.direct) {
         for (const [key, i] of [['lead', S.lead], ['partner', S.partner]]) {
           if (!isBot(i) || S.plays[key] != null) continue;
-          const betray = spy(i) && (S.leaks === (S.spyWin || M.WIN) - 1 || S.launches === M.WIN - 1 || R() < steal);
+          const betray = spy(i) && (S.leaks === (S.spyWin || M.WIN) - 1 || S.launches === (S.loyalWin || M.WIN) - 1 || R() < steal);
           A(i, 'play', betray ? 1 : 0);
         }
         break;
@@ -2239,7 +2239,7 @@
   // Online relay: phones on 4G often can't link directly, so moves go through a free public
   // MQTT relay (like a normal game server). Two relays at once, so one being down doesn't stop a game.
   // The direct PeerJS link is only the last backup. Anyone who knows the room code could read the moves and names.
-  const APP_VER = '3.1.0';
+  const APP_VER = '3.2.0-preview';
   const RELAY_URL = 'wss://public.cloud.shiftr.io';
   const RELAY_URL2 = 'wss://broker.emqx.io:8084/mqtt';
   const RELAY_STALE = 120000;

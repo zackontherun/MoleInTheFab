@@ -70,7 +70,7 @@ function thinkGame(n, g, { named, spy, sharp, steal = .8 }, opts) {
       }
     } else if (S.phase === 'play') {
       const pair = [S.lead, S.partner], both = pair.every(isSpy);
-      pair.forEach((i, x) => { e = e || M.act(S, i, 'play', isSpy(i) && !(both && x) && (S.leaks >= (S.spyWin || M.WIN) - 1 || S.launches >= M.WIN - 1 || R() < steal) ? 1 : 0); });
+      pair.forEach((i, x) => { e = e || M.act(S, i, 'play', isSpy(i) && !(both && x) && (S.leaks >= (S.spyWin || M.WIN) - 1 || S.launches >= (S.loyalWin || M.WIN) - 1 || R() < steal) ? 1 : 0); });
       const stolen = S.projects.at(-1).kind === 'leak';
       for (const w of worlds) { const h = hits(w, pair); w.w *= stolen ? (h ? 1 : 0) : Math.pow(.25, h); }
       const sum = worlds.reduce((a, w) => a + w.w, 0); worlds.forEach(w => { w.w /= sum; });

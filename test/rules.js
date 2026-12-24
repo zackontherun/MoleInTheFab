@@ -13,6 +13,8 @@ for (const n of [5,6,7,8,9,10]) for (let seed=1; seed<=40; seed++) {
     for (const seat of [-1,...M.alive(s)]) {
       const v=M.viewFor(s,seat);
       assert.equal(v.spyWin,M.SPY_WIN[n]);
+      assert.equal(v.loyalWin,M.LOYAL_WIN[n]);
+      assert.ok(v.order?.customer);
       assert.ok(v.ballots.every(b=>!Object.keys(b.votes).length && b.backs+b.blocks===n),'ballot names leaked');
       assert.ok(!v.voteShown || !Object.keys(v.voteShown.votes).length);
       assert.ok(!v.inqShown || !Object.keys(v.inqShown.votes).length);
@@ -29,13 +31,13 @@ for (const n of [5,6,7,8,9,10]) for (let seed=1; seed<=40; seed++) {
     else ok(s,0,'cont');
   }
   assert.equal(s.winner,s.leaks===M.SPY_WIN[n]?'spy':'eng');
-  assert.equal(s.winner==='eng',s.launches===5);
+  assert.equal(s.winner==='eng',s.launches===M.LOYAL_WIN[n]);
   const v=M.viewFor(s,-1);
   assert.ok(v.ballots.every(b=>Object.keys(b.votes).length===n),'names come out at the end');
 }
 { // a match saved before 3.1 finishes under its old rules
   const s=M.newGame(names(6),3,{starter:true});
-  delete s.spyWin; delete s.secretVotes;
+  delete s.spyWin; delete s.loyalWin; delete s.secretVotes;
   all(s,'seen'); ok(s,s.lead,'nominate',M.partnerChoices(s)[0]); all(s,'vote',true);
   assert.equal(Object.keys(M.viewFor(s,-1).voteShown.votes).length,6);
   assert.equal(M.viewFor(s,-1).spyWin,5);

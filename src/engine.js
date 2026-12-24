@@ -5,8 +5,8 @@
 
   const ROLE_COUNTS = { 5: [3, 1], 6: [4, 1], 7: [4, 2], 8: [5, 2], 9: [5, 3], 10: [6, 3] }; // [engineers, moles] + 1 Fixer
   const MIN = 5, MAX = 10, WIN = 5, DEADLOCK = 3, DECK_CLEAN = 11, DECK_LEAK = 9;
-  // Thefts the Spies need in chip sales, by table size. Loyal players always need WIN deliveries.
-  // Tuned with test/balance.js: small and even tables have few Spies for their size and rarely reach five.
+  // Points each side needs in chip sales, by table size. Tuned with test/balance.js towards an even race.
+  const LOYAL_WIN = { 5: 6, 6: 6, 7: 6, 8: 6, 9: 4, 10: 5 };
   const SPY_WIN = { 5: 4, 6: 3, 7: 5, 8: 4, 9: 5, 10: 5 };
   const SUSPEND_FOR = 2; // missed rounds
   const stories = typeof module !== 'undefined' && module.exports ? require('./afterhours.js') : root.AfterHours;
@@ -66,7 +66,8 @@
       S.ballots = [];
       S.blocks = 0;
       S.runoff = opts.runoff !== false;
-      // Matches saved before 3.1 have neither of these and finish under their old rules.
+      // Matches saved by earlier versions lack some of these and finish under their old rules.
+      S.loyalWin = opts.loyalWin || LOYAL_WIN[n];
       S.spyWin = opts.spyWin || SPY_WIN[n];
       S.secretVotes = opts.secretVotes !== false; // the table sees the count, names come out at the end
       // A separate roll keeps the story independent of the deal and the stream of game actions.
@@ -88,8 +89,8 @@
     if (S.missionsOn) { const ms = shuffle(S, MISSIONS.map((m, i) => i)); S.players.forEach((p, i) => { p.mission = ms[i % ms.length]; }); }
     if (direct) {
       // A rejected team leaves the same order pending. Neither price nor chat affects play.
-      S.orders = shuffle(S, stories.orders.map((_, i) => i)).slice(0, WIN * 2 - 1);
-      S.log.push(`${e} Loyal Employees and ${n - e} Spies. ${WIN} deliveries or ${S.spyWin} thefts wins.`);
+      S.orders = shuffle(S, stories.orders.map((_, i) => i)).slice(0, S.loyalWin + S.spyWin - 1);
+      S.log.push(`${e} Loyal Employees and ${n - e} Spies. ${S.loyalWin} deliveries or ${S.spyWin} thefts wins.`);
     } else S.log.push('The board meets. Somebody in this room is selling chip secrets to China.');
     return S;
   }
@@ -97,7 +98,8 @@
   const alive = (S) => S.players.map((p, i) => i).filter((i) => !S.players[i].out);
   const suspended = (S, i) => S.susp[i] != null && S.nom < S.susp[i];
   const spyGoal = (S) => S.spyWin || WIN;
-  const COUNT = { 3: 'Three', 4: 'Four', 5: 'Five' };
+  const loyalGoal = (S) => S.loyalWin || WIN;
+  const COUNT = { 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six' };
   const isSpy = (role) => role === 'mole' || role === 'fixer';
   const fixerOf = (S) => S.players.findIndex((p) => p.role === 'fixer');
 
@@ -482,7 +484,7 @@
     if (leak) for (const i of alive(S)) if (S.votes[i]) S.players[i].st.leakBacked++;
     S.log.push(`Order ${S.projects.length} · ${S.players[lead].name} + ${S.players[partner].name} · ${order.customer} · ${leak ? 'Stolen' : 'Delivered'}`);
     S.phase = 'result';
-    if (S.launches >= WIN) endGame(S, 'eng', 'Five customers got their chips. The Spies are out of a job.');
+    if (S.launches >= loyalGoal(S)) endGame(S, 'eng', COUNT[loyalGoal(S)] + ' customers got their chips. The Spies are out of a job.');
     else if (S.leaks >= spyGoal(S)) endGame(S, 'spy', COUNT[spyGoal(S)] + ' shipments smuggled to China. HR is going to need a bigger meeting room.');
   }
 
@@ -879,12 +881,12 @@
       starter: !!S.starter,
       direct: !!S.direct,
       ballots: S.ballots?.map(hush) || [], secretVotes: !!S.secretVotes,
-      spyWin: spyGoal(S), blocks: S.blocks || 0,
+      spyWin: spyGoal(S), loyalWin: loyalGoal(S), blocks: S.blocks || 0,
       alternative: S.alternative?.slice(), runoff: !!S.runoff,
       adult: !!S.adult,
       // Only completed shipments release messages. Neither the script ID nor future replies are sent.
       gossip: S.adult && stories.affairs[S.affair]
-        ? stories.affairs[S.affair].scenes.slice(0, stories.beats(S.projects, over, spyGoal(S)))
+        ? stories.affairs[S.affair].scenes.slice(0, stories.beats(S.projects, over, spyGoal(S), loyalGoal(S)))
         : undefined,
       order: S.direct ? activeOrder(S) : undefined,
       projects: S.direct ? S.projects.map(({ round, lead, partner, kind, chat, saboteurs, witness }, index) =>
@@ -924,7 +926,7 @@
     return V;
   }
 
-  const api = { STMTS, STMT_TXT, MISSIONS, newGame, act, viewFor, alive, partnerChoices, knows, isSpy, ROLE_COUNTS, MIN, MAX, WIN, SPY_WIN, POWERS, DEADLOCK };
+  const api = { STMTS, STMT_TXT, MISSIONS, newGame, act, viewFor, alive, partnerChoices, knows, isSpy, ROLE_COUNTS, MIN, MAX, WIN, SPY_WIN, LOYAL_WIN, POWERS, DEADLOCK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Mole = api;
 })(typeof window !== 'undefined' ? window : globalThis);

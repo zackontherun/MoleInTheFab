@@ -75,7 +75,7 @@ for (const choice of [0,1]) {
   const s=game();
   const [a,b]=who(s,'mole');
   begin(s,a,b);
-  if (choice) s.leaks=4; else s.launches=4;
+  if (choice) s.leaks=4; else s.launches=M.LOYAL_WIN[6]-1;
   act(s,a,'play',choice); act(s,b,'play',choice);
   const v=M.viewFor(s,-1);
   assert.equal(v.winner,choice?'spy':'eng');
