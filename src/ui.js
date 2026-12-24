@@ -932,7 +932,7 @@
       <div class="rArt">${av(v.players[me.seat].av)}</div>
       <b>${esc(nm(v, me.seat))}, you’re a</b>
       <h2>${loyal ? 'Loyal Employee' : 'Spy'}</h2>
-      <p>${loyal ? `Get <b>5 orders</b> to their customers before the Spies steal <b>${v.spyWin}</b>. You always deliver, so choose a teammate you trust.` : 'Smuggle <b>${v.spyWin} shipments to China</b> with your fellow Spies. You can also deliver an order to gain trust.'}</p>
+      <p>${loyal ? `Get <b>5 orders</b> to their customers before the Spies steal <b>${v.spyWin}</b>. You always deliver, so choose a teammate you trust.` : `Smuggle <b>${v.spyWin} shipments to China</b> with your fellow Spies. You can also deliver an order to gain trust.`}</p>
       ${allies ? `<div class="knows"><b>Fellow Spies</b>${allies}</div>` : `<p class="small">There are ${v.n - M.ROLE_COUNTS[v.n][0]} hidden Spies. Only they can steal a shipment.</p>`}
     </div>`;
   }
@@ -1312,7 +1312,7 @@
   function tallyHtml(r) {
     const side = (n, cls, name) => `<div class="ng-tally__row ng-tally__row--${cls}"><b>${name}</b><span aria-hidden="true">${`<i>${cls === 'yes' ? '✓' : '✕'}</i>`.repeat(n)}</span><em>${n}</em></div>`;
     return `<div class="ng-tally">${side(r.backs, 'yes', 'For')}${side(r.blocks, 'no', r.final ? 'Other pair' : 'Against')}</div>
-      <p class="small ng-tally__note">Secret vote. You’ll see who voted for what when the game ends.</p>`;
+      <p class="small ng-tally__note">Secret vote. Names come out when the game ends.</p>`;
   }
   function stageHtml(v) {
     const bots = MODE === 'local' && S && S.botMode;
@@ -1379,7 +1379,7 @@
           const verdict = r.final ? (r.backs===r.blocks ? 'Tie · New pair wins' : r.swapped ? 'Previous pair wins' : 'New pair wins') : r.ok ? 'Pair approved' : 'Pair rejected';
           return `<div class="say ${r.ok?'goodT':'badT'}"><h2>${verdict}</h2>
             <p>${r.backs}–${r.blocks} · ${r.ok ? `${lead} and ${part} choose in private.` : v.blocks===1 && v.runoff ? 'Next vote decides between two pairs.' : 'Same order, next leader.'}</p></div>
-            ${heroItem(v, [L, P], r.ok ? [r.final ? 'Chosen' : 'Approved', 'good'] : ['Rejected', 'bad'], many(r))}
+            ${heroItem(v, [L, P], r.ok ? [r.final ? 'Chosen' : 'Approved', 'good'] : ['Rejected', 'bad'], v.secretVotes || many(r))}
             ${v.secretVotes ? tallyHtml(r) : `<div class="${chipsCls(r)}">${Object.entries(r.votes).map(([i,ok])=>`<span class="${ok?'yes':'no'}">${av(v.players[i].av)}${esc(nm(v,i))}<em>${ok?'For':r.final?'Other pair':'Against'}</em></span>`).join('')}</div>`}
             ${punchline(v)}<button class="go big" id="cont">${r.ok?'Handle shipment':'Pick a new pair'}</button>`;
         }

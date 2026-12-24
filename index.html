@@ -2698,11 +2698,11 @@ main.game.ng-compact .table:has(>.pl:nth-child(7))>.pl:nth-child(even) b::before
 .game>.stage>.fx-flip .fx-front>.roleCard{flex:1 1 auto;display:grid;align-content:center}
 
 /* secret ballots: the count, never the names */
-.ng-tally{display:grid;gap:8px;width:min(100%,340px);margin:12px auto 4px}
-.ng-tally__row{display:grid;grid-template-columns:88px 1fr 28px;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;text-align:left}
+.ng-tally{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(100%,340px);margin:12px auto 4px}
+.ng-tally__row{display:grid;grid-template-columns:1fr auto;align-content:start;align-items:center;gap:6px 8px;padding:8px 12px;border-radius:14px;text-align:left}
 .ng-tally__row b{font-size:14px}
-.ng-tally__row span{display:flex;flex-wrap:wrap;gap:4px}
-.ng-tally__row i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-style:normal;font-weight:900;line-height:1}
+.ng-tally__row span{grid-row:2;grid-column:1/-1;min-height:18px;display:flex;flex-wrap:wrap;gap:4px}
+.ng-tally__row i{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;font-size:11px;font-style:normal;font-weight:900;line-height:1}
 .ng-tally__row em{font-style:normal;font-weight:900;font-size:20px;text-align:right}
 .ng-tally__row--yes{background:rgba(62,224,161,.12);box-shadow:inset 0 0 0 1px rgba(62,224,161,.45)}
 .ng-tally__row--yes i{background:#3ee0a1;color:#03341f}
@@ -6418,7 +6418,7 @@ svg.ng-hrseal{display:block;aspect-ratio:1/1}
       <div class="rArt">${av(v.players[me.seat].av)}</div>
       <b>${esc(nm(v, me.seat))}, you’re a</b>
       <h2>${loyal ? 'Loyal Employee' : 'Spy'}</h2>
-      <p>${loyal ? `Get <b>5 orders</b> to their customers before the Spies steal <b>${v.spyWin}</b>. You always deliver, so choose a teammate you trust.` : 'Smuggle <b>${v.spyWin} shipments to China</b> with your fellow Spies. You can also deliver an order to gain trust.'}</p>
+      <p>${loyal ? `Get <b>5 orders</b> to their customers before the Spies steal <b>${v.spyWin}</b>. You always deliver, so choose a teammate you trust.` : `Smuggle <b>${v.spyWin} shipments to China</b> with your fellow Spies. You can also deliver an order to gain trust.`}</p>
       ${allies ? `<div class="knows"><b>Fellow Spies</b>${allies}</div>` : `<p class="small">There are ${v.n - M.ROLE_COUNTS[v.n][0]} hidden Spies. Only they can steal a shipment.</p>`}
     </div>`;
   }
@@ -6798,7 +6798,7 @@ svg.ng-hrseal{display:block;aspect-ratio:1/1}
   function tallyHtml(r) {
     const side = (n, cls, name) => `<div class="ng-tally__row ng-tally__row--${cls}"><b>${name}</b><span aria-hidden="true">${`<i>${cls === 'yes' ? '✓' : '✕'}</i>`.repeat(n)}</span><em>${n}</em></div>`;
     return `<div class="ng-tally">${side(r.backs, 'yes', 'For')}${side(r.blocks, 'no', r.final ? 'Other pair' : 'Against')}</div>
-      <p class="small ng-tally__note">Secret vote. You’ll see who voted for what when the game ends.</p>`;
+      <p class="small ng-tally__note">Secret vote. Names come out when the game ends.</p>`;
   }
   function stageHtml(v) {
     const bots = MODE === 'local' && S && S.botMode;
@@ -6865,7 +6865,7 @@ svg.ng-hrseal{display:block;aspect-ratio:1/1}
           const verdict = r.final ? (r.backs===r.blocks ? 'Tie · New pair wins' : r.swapped ? 'Previous pair wins' : 'New pair wins') : r.ok ? 'Pair approved' : 'Pair rejected';
           return `<div class="say ${r.ok?'goodT':'badT'}"><h2>${verdict}</h2>
             <p>${r.backs}–${r.blocks} · ${r.ok ? `${lead} and ${part} choose in private.` : v.blocks===1 && v.runoff ? 'Next vote decides between two pairs.' : 'Same order, next leader.'}</p></div>
-            ${heroItem(v, [L, P], r.ok ? [r.final ? 'Chosen' : 'Approved', 'good'] : ['Rejected', 'bad'], many(r))}
+            ${heroItem(v, [L, P], r.ok ? [r.final ? 'Chosen' : 'Approved', 'good'] : ['Rejected', 'bad'], v.secretVotes || many(r))}
             ${v.secretVotes ? tallyHtml(r) : `<div class="${chipsCls(r)}">${Object.entries(r.votes).map(([i,ok])=>`<span class="${ok?'yes':'no'}">${av(v.players[i].av)}${esc(nm(v,i))}<em>${ok?'For':r.final?'Other pair':'Against'}</em></span>`).join('')}</div>`}
             ${punchline(v)}<button class="go big" id="cont">${r.ok?'Handle shipment':'Pick a new pair'}</button>`;
         }
