@@ -124,7 +124,8 @@
       if (stopConfetti) stopConfetti();
       const cv = document.createElement('canvas');
       cv.className = 'fx-confetti'; cv.setAttribute('aria-hidden', 'true');
-      cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9000';
+      // behind the page content (#app sits at z-index 1) and above the backdrop scene; never takes a tap
+      cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0';
       document.body.appendChild(cv);
       const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
       cv.width = W * dpr; cv.height = H * dpr;
@@ -189,7 +190,121 @@
 @keyframes fxFade{from{opacity:0;transform:translateY(8px)}}
 @keyframes fxPop{from{opacity:0;transform:scale(.55) translateY(6px)}}
 @keyframes fxPip{0%{transform:scale(.2);filter:brightness(2.4)}55%{transform:scale(1.6,2.2);filter:brightness(1.8)}100%{transform:none;filter:none}}
-@keyframes fxPulse{50%{box-shadow:0 0 0 8px #ffc77822}}`;
+@keyframes fxPulse{50%{box-shadow:0 0 0 8px #ffc77822}}
+#app{position:relative;z-index:1}
+.fx-confetti{z-index:0!important;pointer-events:none!important}
+.sheet>.x{z-index:60}
+.ng-sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* ---- game-over finale ---- */
+.ng-finale{position:relative;isolation:isolate;text-align:center;padding:6px 2px 4px;margin:0 0 8px;--fin-c:143,216,255;--fin-ink:#eef3f8}
+.ng-finale--loyal{--fin-c:62,224,161;--fin-ink:#c8ffe7}
+.ng-finale--spy{--fin-c:255,93,130;--fin-ink:#ffd0dc}
+.ng-finale::before{content:'';position:absolute;left:50%;top:-40px;width:min(460px,130%);height:380px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(var(--fin-c),.42),transparent);z-index:-1;pointer-events:none}
+.ng-finale__hero{position:relative;width:min(200px,54vw);aspect-ratio:1;margin:6px auto 14px;border-radius:26px;overflow:hidden;transform:rotate(-2.5deg);
+ box-shadow:0 0 0 2px #fff3d6,0 0 0 7px rgba(var(--fin-c),.55),0 28px 60px -14px rgba(0,0,0,.85),0 0 90px 14px rgba(var(--fin-c),.38)}
+.ng-finale__hero svg{display:block;width:100%;height:100%}
+.ng-finale__hero::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,rgba(255,240,205,.38) 48%,transparent 64%);transform:translateX(-130%);pointer-events:none}
+.ng-finale__tag{display:block;font:700 11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase;color:#ffc778}
+.ng-finale__title{font-family:QuarkDisplay,Georgia,serif;font-size:clamp(38px,11.5vw,52px);line-height:.98;letter-spacing:-.02em;margin:8px 0 8px;color:var(--fin-ink);text-shadow:0 0 34px rgba(var(--fin-c),.85),0 3px 0 rgba(0,0,0,.35)}
+.ng-finale__score{font-weight:700;font-size:15px;opacity:.92;margin:0 0 16px;font-variant-numeric:tabular-nums}
+.ng-finale__score i{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.55;vertical-align:middle;margin:0 9px}
+.ng-finale__spies{display:flex;justify-content:center;gap:10px;margin:10px 0 4px;perspective:1100px}
+.ng-finale__card{flex:0 1 112px;min-width:0;aspect-ratio:3/4.15;position:relative}
+.ng-finale__in{position:relative;width:100%;height:100%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .72s cubic-bezier(.3,1.25,.5,1)}
+.ng-finale__card.is-flipped .ng-finale__in{transform:rotateY(180deg)}
+.ng-finale__card.is-still .ng-finale__in{transition:none}
+.ng-finale__back,.ng-finale__face{position:absolute;inset:0;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.ng-finale__back{color:#ffc778;border:1.5px solid #ffc778;background:repeating-linear-gradient(45deg,rgba(255,199,120,.07) 0 6px,transparent 6px 12px),radial-gradient(circle at 50% 35%,#1d4d50,#09292b 72%);box-shadow:inset 0 0 0 5px #09292b,inset 0 0 0 6px rgba(255,199,120,.35),0 14px 28px -10px rgba(0,0,0,.8)}
+.ng-finale__back span{width:46px;height:46px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-weight:800;letter-spacing:.06em;font-size:16px}
+.ng-finale__back small{font:700 9px/1 ui-monospace,monospace;letter-spacing:.2em;text-transform:uppercase;opacity:.8}
+.ng-finale__face{transform:rotateY(180deg);padding:8px 6px 9px;color:#142f2e;background:linear-gradient(180deg,#fff7e2,#f0dfb8);box-shadow:0 0 0 2px #ffd0dc,0 0 0 5px rgba(var(--fin-c),.55),0 16px 32px -10px rgba(0,0,0,.85),0 0 34px rgba(255,93,130,.45)}
+.ng-finale__face svg{width:84%;height:auto;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px rgba(20,47,46,.18)}
+.ng-finale__face b{font-size:13px;line-height:1.1;max-width:100%;overflow-wrap:anywhere;color:#142f2e}
+.ng-finale__face em{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;background:#c4163f;color:#fff;border-radius:999px;padding:2px 8px}
+.ng-ending{text-align:center}
+@media (prefers-reduced-motion:no-preference){
+ .ng-finale__hero{animation:ngHero .9s cubic-bezier(.2,1.25,.35,1) both;animation-delay:var(--fin-t,0ms)}
+ .ng-finale:not(.is-settled) .ng-finale__hero::after{animation:ngSheen 1.6s .7s ease-in-out both}
+ .ng-finale__tag,.ng-finale__title,.ng-finale__score{animation:ngRise .6s cubic-bezier(.2,.8,.2,1) both}
+ .ng-finale__tag{animation-delay:calc(var(--fin-t,0ms) + 250ms)}
+ .ng-finale__title{animation-delay:calc(var(--fin-t,0ms) + 380ms)}
+ .ng-finale__score{animation-delay:calc(var(--fin-t,0ms) + 520ms)}
+ .ng-finale__card{animation:ngDeal .5s cubic-bezier(.2,1.3,.4,1) both;animation-delay:calc(var(--fin-t,0ms) + 620ms + var(--k,0) * 90ms)}
+}
+@keyframes ngHero{0%{opacity:0;transform:scale(.55) rotate(-10deg)}100%{opacity:1;transform:rotate(-2.5deg)}}
+@keyframes ngSheen{to{transform:translateX(130%)}}
+@keyframes ngRise{from{opacity:0;transform:translateY(14px)}}
+@keyframes ngDeal{from{opacity:0;transform:translateY(-26px) rotate(-6deg) scale(.9)}}
+
+/* ---- stamped files ---- */
+.ng-file{position:relative;display:grid;place-items:center;width:100%}
+.ng-file>svg{width:100%;max-width:90px;aspect-ratio:1;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+.ng-file .ng-stamp{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%) rotate(-14deg);font:800 12px/1 QuarkSans,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:4px 6px 3px;border:2.5px solid currentColor;border-radius:6px;background:rgba(255,255,255,.82);white-space:nowrap;pointer-events:none;z-index:2}
+.ng-file--clean .ng-stamp{color:#14995f}.ng-file--leak .ng-stamp{color:#d6173f}
+.ng-file--hidden>svg{filter:drop-shadow(0 6px 8px rgba(0,0,0,.45)) saturate(.8)}
+.mini .ng-file .ng-stamp{font-size:7.5px;letter-spacing:.04em;padding:2px 3px 1px;border-width:1.5px;border-radius:3px}
+@media (prefers-reduced-motion:no-preference){
+ .flip .ng-file .ng-stamp{animation:ngStampIn .42s cubic-bezier(.2,1.4,.4,1) both;animation-delay:.55s}
+ .flip:nth-child(2) .ng-file .ng-stamp{animation-delay:.9s}
+}
+@keyframes ngStampIn{0%{opacity:0;transform:translate(-50%,-50%) rotate(-24deg) scale(2.6)}60%{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(.9)}100%{transform:translate(-50%,-50%) rotate(-14deg) scale(1)}}
+
+/* ---- stamp vote buttons ---- */
+.ng-stampbtn{position:relative;--stamp:#ffc778}
+.ng-stampbtn--back{--stamp:#3ee0a1}.ng-stampbtn--block{--stamp:#ff5d82}
+.ng-stampbtn.is-slammed{animation:ngSlam .34s cubic-bezier(.2,.9,.3,1.3) both}
+.ng-stampbtn.is-slammed::after{content:'';position:absolute;inset:-3px;border-radius:inherit;border:3px solid var(--stamp);pointer-events:none;animation:ngRing .4s ease-out both}
+@keyframes ngSlam{0%{transform:scale(1)}30%{transform:scale(.88) rotate(-2deg);filter:brightness(1.5)}100%{transform:scale(1);filter:none}}
+@keyframes ngRing{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.18)}}
+
+/* ---- HR takeover ---- */
+.ng-takeover{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:24px;text-align:center;color:#fff3dc;cursor:pointer;overflow:hidden;
+ background:radial-gradient(120% 80% at 50% 38%,rgba(196,22,63,.62),rgba(10,6,14,.97) 72%),#0a0610;animation:ngTkIn .26s ease-out both}
+.ng-takeover::before{content:'';position:absolute;inset:-50%;background:repeating-linear-gradient(-45deg,rgba(255,209,102,.07) 0 22px,transparent 22px 44px);pointer-events:none}
+.ng-takeover::after{content:'';position:absolute;top:0;bottom:0;width:60%;left:-60%;background:radial-gradient(closest-side,rgba(255,60,100,.45),transparent);pointer-events:none}
+.ng-takeover__in{position:relative;max-width:420px}
+.ng-takeover__face svg{width:118px;height:118px;border-radius:50%;box-shadow:0 0 0 3px #ffd0dc,0 0 0 8px rgba(255,93,130,.6),0 0 70px 14px rgba(255,93,130,.55)}
+.ng-takeover__kicker{display:block;margin-top:20px;font:700 12px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.24em;text-transform:uppercase;color:#ffc778}
+.ng-takeover__title{font-family:QuarkDisplay,Georgia,serif;font-size:clamp(40px,12.5vw,60px);line-height:.96;letter-spacing:-.02em;margin:10px 0 14px;color:#fff;text-shadow:0 0 34px rgba(255,93,130,.95),0 4px 0 #5a0d22}
+.ng-takeover__sub{font-size:17px;line-height:1.35;max-width:30ch;margin:0 auto;opacity:.94}
+.ng-takeover__skip{display:block;margin-top:28px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.55}
+.ng-takeover.is-leaving{animation:ngTkOut .26s ease-in both}
+.ng-takeover--quick,.ng-takeover--quick.is-leaving{animation:fxFade .15s ease-out both}
+.ng-takeover--quick.is-leaving{animation-direction:reverse}
+@media (prefers-reduced-motion:no-preference){
+ .ng-takeover:not(.ng-takeover--quick)::after{animation:ngSiren 1.1s ease-in-out infinite}
+ .ng-takeover:not(.ng-takeover--quick) .ng-takeover__face{animation:ngTkFace .55s cubic-bezier(.2,1.5,.4,1) both}
+ .ng-takeover:not(.ng-takeover--quick) .ng-takeover__title{animation:ngTkTitle .5s .12s cubic-bezier(.2,1.2,.3,1) both}
+ .ng-takeover:not(.ng-takeover--quick) .ng-takeover__sub,.ng-takeover:not(.ng-takeover--quick) .ng-takeover__kicker{animation:ngRise .45s .25s ease-out both}
+}
+@keyframes ngTkIn{from{opacity:0}}
+@keyframes ngTkOut{to{opacity:0;transform:scale(1.04)}}
+@keyframes ngSiren{0%{left:-60%}100%{left:100%}}
+@keyframes ngTkFace{0%{opacity:0;transform:scale(.4) rotate(-12deg)}100%{opacity:1;transform:none}}
+@keyframes ngTkTitle{0%{opacity:0;transform:scale(1.5);letter-spacing:.08em;filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
+
+/* ---- one scoreboard, status on the avatar ---- */
+.race i.ng-pw{position:relative;overflow:visible}
+.race i.ng-pw svg{position:absolute;left:50%;top:50%;width:17px;height:17px;padding:2.5px;box-sizing:border-box;transform:translate(-50%,-50%);color:#ffe3a0;background:#0d1626;border-radius:50%;box-shadow:0 0 0 1px rgba(255,199,120,.55)}
+.race i.ng-pw.filled svg{color:#0d1626;background:#ffe3a0}
+.ng-meta{margin:-4px 4px 10px;justify-content:center}
+.pl .ng-badge{position:absolute;top:31px;left:calc(50% + 11px);width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;z-index:2;color:#0b1220;background:#e9eef5;box-shadow:0 0 0 2px #0a1220,0 2px 6px rgba(0,0,0,.5)}
+.pl .ng-badge--alt{left:auto;right:calc(50% + 11px)}
+.pl .ng-badge svg{width:12px;height:12px}
+.pl .ng-badge span{font:800 11px/1 QuarkSans,system-ui,sans-serif}
+.table.many .pl .ng-badge{top:24px;left:calc(50% + 8px);width:18px;height:18px}
+.table.many .pl .ng-badge--alt{left:auto;right:calc(50% + 8px)}
+.ng-badge--lead{background:linear-gradient(180deg,#ffe7ad,#f2b54a)!important;color:#3a2a00!important}
+.ng-badge--team{background:linear-gradient(180deg,#c9fff4,#5eead4)!important;color:#033a33!important}
+.ng-badge--suspended{background:#c9b8ff!important;color:#1e0b57!important}
+.ng-badge--out{background:#5b6472!important;color:#eef3f8!important}
+.ng-badge--mail{background:#ffd88a!important;color:#4a2f00!important}
+.ng-badge--off{background:#ff8aa4!important;color:#3d0716!important}
+.pl.ng-ring--team>svg{box-shadow:0 0 0 2px #e6fffb,0 0 0 4px #5eead4,0 0 18px 2px rgba(94,234,212,.5)}
+.pl.ng-ring--suspended>svg{box-shadow:0 0 0 2px #c9b8ff,0 0 0 4px rgba(201,184,255,.35);filter:saturate(.55)}
+.pl.ng-ring--out>svg{box-shadow:0 0 0 2px #5b6472}
+`;
     const s = document.createElement('style'); s.id = 'fx-style'; s.textContent = css;
     // first in <head>, so the base styles and theme.css can restyle any of it
     const h = document.head || document.documentElement; h.insertBefore(s, h.firstChild);

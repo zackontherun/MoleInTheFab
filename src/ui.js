@@ -35,6 +35,8 @@
   }
   const prefs = store.get(PREFS, {});
   const savePrefs = () => store.set(PREFS, prefs);
+  // Tips are on for a first game. Once a game has been finished on this phone they default to off; the Menu toggle always wins.
+  const tipsOn = () => prefs.tips === true || (prefs.tips !== false && !prefs.finished);
   const CEO = window.AfterHours.ceo, CO = 'Quarkwell Chips';
 
   // Mode is fixed when a game is dealt. Old saved games keep their original rules.
@@ -171,11 +173,12 @@
     closeSheet();
     const w = document.createElement('div');
     w.className = 'veil'; w.id = 'veil';
-    w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${opt.noX ? '' : '<button class="x" id="sx" aria-label="Close">×</button>'}${html}</div>`;
+    w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true">${html}${opt.noX ? '' : '<button class="x" id="sx" aria-label="Close" style="z-index:60">×</button>'}</div>`;
     document.body.appendChild(w);
     sheetOpen = true;
     const close = () => { closeSheet(); if (opt.onClose) opt.onClose(); };
-    if (!opt.noX) $('#sx', w).onclick = close;
+    // the × goes last in the sheet (and on top), so a card or an animation inside can never cover it
+    if (!opt.noX) $('#sx', w).onclick = (e) => { e.stopPropagation(); close(); };
     w.addEventListener('click', (e) => { if (e.target === w && !opt.stay) close(); });
     if (bind) bind(w.firstElementChild, close);
   }
@@ -292,6 +295,8 @@
     if (same && a.querySelector('.game')) a.querySelector('.game').classList.add('noReplay');
     bindScreen();
     fxAfterRender(view);
+    finaleSchedule();
+    if (view && view.phase === 'over' && !prefs.finished) { prefs.finished = 1; savePrefs(); }
     if(!keepScroll) window.scrollTo(0,same && ['vote','inquiry','result','over'].includes(view.phase) ? oldTop : 0);
     keepScroll = false;
     scheduleBots();
@@ -324,8 +329,8 @@
         break;
       }
       case 'result': fx(F => { const leak = v.ship && v.ship.kind === 'leak'; F.sound(leak ? 'smuggle' : 'deliver'); F.haptic(leak ? 'error' : 'success'); }); break;
-      case 'hr': fx(F => { F.sound('alarm'); F.haptic('alarm'); }); break;
-      case 'inquiry': fx(F => { if (was === 'hr') F.sound('vote'); else { F.sound('alarm'); F.haptic('alarm'); } }); break;
+      case 'hr': fx(F => { F.sound('alarm'); F.haptic('alarm'); }); if (was) takeover(v); break;
+      case 'inquiry': fx(F => { if (was === 'hr') F.sound('vote'); else { F.sound('alarm'); F.haptic('alarm'); } }); if (v.direct && was && was !== 'inquiry') takeover(v); break;
       case 'inquired': fx(F => F.sound(v.inqShown && v.inqShown.who != null ? 'reject' : 'turn')); break;
       case 'fired': fx(F => { F.sound('reject'); F.haptic('error'); }); break;
       case 'power': fx(F => F.sound('reveal')); break;
@@ -343,7 +348,8 @@
   function fxMoodFor(v) {
     if (!v) return 'calm';
     if (v.phase === 'over') return 'over';
-    if (['vote', 'hr', 'inquiry', 'receipt'].includes(v.phase)) return 'tense';
+    if (v.phase === 'hr') return 'hr';
+    if (['vote', 'inquiry', 'receipt'].includes(v.phase)) return 'tense';
     if (v.phase === 'result' && v.ship) return v.ship.kind === 'leak' ? 'spy' : 'loyal';
     return 'calm';
   }
@@ -359,7 +365,7 @@
         fxKey = key; fxAt = now; fxPip = [];
         fxTimers.forEach(clearTimeout); fxTimers = [];
         if (v && sameGame) {
-          const sel = v.direct ? (k, n) => `.race .${k} span i:nth-child(${n})` : (k, n) => `.tracks .track:nth-child(${k === 'launch' ? 1 : 2}) .slot:nth-child(${n})`;
+          const sel = (k, n) => `.race .${k} span i:nth-child(${n})`;
           if (v.launches > prev.launches) fxPip.push(sel('launch', v.launches));
           if (v.leaks > prev.leaks) fxPip.push(sel('leak', v.leaks));
         }
@@ -380,6 +386,75 @@
       if (votes && v && v.phase === 'voted') { add(votes, 'fx-stagger'); [...votes.children].forEach((el, i) => el.style.setProperty('--fx-i', i)); }
       fxPip.forEach(sel => add($(sel, a), 'fx-pip'));
     } catch (e) { /* effects must never break the game */ }
+  }
+  // "HR has entered the chat": a full-screen takeover for about 1.6 s on a real phase change. Tap to skip.
+  function takeover(v) {
+    try {
+      const old = document.querySelector('.ng-takeover'); if (old) old.remove();
+      const quick = !!(window.FX && window.FX.reduced());
+      const sh = v.direct ? { lead: v.lead, partner: v.partner } : (v.ship || {});
+      const pair = sh.lead != null && sh.partner != null ? `${esc(nm(v, sh.lead))} and ${esc(nm(v, sh.partner))}` : '';
+      const d = document.createElement('div');
+      d.className = 'ng-takeover' + (quick ? ' ng-takeover--quick' : '');
+      d.setAttribute('role', 'status'); d.setAttribute('aria-live', 'assertive');
+      d.innerHTML = `<div class="ng-takeover__in"><div class="ng-takeover__face">${Art.avatar(7, true)}</div>
+        <span class="ng-takeover__kicker">${esc(CO)} · HR</span>
+        <h2 class="ng-takeover__title">HR has entered the chat</h2>
+        <p class="ng-takeover__sub">${pair ? `${pair}, ${v.direct ? 'explain where the chips went.' : 'HR wants your statements.'}` : 'Everyone, stay where you are.'}</p>
+        <small class="ng-takeover__skip">Tap to skip</small></div>`;
+      let gone = false;
+      const done = () => { if (gone) return; gone = true; d.classList.add('is-leaving'); setTimeout(() => d.remove(), quick ? 150 : 260); };
+      d.addEventListener('click', (e) => { e.stopPropagation(); done(); });
+      document.body.appendChild(d);
+      setTimeout(done, quick ? 700 : 1600);
+      try { if (window.Scene && window.Scene.pulse) window.Scene.pulse('bad'); } catch (e) { /* scene is optional */ }
+    } catch (e) { /* effects must never break the game */ }
+  }
+
+  // ---------- game-over finale: a painted hero, then the Spies flip face up one by one ----------
+  let finale = { key: '', at: 0 }, finaleTimers = [];
+  const FIN_FIRST = 1100, FIN_STEP = 650, FIN_FLIP = 720;
+  function finaleHtml(v) {
+    const spyWin = v.winner === 'spy';
+    const key = [v.players.map(p => p.name).join(','), (v.projects || []).length, v.nom, v.winner, v.why].join('|');
+    if (finale.key !== key) finale = { key, at: Date.now() };
+    const quick = !!(window.FX && window.FX.reduced());
+    const t = Date.now() - finale.at;
+    const tile = spyWin ? 3 : 2; // staff.webp row 4: painted chip (loyal) and fedora with sunglasses (spies)
+    const spies = v.players.map((p, i) => ({ p, i })).filter(x => M.isSpy(x.p.role));
+    const title = v.direct ? caseSummary(v).title : spyWin ? 'Spies win!' : v.winner === 'eng' ? 'Loyal Employees win!' : 'Game over';
+    const cards = spies.map((x, k) => {
+      const at = FIN_FIRST + k * FIN_STEP;
+      const up = quick || t >= at;
+      const now = up && (quick || t >= at + FIN_FLIP);
+      const role = ROLE[x.p.role] ? ROLE[x.p.role].name : 'Spy';
+      return `<div class="ng-finale__card${up ? ' is-flipped' : ''}${now ? ' is-still' : ''}" data-k="${k}" data-at="${at}" style="--k:${k}">
+        <div class="ng-finale__in"><div class="ng-finale__back" aria-hidden="true"><span>QW</span><small>Classified</small></div>
+        <div class="ng-finale__face">${av(x.p.av)}<b>${esc(x.p.name)}</b><em>${esc(role)}</em></div></div></div>`;
+    }).join('');
+    return `<section class="ng-finale ng-finale--${spyWin ? 'spy' : 'loyal'}${t > 2600 || quick ? ' is-settled' : ''}" style="--fin-t:${-Math.min(t, 4000)}ms">
+      <div class="ng-finale__hero" aria-hidden="true"><svg viewBox="${tile * 40 + .4} 120.4 39.2 39.2"><use href="#castFaces"/></svg></div>
+      <span class="ng-finale__tag">Case closed · ${v.direct ? `${v.projects.length} orders` : `Round ${Math.max(1, v.nom)}`}</span>
+      <h2 class="ng-finale__title">${esc(title)}</h2>
+      <div class="ng-finale__score">${v.launches} ${v.direct ? 'delivered' : 'launches'} <i></i> ${v.leaks} ${v.direct ? 'smuggled' : 'leaked'}</div>
+      <div class="eyebrow">The Spies</div>
+      <div class="ng-finale__spies">${cards}</div>
+    </section>`;
+  }
+  // flip whichever cards are still face down when their moment comes; survives re-renders
+  function finaleSchedule() {
+    finaleTimers.forEach(clearTimeout); finaleTimers = [];
+    const a = app(); if (!a) return;
+    a.querySelectorAll('.ng-finale__card:not(.is-flipped)').forEach((c) => {
+      const k = c.dataset.k, wait = finale.at + (+c.dataset.at) - Date.now();
+      finaleTimers.push(setTimeout(() => {
+        const el = app() && app().querySelector(`.ng-finale__card[data-k="${k}"]`);
+        if (!el || el.classList.contains('is-flipped')) return;
+        el.classList.add('is-flipped');
+        fx(F => { F.sound('reveal'); F.haptic('select'); });
+        try { if (window.Scene && window.Scene.pulse) window.Scene.pulse('bad'); } catch (e) { /* optional */ }
+      }, Math.max(0, wait)));
+    });
   }
 
   // Three staff badges use the same atlas as the table. Real player photos stay in the game.
@@ -632,10 +707,34 @@
     return `<section class="salesChat${v.adult ? ' adult' : ''}"><header>${bubbleIcon} Office chat <small>${v.adult ? 'After Hours · 18+' : 'Quarkwell Chips'}</small></header>
       ${lines.map(([author, line], i) => `<p class="${i%2 ? 'reply' : ''}"><b>${format(author)}</b> ${format(line)}</p>`).join('')}</section>`;
   }
+  // A Classic file as a stamped document. kind 'C' | 'L'; hidden = face down.
+  function fileArt(kind, hidden = false) {
+    if (hidden) return `<div class="ng-file ng-file--hidden">${Art.back()}</div>`;
+    const clean = kind === 'C';
+    return `<div class="ng-file ng-file--${clean ? 'clean' : 'leak'}">${Art.file(kind)}<b class="ng-stamp">${clean ? 'Clean' : 'Leaky'}</b></div>`;
+  }
+  const NG_ICON = {
+    lead: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 12.5 1.2 5l3.6 2.6L8 2.6l3.2 5L14.8 5 14 12.5z" fill="currentColor"/></svg>',
+    team: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.6" cy="5.4" r="2.6" fill="currentColor"/><circle cx="10.8" cy="5.4" r="2.6" fill="currentColor" opacity=".75"/><path d="M1 14q.4-4.6 4.6-4.6T10.2 14zM8 14q.4-4.6 2.8-4.6T15 14z" fill="currentColor"/></svg>',
+    out: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    suspended: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.8" height="10" rx="1" fill="currentColor"/><rect x="9.2" y="3" width="2.8" height="10" rx="1" fill="currentColor"/></svg>',
+    mail: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3.5" width="13" height="9" rx="1.6" fill="currentColor"/><path d="M2 4.5 8 9l6-4.5" stroke="#1a1206" stroke-width="1.3" fill="none"/></svg>',
+    off: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6.2q6-5 12 0M4.4 8.8q3.6-3 7.2 0" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="8" cy="12" r="1.5" fill="currentColor"/><path d="M2.5 2.5l11 11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    check: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.8" cy="6.8" r="4.2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M10 10l4 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    peek: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8q7-8 14 0-7 8-14 0z" fill="currentColor"/><circle cx="8" cy="8" r="2.4" fill="#0b1220"/></svg>',
+    fire: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="12" r="2.4" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="12" cy="12" r="2.4" stroke="currentColor" stroke-width="1.6" fill="none"/><path d="M5.6 10.4 12 1.5M10.4 10.4 4 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  };
+  // One scoreboard for every edition: two pip tracks. Classic marks its powers on the pips.
+  function raceTrack(n, name, cls, powers) {
+    const pips = Array.from({ length: 5 }, (_, i) => {
+      const pw = powers && powers[i + 1];
+      return `<i class="${i < n ? 'filled' : ''}${pw ? ` ng-pw ng-pw--${pw}` : ''}"${pw ? ` title="${esc(POWER_TXT[pw])}"` : ''}>${pw ? NG_ICON[pw] : ''}</i>`;
+    }).join('');
+    const pwText = powers ? Object.keys(powers).filter(k => powers[k]).map(k => `${k}: ${POWER_TXT[powers[k]]}`).join(', ') : '';
+    return `<div class="${cls}"><strong>${name}</strong><b>${n}/5</b><span aria-hidden="true">${pips}</span>${pwText ? `<small class="ng-sr">Powers at ${esc(pwText)}</small>` : ''}</div>`;
+  }
   function starterScore(launches, leaks) {
-    const track = (n, name, cls) => `<div class="${cls}"><strong>${name}</strong><b>${n}/5</b>
-      <span aria-hidden="true">${Array.from({length: 5}, (_, i) => `<i class="${i < n ? 'filled' : ''}"></i>`).join('')}</span></div>`;
-    return `<section class="race">${track(launches, 'Delivered', 'launch')}${track(leaks, 'Smuggled', 'leak')}</section>`;
+    return `<section class="race">${raceTrack(launches, 'Delivered', 'launch')}${raceTrack(leaks, 'Smuggled', 'leak')}</section>`;
   }
   function starterRole(v, me) {
     const loyal = me.role === 'eng';
@@ -657,7 +756,7 @@
       ${local ? '<button class="link" id="hide">Hide my screen</button>' : ''}`;
   }
   function hint(text) {
-    return prefs.tips === false || !text ? '' : `<p class="brief">${text}</p>`;
+    return !tipsOn() || !text ? '' : `<p class="brief">${text}</p>`;
   }
   function recordFor(v, seat, before = Infinity) {
     const games = v.projects.filter(r => r.round < before && [r.lead, r.partner].includes(seat));
@@ -768,12 +867,8 @@
     return {title:v.winner==='eng'?'Loyal Employees win':v.winner==='spy'?'Spies win':'Game over', lines};
   }
   function ending(v) {
-    const {title,lines}=caseSummary(v);
-    const spies=v.players.filter(p=>p.role==='mole');
-    return `<div class="ending ${v.winner==='eng'?'goodT':'badT'}"><span class="fileTag">Case closed · ${v.projects.length} orders</span>
-      <h2>${title}</h2><p>${esc(lines.slice(0,2).join(' '))}</p>
-      <div class="eyebrow">The Spies</div>
-      <div class="culprits">${spies.map((p,i)=>`<div style="--delay:${100+i*100}ms">${av(p.av)}<b>${esc(p.name)}</b></div>`).join('')}</div>
+    const {lines}=caseSummary(v);
+    return `${finaleHtml(v)}<div class="ending ng-ending ${v.winner==='eng'?'goodT':'badT'}"><p>${esc(lines.slice(0,2).join(' '))}</p>
       ${lines.length>2?`<p class="aside">${esc(lines[2])}</p>`:''}
       <button id="keepsake" class="ghost big">View match card</button></div>`;
   }
@@ -911,7 +1006,7 @@
       }
       case 'inquiry': {
         const mine = me?.myInq;
-        const btn = (id, name) => `<button class="${mine === id ? 'on' : ''}" data-iq="${id}">${name}</button>`;
+        const btn = (id, name) => `<button class="ng-stampbtn ng-stampbtn--${id === 'none' ? 'back' : 'block'} ${mine === id ? 'on' : ''}" data-iq="${id}">${name}</button>`;
         return `<div class="say"><span class="eyebrow">HR investigation</span><h2>Who should sit out?</h2></div>
           <div class="bub question">${Art.avatar(7,true)}<p><b>Kak HR</b>${hrQuestion(v)}</p></div>
           ${team.filter(i => (bots && i!==seat) || v.players[i].bot).map(i=>botDefence(v,i,i===L?P:L)).join('')}
@@ -932,29 +1027,25 @@
 
   function tracksHtml(v) {
     if (v.direct) return starterScore(v.launches, v.leaks);
-    const slot = (k, n, kind) => {
-      const pw = M.POWERS[kind === 'C' ? 'launch' : 'leak'][k];
-      const filled = k <= n;
-      return `<div class="slot ${filled ? 'on' : ''} ${kind === 'C' ? 'good' : 'bad'}">${filled ? Art.file(kind) : `<span>${k}</span>`}${pw ? `<em title="${esc(POWER_TXT[pw])}">${pw === 'check' ? '🔍' : pw === 'peek' ? '👀' : '✂️'}</em>` : ''}</div>`;
-    };
-    return `<section class="tracks">
-      <div class="track"><div class="tl">${Art.rocket()}<b>Launches</b><small>${v.launches}/5</small></div><div class="slots">${[1, 2, 3, 4, 5].map((k) => slot(k, v.launches, 'C')).join('')}</div></div>
-      <div class="track"><div class="tl">${Art.ship()}<b>Secrets in China</b><small>${v.leaks}/5</small></div><div class="slots">${[1, 2, 3, 4, 5].map((k) => slot(k, v.leaks, 'L')).join('')}</div></div>
-      <div class="meta"><span>Deadlock <i class="${v.grid >= 1 ? 'on' : ''}"></i><i class="${v.grid >= 2 ? 'on' : ''}"></i><i class="${v.grid >= 3 ? 'on' : ''}"></i></span><span>${v.deckLeft} files in the pile</span>${v.leaks >= 3 ? '<span class="warn">Fixer danger zone</span>' : ''}</div>
-    </section>`;
+    return `<section class="race classic">${raceTrack(v.launches, 'Launches', 'launch', M.POWERS.launch)}${raceTrack(v.leaks, 'Secrets in China', 'leak', M.POWERS.leak)}</section>
+      <div class="meta ng-meta"><span>Deadlock <i class="${v.grid >= 1 ? 'on' : ''}"></i><i class="${v.grid >= 2 ? 'on' : ''}"></i><i class="${v.grid >= 3 ? 'on' : ''}"></i></span><span>${v.deckLeft} files in the pile</span>${v.leaks >= 3 ? '<span class="warn">Fixer danger zone</span>' : ''}</div>`;
   }
   const picksLeft=(v,p)=>Math.max(0,p.returns-v.nom-(v.phase==='inquired'?1:0));
   function tableHtml(v) {
     return `<section class="table${v.players.length > 5 ? ' many n' + v.players.length : ''}">${v.players.map((p, i) => {
-      const tags = [];
-      if (i === v.lead && v.phase !== 'over') tags.push(`<em class="t lead">${v.direct ? 'Leader' : 'Lead'}</em>`);
-      if (i === v.partner && v.phase !== 'over') tags.push(`<em class="t part">${v.direct ? 'Teammate' : 'Partner'}</em>`);
-      if (v.mail && v.mail.clerks.includes(i) && ['mail', 'give', 'play', 'result', 'hr', 'inquiry', 'inquired'].includes(v.phase)) tags.push('<em class="t mail">Mailroom</em>');
-      if (p.susp) tags.push(`<em class="t susp">${v.direct ? `Out · ${picksLeft(v,p)} pick${picksLeft(v,p)===1?'':'s'}` : 'Suspended'}</em>`);
-      if (p.out) tags.push(`<em class="t out">${p.why === 'left' ? 'Left' : 'Fired'}</em>`);
-      if (v.online && !v.online[i] && !p.out) tags.push('<em class="t off">Offline</em>');
+      const st = []; // [kind, label]: shown as a ring and a corner badge on the avatar, read out by screen readers
+      if (i === v.lead && v.phase !== 'over') st.push(['lead', v.direct ? 'Leader' : 'Lead']);
+      if (i === v.partner && v.phase !== 'over') st.push(['team', v.direct ? 'Teammate' : 'Partner']);
+      if (p.susp) st.push(['suspended', v.direct ? `Out · ${picksLeft(v,p)} pick${picksLeft(v,p)===1?'':'s'}` : 'Suspended']);
+      if (p.out) st.push(['out', p.why === 'left' ? 'Left' : 'Fired']);
+      if (v.mail && v.mail.clerks.includes(i) && ['mail', 'give', 'play', 'result', 'hr', 'inquiry', 'inquired'].includes(v.phase)) st.push(['mail', 'Mailroom']);
+      if (v.online && !v.online[i] && !p.out) st.push(['off', 'Offline']);
+      const main = st.find(x => ['out', 'suspended', 'lead', 'team'].includes(x[0]));
+      const extra = st.find(x => x !== main && ['mail', 'off', 'team', 'lead'].includes(x[0]));
+      const badge = (x, pos) => `<i class="ng-badge ng-badge--${x[0]}${pos ? ' ng-badge--' + pos : ''}" role="img" aria-label="${esc(x[1])}">${x[0] === 'suspended' && v.direct ? `<span>${picksLeft(v,p)}</span>` : NG_ICON[x[0]]}</i>`;
+      const rings = st.filter(x => ['lead', 'team', 'out', 'suspended'].includes(x[0])).map(x => ' ng-ring--' + x[0]).join('');
       const done = (v.phase === 'receipt' && v.night.receipt.done.includes(i)) || (v.phase === 'vote' && v.voted.includes(i)) || (v.phase === 'inquiry' && v.inqd.includes(i)) || (v.phase === 'roles' && v.seen.includes(i));
-      return `<button type="button" class="pl ${p.out ? 'gone' : ''} ${i === v.lead && v.phase !== 'over' ? 'isLead' : ''}" data-p="${i}">${av(p.av)}${done ? '<i class="tick">✓</i>' : ''}<b>${esc(p.name)}</b>${tags.join('')}</button>`;
+      return `<button type="button" class="pl ${p.out ? 'gone' : ''} ${i === v.lead && v.phase !== 'over' ? 'isLead' : ''}${rings}" data-p="${i}">${av(p.av)}${done ? '<i class="tick">✓</i>' : ''}${main ? badge(main) : ''}${extra ? badge(extra, 'alt') : ''}<b>${esc(p.name)}</b></button>`;
     }).join('')}</section>`;
   }
 
@@ -1033,12 +1124,12 @@
           const entered = al.filter(i=>tallies[i]!=null).length;
           return `${head}<p class="small">${alt ? 'Thumbs up for new, down for previous.' : 'Show thumbs up or down together.'}</p>
             <button class="ghost big" id="allYes">${alt?'All choose new':'All approve'}<small>Tap any exception below</small></button>
-            <div class="tally">${al.map((i) => `<div class="trow">${av(v.players[i].av)}<b>${esc(nm(v, i))}</b><button class="yes ${tallies[i] === true ? 'on' : ''}" data-ty="${i}">${alt?"New":"Yes"}</button><button class="no ${tallies[i] === false ? 'on' : ''}" data-tn="${i}">${alt?"Prior":"No"}</button></div>`).join('')}</div>
+            <div class="tally">${al.map((i) => `<div class="trow">${av(v.players[i].av)}<b>${esc(nm(v, i))}</b><button class="yes ng-stampbtn ng-stampbtn--back ${tallies[i] === true ? 'on' : ''}" data-ty="${i}">${alt?"New":"Yes"}</button><button class="no ng-stampbtn ng-stampbtn--block ${tallies[i] === false ? 'on' : ''}" data-tn="${i}">${alt?"Prior":"No"}</button></div>`).join('')}</div>
             <button class="go big" id="reveal" ${all ? '' : 'disabled'}>Confirm · ${count} ${alt?'new':'yes'}, ${entered-count} ${alt?'previous':'no'}${all?'':` · ${al.length-entered} left`}</button>`;
         }
         if (v.players[mySeat] && v.players[mySeat].out) return `${head}<p class="wait">You're out, so you can't vote.</p>`;
         const mv = me && me.myVote;
-        return `${head}<div class="voteBtns"><button class="yes huge ${mv === true ? 'on' : ''}" data-v="1">${alt?pairNames(v,[L,P]):yes}</button><button class="no huge ${mv === false ? 'on' : ''}" data-v="0">${alt?pairNames(v,alt):no}</button></div>
+        return `${head}<div class="voteBtns"><button class="yes huge ng-stampbtn ng-stampbtn--back ${mv === true ? 'on' : ''}" data-v="1">${alt?pairNames(v,[L,P]):yes}</button><button class="no huge ng-stampbtn ng-stampbtn--block ${mv === false ? 'on' : ''}" data-v="0">${alt?pairNames(v,alt):no}</button></div>
           <p class="wait">${v.voted.length}/${v.players.filter((p) => !p.out).length} voted${mv != null ? '. You can still change your vote.' : ''}</p>`;
       }
       case 'voted': {
@@ -1062,7 +1153,7 @@
         if (amClerk && !done) {
           const n = me.mailCount;
           return `<div class="say mailroom"><h2>📦 Mailroom duty</h2><p>You signed for the 4 files going to ${lead}. Only you see this.</p></div>
-            <div class="mailCount"><div class="files four">${[0, 1, 2, 3].map((k) => `<div class="fileB mini">${Art.file(k < n ? 'L' : 'C')}</div>`).join('')}</div>
+            <div class="mailCount"><div class="files four">${[0, 1, 2, 3].map((k) => `<div class="fileB mini">${fileArt(k < n ? 'L' : 'C')}</div>`).join('')}</div>
             <b>${n === 0 ? 'No leaky files' : n === 1 ? '1 leaky file' : n + ' leaky files'}</b><span>came in, out of 4. You don't know which ones.</span></div>
             <p class="small">${cl.length > 1 ? 'Another player saw the same files. ' : ''}You can tell the table later, or lie about it.${local ? ' Remember the number before you hide it.' : ''}</p>
             <button class="go big" id="mailok">${local ? 'Got it, hide and pass on' : 'Got it'}</button>`;
@@ -1073,7 +1164,7 @@
         if (local || mySeat === L) {
           const sel = window.__giveSel || [];
           return `<div class="say"><h2>Your 4 files</h2><p>Tap 2 to pass to ${part}. You keep the other 2. Nobody else sees these.</p></div>
-            <div class="files">${me.four.map((c, i) => `<button class="fileB ${sel.includes(i) ? 'sel' : ''}" data-f="${i}">${Art.file(c)}<b>${c === 'C' ? 'Clean' : 'Leaky'}</b>${sel.includes(i) ? `<em>To ${part}</em>` : ''}</button>`).join('')}</div>
+            <div class="files">${me.four.map((c, i) => `<button class="fileB ${sel.includes(i) ? 'sel' : ''}" data-f="${i}">${fileArt(c)}${sel.includes(i) ? `<em>To ${part}</em>` : ''}</button>`).join('')}</div>
             <button class="go big" id="give" ${sel.length === 2 ? '' : 'disabled'}>Pass 2 files to ${part}</button>
             ${local ? '<button class="link" id="hide">Hide, not ready yet</button>' : ''}`;
         }
@@ -1084,7 +1175,7 @@
         if (mine && me.played == null) {
           const isLead = mySeat === L;
           return `<div class="say"><h2>Ship one file</h2><p>${isLead ? 'These are the 2 files you kept.' : `${lead} passed you these 2 files.`} The one you don't ship gets shredded.</p></div>
-            <div class="files two">${mine.map((c, i) => { const no = me.role === 'eng' && c === 'L' && mine.includes('C'); return `<button class="fileB ${no ? 'locked' : ''}" data-play="${i}" ${no ? 'disabled' : ''}>${Art.file(c)}<b>${c === 'C' ? 'Ship clean' : no ? 'Not allowed' : 'Ship leaky'}</b></button>`; }).join('')}</div>
+            <div class="files two">${mine.map((c, i) => { const no = me.role === 'eng' && c === 'L' && mine.includes('C'); return `<button class="fileB ${no ? 'locked' : ''}" data-play="${i}" ${no ? 'disabled' : ''}>${fileArt(c)}<b>${c === 'C' ? 'Ship clean' : no ? 'Not allowed' : 'Ship leaky'}</b></button>`; }).join('')}</div>
             <p class="small">${me.role === 'eng' ? 'You\'re a Loyal Employee: ship a clean file if you have one.' : 'You\'re a spy: a leak sends a secret to China, but people will be watching.'}</p>
             ${local ? '<button class="link" id="hide">Hide, not ready yet</button>' : ''}`;
         }
@@ -1092,7 +1183,7 @@
       }
       case 'result': case 'hr': case 'receipt': case 'inquiry': case 'inquired': {
         const sh = v.ship;
-        let html = `<div class="reveal ${sh.kind === 'clean' ? 'goodT' : 'badT'}"><div class="files show">${sh.cards.map((c, k) => `<div class="fileB flip" style="animation-delay:${k * 0.35}s">${Art.file(c)}</div>`).join('')}</div>
+        let html = `<div class="reveal ${sh.kind === 'clean' ? 'goodT' : 'badT'}"><div class="files show">${sh.cards.map((c, k) => `<div class="fileB flip" style="animation-delay:${k * 0.35}s">${fileArt(c)}</div>`).join('')}</div>
           <h2>${sh.deadline ? 'Deadline ship: ' : ''}${sh.kind === 'clean' ? 'Clean launch!' : sh.leaky === 2 ? 'Double leak!' : 'Leak!'}</h2>${v.night ? `<div class="confide gossip"><b>After Hours · Office gossip</b>${esc(v.headline)}</div>` : `<p class="news">${esc(v.headline)}</p>`}
           ${sh.deadline ? '<p class="small">Nobody shipped this one, so nobody is to blame and no power is used.</p>' : sh.kind === 'leak' ? `<p class="small">${esc(nm(v, sh.lead))} and ${esc(nm(v, sh.partner))} shipped it. ${sh.leaky === 2 ? 'Both files were leaky.' : 'One file was leaky. Who did it?'}</p>` : ''}</div>`;
         const lN = esc(nm(v, sh.lead)), pN = esc(nm(v, sh.partner));
@@ -1116,9 +1207,9 @@
           const mailNames = v.mail ? v.mail.clerks.map((i) => esc(nm(v, i))).join(' and ') : '';
           const myMail = !local && me && me.mailCount != null ? `<p class="mailNote">📦 You saw <b>${me.mailCount}</b> leaky file${me.mailCount === 1 ? '' : 's'} in the 4 that arrived.</p>` : '';
           const head = `${stHtml}${receiptResult(v)}${st ? clockHtml(v) : ''}${myMail}<div class="say"><h2>Inquiry</h2><p>Argue it out, then vote: suspend ${esc(nm(v, sh.lead))} (Lead), ${esc(nm(v, sh.partner))} (Partner), or nobody? Suspended players sit out of teams for 2 rounds.${mailNames ? ` Ask the mailroom: ${mailNames} saw how many leaky files came in.` : ''}</p></div>`;
-          if (local) return `${head}<p class="small">Show of hands. Tap what most people voted for.</p><div class="voteBtns three"><button data-iq="lead">Suspend ${esc(nm(v, sh.lead))}</button><button data-iq="partner">Suspend ${esc(nm(v, sh.partner))}</button><button class="ghost" data-iq="none">Nobody (or a tie)</button></div>`;
+          if (local) return `${head}<p class="small">Show of hands. Tap what most people voted for.</p><div class="voteBtns three"><button class="ng-stampbtn ng-stampbtn--block" data-iq="lead">Suspend ${esc(nm(v, sh.lead))}</button><button class="ng-stampbtn ng-stampbtn--block" data-iq="partner">Suspend ${esc(nm(v, sh.partner))}</button><button class="ghost ng-stampbtn ng-stampbtn--back" data-iq="none">Nobody (or a tie)</button></div>`;
           if (v.players[mySeat] && v.players[mySeat].why === 'left') return `${head}<p class="wait">You left, so you can't vote.</p>`;
-          return `${head}${v.players[mySeat] && v.players[mySeat].out ? '<p class="small">You were fired, but ex-staff still get a vote in HR inquiries.</p>' : ''}<div class="voteBtns three"><button class="${me.myInq === 'lead' ? 'on' : ''}" data-iq="lead">Suspend ${esc(nm(v, sh.lead))}</button><button class="${me.myInq === 'partner' ? 'on' : ''}" data-iq="partner">Suspend ${esc(nm(v, sh.partner))}</button><button class="ghost ${me.myInq === 'none' ? 'on' : ''}" data-iq="none">Nobody</button></div><p class="wait">${v.inqd.length}/${v.players.filter((p) => p.why !== 'left').length} voted</p>`;
+          return `${head}${v.players[mySeat] && v.players[mySeat].out ? '<p class="small">You were fired, but ex-staff still get a vote in HR inquiries.</p>' : ''}<div class="voteBtns three"><button class="ng-stampbtn ng-stampbtn--block ${me.myInq === 'lead' ? 'on' : ''}" data-iq="lead">Suspend ${esc(nm(v, sh.lead))}</button><button class="ng-stampbtn ng-stampbtn--block ${me.myInq === 'partner' ? 'on' : ''}" data-iq="partner">Suspend ${esc(nm(v, sh.partner))}</button><button class="ghost ng-stampbtn ng-stampbtn--back ${me.myInq === 'none' ? 'on' : ''}" data-iq="none">Nobody</button></div><p class="wait">${v.inqd.length}/${v.players.filter((p) => p.why !== 'left').length} voted</p>`;
         }
         const q = v.inqShown;
         return `<div class="say"><h2>${q.who != null ? `${esc(nm(v, q.who))} is suspended` : 'Nobody is suspended'}</h2><p>${q.who != null ? 'They can\'t be Lead or Partner for the next 2 rounds.' : 'The inquiry finds nothing. For now.'}</p></div><button class="go big" id="cont">Carry on</button>`;
@@ -1128,7 +1219,7 @@
         const by = esc(nm(v, pw.by));
         const mine = local || mySeat === pw.by;
         if (pw.kind === 'peek') {
-          if (me && me.power) return `<div class="say"><h2>Peek: next 3 files</h2><p>Only you see these, in the order they'll be drawn. Share or lie, it's up to you.</p></div><div class="files three">${me.power.result.map((c) => `<div class="fileB">${Art.file(c)}<b>${c === 'C' ? 'Clean' : 'Leaky'}</b></div>`).join('')}</div><button class="go big" id="pdone">Done, hide</button>`;
+          if (me && me.power) return `<div class="say"><h2>Peek: next 3 files</h2><p>Only you see these, in the order they'll be drawn. Share or lie, it's up to you.</p></div><div class="files three">${me.power.result.map((c) => `<div class="fileB">${fileArt(c)}</div>`).join('')}</div><button class="go big" id="pdone">Done, hide</button>`;
           return `<div class="say"><h2>${by} peeks at the next 3 files</h2><p>Will they tell the truth?</p></div>`;
         }
         if (pw.target == null) {
@@ -1151,7 +1242,7 @@
       }
       case 'over': {
         const win = v.winner;
-        return `${v.direct ? ending(v) : `<div class="over ${win === 'eng' ? 'goodT' : 'badT'}"><div class="rArt">${Art.role(win === 'eng' ? 'eng' : win === 'spy' ? v.direct ? 'mole' : (v.leaks >= 5 ? 'congress' : 'fixer') : 'ceo')}</div><h2>${win === 'eng' ? 'Loyal Employees win!' : win === 'spy' ? ('Spies win!') : 'Game over'}</h2><p>${esc(v.why)}</p></div>
+        return `${v.direct ? ending(v) : `${finaleHtml(v)}<div class="over ng-ending ${win === 'eng' ? 'goodT' : 'badT'}"><p>${esc(v.why)}</p></div>
           ${finalChat(v)}`}
           ${v.direct ? salesChat(v,v.projects.at(-1)) : ''}
           ${v.direct?`<div class="row caseButtons">${MODE === 'local' || (NET && NET.host) ? '<button class="go big" id="again">Play again</button>' : '<p class="wait">The host can start a new game.</p>'}<button class="ghost big" id="home">Home</button></div>`:""}
@@ -1176,7 +1267,7 @@
     const left = clockLeft();
     return `<div class="hrClock" id="hrClock"><div class="ring"><b id="clkN">${left}</b><small>sec</small></div>
       <div class="ct"><h3 id="clkH">Hear both sides</h3><p id="clkP">${esc(nm(v,v.ship.lead))} and ${esc(nm(v,v.ship.partner))}, explain yourselves.</p>
-      ${controls ? '<div class="clkBtns"><button class="link" id="clkSkip">Vote now</button><button class="link" id="clkAgain">Restart</button></div>' : ''}
+      ${controls ? '<div class="clkBtns"><button class="ghost sm" id="clkSkip">Vote now</button><button class="ghost sm" id="clkAgain">Restart</button></div>' : ''}
       </div></div>`;
   }
   function clockLeft() { return hrClock ? Math.max(0, Math.ceil((hrClock.end - Date.now())/1000)) : 0; }
@@ -1213,7 +1304,7 @@
     const last = v.log.slice(-1)[0] || '';
     const slip = v.direct && ['nominate','vote','voted','play'].includes(v.phase) ? orderSlip(v.order, v.projects.length + 1) : '';
     return `<main class="game${v.direct ? ' simple' : ''}${(MODE === 'local' ? S?.botMode : v.players.some(p => p.bot)) ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>${v.direct ? (v.phase === 'over' ? 'Final score' : v.phase === 'roles' ? 'Your role' : `Order ${Math.max(1,v.projects.length + (['result','inquiry','inquired'].includes(v.phase) ? 0 : 1))}`) : `Round ${Math.max(1,v.nom)}`}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
-      ${tracksHtml(v)}${v.direct && ['roles','over'].includes(v.phase) ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Dex’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
+      ${v.phase === 'over' ? '' : tracksHtml(v)}${v.phase === 'over' || (v.direct && v.phase === 'roles') ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Dex’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
       ${NET?.host && v.players.some((p,i)=>!p.out && !v.online[i]) ? '<button class="link offline" id="connections">Someone is offline · Manage players</button>' : ''}
       ${v.direct && v.launches===4 && v.leaks===4 && ['nominate','vote','voted','play'].includes(v.phase)?'<div class="matchPoint">4–4 · This order decides the game</div>':''}${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
   }
@@ -1246,7 +1337,7 @@
     }
   }
   function withTip(v, html) {
-    if (v.direct || prefs.tips === false || /^\s*<div class="pass/.test(html)) return html;
+    if (v.direct || !tipsOn() || /^\s*<div class="pass/.test(html)) return html;
     const t = tipText(v);
     return t ? `${html}<div class="coach"><b>Why it matters</b>${esc(t)}</div>` : html;
   }
@@ -1413,6 +1504,17 @@
     }
   }
 
+  // A vote lands like a rubber stamp: the button slams, then the vote goes in (at most 300 ms later).
+  let slamBusy = 0;
+  function slam(b, go) {
+    if (Date.now() < slamBusy) return;
+    const quick = !!(window.FX && window.FX.reduced());
+    slamBusy = Date.now() + (quick ? 0 : 320);
+    try { b.classList.add('is-slammed'); } catch (e) { /* ignore */ }
+    fx(F => { F.sound('vote'); F.haptic('select'); });
+    if (quick) { go(); return; }
+    setTimeout(() => { slamBusy = 0; go(); }, 300);
+  }
   function bindStage(a) {
     const on = (sel, f) => { const el = $(sel, a); if (el) el.onclick = f; };
     const v = curView();
@@ -1433,13 +1535,13 @@
       fx(F => { F.sound('reveal'); F.haptic('success'); });
     });
     a.querySelectorAll('[data-nom]').forEach((b) => { b.onclick = () => doAct('nominate', +b.dataset.nom, v.lead); });
-    a.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { buzz(15); doAct('vote', b.dataset.v === '1'); }; });
+    a.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => slam(b, () => doAct('vote', b.dataset.v === '1')); });
     on('#allYes', () => {
       v.players.forEach((p,i) => { if (!p.out) tallies[i] = true; });
       keepScroll = true; render();
     });
-    a.querySelectorAll('[data-ty]').forEach((b) => { b.onclick = () => { tallies[+b.dataset.ty] = true; keepScroll = true; render(); }; });
-    a.querySelectorAll('[data-tn]').forEach((b) => { b.onclick = () => { tallies[+b.dataset.tn] = false; keepScroll = true; render(); }; });
+    a.querySelectorAll('[data-ty]').forEach((b) => { b.onclick = () => { fx(F => F.sound('vote')); tallies[+b.dataset.ty] = true; keepScroll = true; render(); }; });
+    a.querySelectorAll('[data-tn]').forEach((b) => { b.onclick = () => { fx(F => F.sound('vote')); tallies[+b.dataset.tn] = false; keepScroll = true; render(); }; });
     on('#reveal', () => {
       const t = tallies; tallies = {};
       Object.keys(t).forEach((i) => { if (S.phase === 'vote') M.act(S, +i, 'vote', t[i]); });
@@ -1464,10 +1566,10 @@
     a.querySelectorAll('[data-st]').forEach((b) => { b.onclick = () => { buzz(15); doAct('stmt', b.dataset.st); }; });
     a.querySelectorAll('[data-play]').forEach((b) => { b.onclick = () => { buzz(20); doAct('play', +b.dataset.play); }; });
     a.querySelectorAll('[data-iq]').forEach((b) => {
-      b.onclick = () => {
+      b.onclick = () => slam(b, () => {
         if (MODE === 'local' && !S.botMode) { const c = b.dataset.iq; S.players.forEach((p, i) => { if (p.why !== 'left' && S.phase === 'inquiry') M.act(S, i, 'inq', c); }); afterLocal(); return; }
         doAct('inq', b.dataset.iq);
-      };
+      });
     });
     a.querySelectorAll('[data-tg]').forEach((b) => {
       b.onclick = () => {
@@ -1749,13 +1851,13 @@
     openSheet(`<h2>Menu</h2><div class="col">
       <button class="ghost" id="mh">How to play</button>
       <button class="ghost" id="ml">What happened so far</button>
-      <button class="ghost" id="mt">${prefs.tips === false ? 'Show playing tips' : 'Hide playing tips'}</button>
+      <button class="ghost" id="mt">${tipsOn() ? 'Hide playing tips' : 'Show playing tips'}</button>
       ${window.FX ? `<button class="ghost" id="ms" aria-pressed="${!window.FX.muted}">${window.FX.muted ? 'Sound: off' : 'Sound: on'}</button>` : ''}
       ${NET && NET.host ? '<button class="ghost" id="mp">Players and connections</button>' : ''}
       <button class="bad" id="mq">${MODE === 'local' ? 'Quit this game' : NET && NET.host ? 'End the room' : 'Leave the room'}</button>
       <button class="go" id="mc">Back to the game</button></div>`, (m, close) => {
       $('#mh', m).onclick = () => howSheet();
-      $('#mt', m).onclick = () => { prefs.tips = prefs.tips === false; savePrefs(); close(); keepScroll = true; render(); };
+      $('#mt', m).onclick = () => { prefs.tips = !tipsOn(); savePrefs(); close(); keepScroll = true; render(); };
       const ms = $('#ms', m);
       if (ms) ms.onclick = () => fx(F => { F.muted = !F.muted; ms.textContent = F.muted ? 'Sound: off' : 'Sound: on'; ms.setAttribute('aria-pressed', String(!F.muted)); if (!F.muted) F.sound('approve'); });
       $('#ml', m).onclick = () => openSheet(`<h2>What happened</h2><ol class="log">${v.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ol>`);
@@ -1770,7 +1872,7 @@
   function myRoleSheet() {
     const v = curView();
     if (MODE === 'local') {
-      if (holder != null) { openSheet(roleCard(v, M.viewFor(S, holder).me)); return; }
+      if (holder != null) { openSheet(`${roleCard(v, M.viewFor(S, holder).me)}<button class="go big" id="hd">Hide</button>`, (m, c) => { $('#hd', m).onclick = c; }); return; }
       openSheet(`<h2>Who wants to peek?</h2><p class="small">Only that player should look.</p><div class="pickGrid">${v.players.map((p, i) => `<button class="pk" data-w="${i}">${av(p.av)}<b>${esc(p.name)}</b></button>`).join('')}</div>`, (m) => {
         m.querySelectorAll('[data-w]').forEach((b) => {
           b.onclick = () => {

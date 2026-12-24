@@ -1,10 +1,10 @@
 /* Animated backdrop scene. Exposes window.Scene.
    A night skyline of chip fabs behind the app: sky glow, sweeping searchlights, lit windows,
-   rooftop beacons, rising data motes and passing light streaks. One <canvas>, ~30 fps,
+   rooftop beacons, rising data motes and passing light streaks. One <canvas> at 1x, ~24 fps,
    paused when the tab is hidden, a single still frame under prefers-reduced-motion.
    API (every call is safe at any time and a no-op on failure):
      Scene.mount()            create the canvas (runs by itself on load)
-     Scene.setMood(name)      'calm' | 'tense' | 'spy' | 'loyal' | 'over' | 'late'; null or 'auto' = follow the screen
+     Scene.setMood(name)      'calm' | 'tense' | 'spy' | 'loyal' | 'over' | 'late' | 'hr'; null or 'auto' = follow the screen
      Scene.getMood()          current mood name
      Scene.pulse(kind)        brief flash: 'good' | 'bad' | 'gold'
      Scene.pause() / Scene.resume() / Scene.unmount()                                        */
@@ -17,15 +17,17 @@
     spy:   { top: [12, 4, 14], hz: [80, 14, 46],  g1: [255, 60, 120], g2: [150, 30, 170], p: [255, 130, 165], beam: [255, 120, 160] },
     loyal: { top: [2, 10, 12], hz: [8, 54, 46],  g1: [62, 224, 161], g2: [34, 180, 230], p: [150, 250, 205], beam: [160, 255, 220] },
     over:  { top: [8, 6, 22],  hz: [52, 38, 96],  g1: [180, 150, 255], g2: [255, 190, 90], p: [255, 225, 150], beam: [210, 190, 255] },
-    late:  { top: [12, 5, 20], hz: [86, 30, 76],  g1: [255, 110, 180], g2: [120, 70, 220], p: [255, 170, 210], beam: [255, 160, 210] }
+    late:  { top: [12, 5, 20], hz: [86, 30, 76],  g1: [255, 110, 180], g2: [120, 70, 220], p: [255, 170, 210], beam: [255, 160, 210] },
+    hr:    { top: [10, 4, 22], hz: [70, 16, 64],  g1: [170, 110, 255], g2: [255, 50, 90],  p: [210, 170, 255], beam: [200, 150, 255] }
   };
+  var SWEEP = { hr: 3.2, tense: 1.6, spy: 1.3 }; // searchlight speed per mood
   var KEYS = ['top', 'hz', 'g1', 'g2', 'p', 'beam'];
   var FLASH = { good: [62, 224, 161], bad: [255, 80, 120], gold: [255, 200, 110] };
   var cv = null, ctx = null, W = 0, H = 0, DPR = 1;
   var far = null, near = null, bgc = null, bctx = null, lastBg = -1, tier = 0, slow = 0, iv = 0, glow = null, gctx = null, sprite = null, spriteKey = '';
   var beacons = [], flick = [], motes = [], streaks = [];
   var cur = clone(MOODS.calm), target = MOODS.calm, moodName = 'calm', manual = null;
-  var raf = 0, last = 0, t0 = 0, running = false, reduced = false, lastAuto = 0, flash = 0, flashC = FLASH.gold;
+  var raf = 0, last = 0, t0 = 0, running = false, reduced = false, lastAuto = 0, flash = 0, flashC = FLASH.gold, sheetOpen = false, sweepT = 0;
   var mq = null;
 
   function clone(m) { var o = {}; KEYS.forEach(function (k) { o[k] = m[k].slice(); }); return o; }
@@ -100,7 +102,7 @@
     glow.width = Math.max(8, Math.round(W / 16)); glow.height = Math.max(8, Math.round(glow.width * H / W));
     gctx = glow.getContext('2d');
     var r = rng(99), area = (W * H) / (DPR * DPR);
-    var n = Math.max(18, Math.min(42, Math.round(area / 9000)));
+    var n = Math.max(14, Math.min(28, Math.round(area / 12000)));
     motes = [];
     for (var i = 0; i < n; i++) motes.push({ x: r() * W, y: r() * H, s: (0.6 + r() * 1.8) * DPR, v: (4 + r() * 10) * DPR, a: 0.25 + r() * 0.6, ph: r() * 6.28, dr: (6 + r() * 14) * DPR });
     streaks = [];
@@ -158,9 +160,9 @@
     g.globalCompositeOperation = 'lighter';
     g.imageSmoothingEnabled = true;
     g.drawImage(glow, 0, 0, W, H);
-    var baseY = H * 0.86;
+    var baseY = H * 0.86, ts = sweepT;
     for (var i = 0; i < 2; i++) {
-      var ox = W * (i ? 0.78 : 0.2), ang = -Math.PI / 2 + Math.sin(t * (0.07 + i * 0.03) + i * 2) * 0.5;
+      var ox = W * (i ? 0.78 : 0.2), ang = -Math.PI / 2 + Math.sin(ts * (0.07 + i * 0.03) + i * 2) * 0.5;
       var L = H * 0.95, spread = 0.07;
       var x1 = ox + Math.cos(ang - spread) * L, y1 = baseY + Math.sin(ang - spread) * L;
       var x2 = ox + Math.cos(ang + spread) * L, y2 = baseY + Math.sin(ang + spread) * L;
@@ -171,12 +173,13 @@
     }
     g.globalCompositeOperation = 'source-over';
     g.drawImage(far, 0, far.y);
+    g.drawImage(near, 0, near.y); // the near skyline is static: baked into the slow layer
   }
 
-  // Fast layer: streaks, motes, near skyline, flickering windows, beacons.
+  // Fast layer: one blit of the slow layer, then streaks, motes, flickering windows, beacons.
   function draw(t, dt) {
     var c = cur;
-    if (lastBg < 0 || t - lastBg > 0.1 || t < lastBg) { drawBg(t); lastBg = t; }
+    if (lastBg < 0 || t - lastBg > 0.2 || t < lastBg) { drawBg(t); lastBg = t; }
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
     ctx.drawImage(bgc, 0, 0);
@@ -202,9 +205,6 @@
       ctx.drawImage(sprite, px - sz / 2, o.y - sz / 2, sz, sz);
     }
     ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.drawImage(near, 0, near.y);
-    ctx.globalCompositeOperation = 'lighter';
     for (var f = 0; f < flick.length; f++) {
       var fw = flick[f], fa = 0.5 + 0.5 * Math.sin(t * fw.sp + fw.ph);
       ctx.fillStyle = 'rgba(255,215,150,' + (fa * 0.55).toFixed(3) + ')';
@@ -241,6 +241,9 @@
         if (cards[i].closest('.fx-flip:not(.is-flipped)')) continue;
         return cards[i].classList.contains('bad') ? 'spy' : 'loyal';
       }
+      if (q('.ng-takeover')) return 'hr';
+      if (q('.ng-finale--spy')) return 'spy';
+      if (q('.ng-finale--loyal')) return 'loyal';
       if (q('#app .ending,#app .over') || ph === 'over') return 'over';
       if (q('#app .hrClock,#app .say.hr,#app .receipt.diverted') || ph === 'inquiry' || ph === 'hr') return 'tense';
       if (q('.late')) return 'late';
@@ -256,7 +259,7 @@
 
   function resize() {
     if (!cv) return;
-    DPR = Math.min(1.5, window.devicePixelRatio || 1); // soft backdrop: 1.5x is plenty and keeps the GPU cool
+    DPR = 1; // soft backdrop behind glass: 1x reads as depth of field and keeps phones cool
     var w = Math.max(1, cv.clientWidth || window.innerWidth), h = Math.max(1, cv.clientHeight || window.innerHeight);
     W = Math.round(w * DPR); H = Math.round(h * DPR);
     cv.width = W; cv.height = H;
@@ -271,14 +274,19 @@
     if (!running || !cv) return;
     raf = requestAnimationFrame(frame);
     var gap = now - last;
-    if (gap < (tier ? 80 : 32)) return; // ~30 fps, ~12 fps on a struggling device
+    // ~24 fps (the motion is slow and soft); ~12 fps on a struggling device; ~6 fps under a sheet
+    if (gap < (sheetOpen ? 160 : tier ? 80 : 40)) return;
     // Performance governor: if frames keep arriving late, step down (12 fps, then a still frame).
-    iv = iv * 0.9 + gap * 0.1;
-    if (iv > (tier ? 160 : 75)) { if (++slow > 40) { slow = 0; iv = 0; tier++; if (tier > 1) { stop(); still(); reducedAuto(true); return; } } } else slow = 0;
+    if (!sheetOpen) iv = iv * 0.9 + gap * 0.1;
+    if (!sheetOpen && iv > (tier ? 160 : 90)) { if (++slow > 40) { slow = 0; iv = 0; tier++; if (tier > 1) { stop(); still(); reducedAuto(true); return; } } } else slow = 0;
     var dt = Math.min(0.1, gap / 1000 || 0.033);
     last = now;
     try {
-      if (manual == null && now - lastAuto > 600) { lastAuto = now; var a = autoMood(); if (a !== moodName) applyMood(a); }
+      if (now - lastAuto > 500) {
+        lastAuto = now; sheetOpen = !!document.querySelector('#veil .sheet');
+        if (manual == null) { var a = autoMood(); if (a !== moodName) applyMood(a); }
+      }
+      sweepT += dt * (SWEEP[moodName] || 1);
       step(dt);
       draw((now - t0) / 1000, dt);
     } catch (e) { stop(); }
