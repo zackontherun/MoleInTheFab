@@ -304,6 +304,101 @@
 .pl.ng-ring--team>svg{box-shadow:0 0 0 2px #e6fffb,0 0 0 4px #5eead4,0 0 18px 2px rgba(94,234,212,.5)}
 .pl.ng-ring--suspended>svg{box-shadow:0 0 0 2px #c9b8ff,0 0 0 4px rgba(201,184,255,.35);filter:saturate(.55)}
 .pl.ng-ring--out>svg{box-shadow:0 0 0 2px #5b6472}
+.race i.ng-pip--next{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28)}
+
+/* ---- key moments: the HR case file (layout only; theme.css owns the look) ---- */
+.ng-siren{display:inline-grid;place-items:center;width:30px;height:30px;vertical-align:middle}
+.ng-siren svg{width:100%;height:100%;display:block}
+.ng-ico{display:inline-grid;place-items:center;width:1.05em;height:1.05em;vertical-align:-.12em;color:#ffd88a}
+.ng-ico svg{width:100%;height:100%}
+.ng-case{position:relative;text-align:center;padding:2px 0 4px}
+.ng-case__hr{position:relative;width:112px;height:112px;margin:2px auto 10px}
+.ng-case__spot{position:absolute;left:50%;top:50%;width:230px;height:230px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,170,.32),rgba(255,93,130,.12) 60%,transparent);pointer-events:none}
+.ng-case__hr>svg{position:relative;width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 3px #ffe3a0,0 0 0 7px rgba(255,93,130,.45),0 18px 36px -12px rgba(0,0,0,.8)}
+.ng-case__hr .ng-siren{position:absolute;right:-6px;bottom:2px;width:38px;height:38px;border-radius:50%;background:#1a0a12;box-shadow:0 0 0 2px #ffc778,0 0 18px rgba(255,77,109,.7);padding:5px;box-sizing:border-box}
+.ng-case--compact .ng-case__hr{width:76px;height:76px}
+.ng-case--compact .ng-case__hr .ng-siren{width:30px;height:30px;padding:4px}
+.ng-case__kicker{display:block;font:700 10.5px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2em;text-transform:uppercase;color:#ffc778}
+.ng-case__title{margin:4px 0 4px;font-family:QuarkDisplay,Georgia,serif;font-size:clamp(28px,8.4vw,36px);line-height:1.02;letter-spacing:-.01em}
+.ng-case__sub{margin:0 auto 12px;max-width:34ch;font-size:15px;line-height:1.35;opacity:.92}
+.ng-case__rule{text-align:center;margin:8px 0}
+.ng-case__note{display:block;margin-top:4px}
+.ng-evidence{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 8px;text-align:center}
+.ng-evidence__card{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:12px 8px 12px;border-radius:16px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.ng-evidence__face svg{width:62px;height:62px;border-radius:50%;display:block;box-shadow:0 0 0 2px rgba(255,255,255,.4)}
+.ng-evidence__name{font-size:15px;line-height:1.15;max-width:100%;overflow-wrap:anywhere}
+.ng-evidence__tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.ng-evidence__say{margin:4px 0 0;font-size:14.5px;line-height:1.3;font-weight:700}
+.ng-evidence__card--live .ng-evidence__say,.ng-evidence__card--writing .ng-evidence__say{font-weight:400;font-style:italic;opacity:.75}
+.ng-evidence__card--clash{box-shadow:inset 0 0 0 1.5px rgba(255,93,130,.6)}
+.ng-evidence__card--match{box-shadow:inset 0 0 0 1.5px rgba(62,224,161,.5)}
+.ng-evidence__card--sealed .ng-evidence__say{color:#9ff0cb}
+.ng-evidence__verdict{text-align:center;font-weight:700;margin:4px 0 10px}
+.ng-verdict{position:relative;display:flex;justify-content:center;gap:14px;margin:6px 0 14px;padding:8px 0}
+.ng-verdict__who{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700}
+.ng-verdict__who svg{width:84px;height:84px;border-radius:50%;display:block}
+.ng-verdict--out .ng-verdict__who svg{filter:saturate(.55)}
+.ng-verdict>.ng-stamp,.ng-hero-item .ng-stamp{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-12deg);font:800 18px/1 QuarkSans,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;padding:6px 10px 5px;border:3px solid currentColor;border-radius:8px;background:rgba(255,255,255,.88);white-space:nowrap;pointer-events:none;color:#d6173f}
+.ng-stamp--good{color:#14995f!important}
+.ng-hero-item .ng-stamp{left:auto;right:12px;top:48px;transform:rotate(9deg);font-size:15px;padding:5px 8px 4px;z-index:2}
+.ng-thinking{display:inline-flex;gap:4px;align-items:center;vertical-align:middle;margin-left:4px}
+.ng-thinking i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.35}
+/* ---- the thing being decided, and the waiting state ---- */
+.ng-hero-item{position:relative;margin:6px 0 12px;text-align:center}
+.ng-hero-item__ticket{position:relative;display:grid;justify-items:center;gap:2px;padding:16px 14px 18px;border-radius:18px;overflow:hidden;color:#fff3dc;background:linear-gradient(160deg,#3b2a12,#1a1208 70%);box-shadow:inset 0 0 0 1.5px rgba(255,199,120,.55),0 18px 36px -18px rgba(0,0,0,.9)}
+.ng-hero-item__no{font:700 11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase;color:#ffc778}
+.ng-hero-item__chip svg{width:64px;height:64px;display:block;margin:6px 0 2px}
+.ng-hero-item__cust{font-size:22px;line-height:1.1}
+.ng-hero-item__val{font-family:QuarkDisplay,Georgia,serif;font-size:44px;line-height:1;color:#ffd27e}
+.ng-hero-item__qty{font-size:14px;opacity:.85}
+.ng-hero-item__perf{position:absolute;left:12px;right:12px;bottom:8px;border-top:2px dashed rgba(255,199,120,.3)}
+.ng-hero-item__files{display:flex;gap:10px;margin:6px 0 4px}
+.ng-hero-item__files svg{width:64px;height:64px}
+.ng-hero-item__pair{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:-14px;position:relative}
+.ng-hero-item__who{display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;font-size:13px}
+.ng-hero-item__who svg{width:58px;height:58px;border-radius:50%;display:block;box-shadow:0 0 0 3px #1a1208,0 0 0 5px rgba(255,199,120,.7)}
+.ng-hero-item__plus{font-style:normal;font-weight:800;font-size:20px;color:#ffc778;margin-bottom:16px}
+.ng-hero-item--compact .ng-hero-item__ticket{grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;column-gap:12px;justify-items:start;align-items:center;padding:12px 14px 14px;text-align:left}
+.ng-hero-item--compact .ng-hero-item__no{grid-column:2/4}
+.ng-hero-item--compact .ng-hero-item__chip{grid-row:1/3;grid-column:1}
+.ng-hero-item--compact .ng-hero-item__chip svg{width:44px;height:44px;margin:0}
+.ng-hero-item--compact .ng-hero-item__cust{grid-column:2;font-size:18px}
+.ng-hero-item--compact .ng-hero-item__val{grid-column:3;grid-row:1/3;font-size:30px}
+.ng-hero-item--compact .ng-hero-item__qty{display:none}
+.ng-hero-item--compact.ng-hero-item--files .ng-hero-item__ticket{display:flex;justify-content:center;gap:12px}
+.ng-hero-item--compact .ng-hero-item__files svg{width:38px;height:38px}
+.ng-hero-item--compact .ng-hero-item__pair{margin-top:8px}
+.ng-hero-item--compact .ng-hero-item__who svg{width:44px;height:44px}
+.ng-waiting{display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0 6px;text-align:center}
+.ng-waiting__face{position:relative}
+.ng-waiting__face>svg{width:76px;height:76px;border-radius:50%;display:block;box-shadow:0 0 0 3px rgba(255,255,255,.75),0 0 0 7px rgba(143,216,255,.25)}
+.ng-waiting__face .ng-thinking{position:absolute;right:-18px;top:-6px;margin:0;padding:7px 9px;border-radius:14px 14px 14px 4px;background:#eef3f8;color:#142f2e}
+.ng-waiting__text{margin:0}
+.ng-waiting--mini{flex-direction:row;justify-content:center;gap:16px;margin:10px 0 4px;text-align:left}
+.ng-waiting--mini .ng-waiting__face>svg{width:46px;height:46px;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.ng-waiting--mini .ng-waiting__face .ng-thinking{right:-16px;top:-10px;padding:5px 7px}
+.ng-waiting--mini .ng-thinking i{width:5px;height:5px}
+.ng-finale__winners{margin:2px 0 14px}
+.ng-finale__winlabel{display:block;font:700 11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--fin-ink);opacity:.85;margin-bottom:8px}
+.ng-finale__winfaces{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px}
+.ng-finale__winner{display:flex;flex-direction:column;align-items:center;gap:3px;width:58px;font-size:11.5px;font-weight:700;line-height:1.1;overflow-wrap:anywhere}
+.ng-finale__winner svg{width:52px;height:52px;border-radius:50%;display:block;box-shadow:0 0 0 2px var(--fin-ink),0 0 0 5px rgba(var(--fin-c),.5),0 0 22px rgba(var(--fin-c),.6)}
+.ng-finale__face{position:relative}
+.ng-finale__face .ng-stamp{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) rotate(-16deg);font:800 15px/1 QuarkSans,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:5px 7px 4px;border:2.5px solid currentColor;border-radius:6px;background:rgba(255,247,226,.86);color:#c4163f;white-space:nowrap;pointer-events:none}
+.ng-finale__face .ng-stamp--won{color:#8a1230}
+.ng-finale__card--caught .ng-finale__face svg{filter:grayscale(.55) contrast(1.05)}
+.ng-finale--loyal .ng-finale__face{box-shadow:0 0 0 2px #ffd0dc,0 0 0 5px rgba(255,93,130,.35),0 16px 32px -10px rgba(0,0,0,.85)}
+.ng-finale--loyal .ng-finale__face em{background:#5b6472}
+@media (prefers-reduced-motion:no-preference){
+ .ng-thinking i{animation:ngThink 1.2s ease-in-out infinite}
+ .ng-thinking i:nth-child(2){animation-delay:.18s}.ng-thinking i:nth-child(3){animation-delay:.36s}
+ .ng-case__spot{animation:ngSpot 3.2s ease-in-out infinite alternate}
+ .ng-finale__winner{animation:ngRise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--fin-t,0ms) + 560ms + var(--k,0) * 70ms)}
+ .ng-finale__card.is-flipped:not(.is-still) .ng-finale__face .ng-stamp{animation:ngCaught .45s .5s cubic-bezier(.2,1.4,.4,1) both}
+}
+@keyframes ngThink{0%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+@keyframes ngSpot{from{opacity:.7;transform:translate(-50%,-50%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+@keyframes ngCaught{0%{opacity:0;transform:translate(-50%,-50%) rotate(-28deg) scale(2.4)}100%{opacity:1;transform:translate(-50%,-50%) rotate(-16deg) scale(1)}}
 `;
     const s = document.createElement('style'); s.id = 'fx-style'; s.textContent = css;
     // first in <head>, so the base styles and theme.css can restyle any of it
