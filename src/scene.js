@@ -303,6 +303,9 @@
         return cards[i].classList.contains('bad') ? 'spy' : 'loyal';
       }
       if (q('.ng-takeover')) return 'hr';
+      // an order's outcome reveal: the night takes the winning side's colour for a moment
+      if (q('.ng-reveal--smuggle')) return 'heist';
+      if (q('.ng-reveal--deliver')) return 'victory';
       if (q('.ng-finale--spy')) return 'heist';
       if (q('.ng-finale--loyal')) return 'victory';
       if (q('#app .ng-case')) return 'hr';
@@ -383,7 +386,7 @@
     last = now;
     try {
       if (now - lastAuto > 500) {
-        lastAuto = now; sheetOpen = !!document.querySelector('#veil .sheet');
+        lastAuto = now; sheetOpen = !!document.querySelector('#veil .sheet,.ng-reveal,.ng-takeover'); // covered: ~6 fps is plenty
         var a = manual == null ? autoMood() : refine(manual), e = readEd();
         if (a !== moodName || e !== edName) { edName = e; applyMood(a); }
       }

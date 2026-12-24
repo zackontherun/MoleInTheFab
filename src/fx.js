@@ -443,6 +443,68 @@ ol.seats.ng-lobby>li.ng-lobby__seat{position:relative;display:flex;flex-directio
 .ng-lobby__tags{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;min-height:18px}
 .ng-lobby__tags em{margin:0}
 ol.seats.ng-lobby .ng-lobby__x{position:absolute;top:2px;right:2px;width:32px;height:32px;padding:0}
+
+/* ---- round 5 hooks: layout only, theme.css owns the look ---- */
+/* the outcome reveal: a framed scene over a dimmed copy of itself (a minimal dark backdrop so it reads before theme.css styles it) */
+.ng-reveal{position:fixed;inset:0;z-index:12000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 20px calc(28px + env(safe-area-inset-bottom,0px));box-sizing:border-box;overflow:hidden;text-align:center;cursor:pointer;color:#fff6e4;background:#04060c;animation:ngTkIn .28s ease-out both}
+.ng-reveal__bg{position:absolute;inset:-6%;opacity:.42;pointer-events:none}
+.ng-reveal__bg svg{display:block;width:100%;height:100%}
+.ng-reveal__bg::after{content:'';position:absolute;inset:0;background:radial-gradient(70% 55% at 50% 42%,transparent,rgba(4,6,12,.92))}
+.ng-reveal__art{position:relative;width:min(92vw,480px);aspect-ratio:3/2;border-radius:22px;overflow:hidden;flex:0 0 auto}
+.ng-reveal__art svg{display:block;width:100%;height:100%}
+.ng-reveal__in{position:relative;max-width:440px}
+.ng-reveal__kicker{display:block;font:700 12px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em;text-transform:uppercase;color:#ffc778}
+.ng-reveal__title{font-family:QuarkDisplay,Georgia,serif;font-size:clamp(46px,14.5vw,72px);line-height:.95;letter-spacing:-.02em;margin:8px 0 10px}
+.ng-reveal__sub{margin:0;font-size:17px;line-height:1.35}
+.ng-reveal__tap{display:block;margin-top:22px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;opacity:.55}
+.ng-reveal--deliver .ng-reveal__art{box-shadow:0 0 0 2px #b9ffd9,0 0 0 7px rgba(46,224,138,.4),0 30px 80px -20px rgba(46,224,138,.6)}
+.ng-reveal--smuggle .ng-reveal__art{box-shadow:0 0 0 2px #ffd0dc,0 0 0 7px rgba(255,45,85,.45),0 30px 80px -20px rgba(255,45,85,.7)}
+.ng-reveal--deliver .ng-reveal__title{color:#e6fff1;text-shadow:0 0 34px rgba(46,224,138,.9)}
+.ng-reveal--smuggle .ng-reveal__title{color:#ffe6eb;text-shadow:0 0 34px rgba(255,45,85,.95)}
+.ng-reveal.is-leaving{animation:ngTkOut .28s ease-in both}
+.ng-reveal--quick,.ng-reveal--quick.is-leaving{animation:fxFade .15s ease-out both}
+.ng-reveal--quick.is-leaving{animation-direction:reverse}
+@media (prefers-reduced-motion:no-preference){
+ .ng-reveal:not(.ng-reveal--quick) .ng-reveal__art{animation:ngRvArt .6s cubic-bezier(.2,1.2,.35,1) both}
+ .ng-reveal:not(.ng-reveal--quick) .ng-reveal__title{animation:ngTkTitle .5s .22s cubic-bezier(.2,1.2,.3,1) both}
+ .ng-reveal:not(.ng-reveal--quick) .ng-reveal__kicker,.ng-reveal:not(.ng-reveal--quick) .ng-reveal__sub{animation:ngRise .45s .34s ease-out both}
+}
+@keyframes ngRvArt{0%{opacity:0;transform:scale(.7) rotate(-3deg)}100%{opacity:1;transform:none}}
+/* big choices on the play screen */
+.ng-choices{display:grid;gap:12px;margin:12px 0 4px}
+.game>.stage>.ng-choices{margin-top:auto}
+button.ng-choice.big{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;width:100%;margin-top:0;text-align:left}
+.ng-choice__icon{flex:0 0 auto;width:56px;height:56px}
+.ng-choice__icon svg{display:block;width:100%;height:100%}
+.ng-choice__text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ng-choice__text small{display:block}
+/* a file's call to action is a small icon */
+.ng-file .ng-file__cta{display:grid;place-items:center;width:22px;height:22px;margin-top:2px}
+.ng-file .ng-file__cta svg{display:block;width:100%;height:100%}
+/* the transit hero: the lorry scene across the top, the deciding pair under it (main-prefixed so it outranks the older road layout) */
+main .ng-transit.ng-transit--scene{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:0;column-gap:8px;padding-top:4px}
+main .ng-transit.ng-transit--scene>.ng-transit__road{grid-column:1/-1;grid-row:1;display:block;width:100%;height:auto;min-height:0!important;margin:0;aspect-ratio:32/15;border-radius:18px;overflow:hidden;position:relative}
+main .ng-transit.ng-transit--scene>.ng-transit__road::before,main .ng-transit.ng-transit--scene>.ng-transit__road::after{display:none}
+main .ng-transit.ng-transit--scene>.ng-transit__road>svg.ng-transit__scene{display:block;width:100%;height:100%;filter:none;animation:none;margin:0}
+main .ng-transit.ng-transit--scene>.ng-transit__road>.ng-transit__label{position:absolute;left:0;right:0;top:8px;bottom:auto}
+main .ng-transit.ng-transit--scene>.ng-transit__who{grid-row:2;margin-top:-10px;position:relative;z-index:1;max-width:none}
+main .ng-transit.ng-transit--scene>.ng-transit__who:last-child{grid-column:2}
+main .ng-transit.ng-transit--scene>.ng-transit__who>svg{width:min(76px,20vw)}
+/* inline thinking dots stay in the line of text, inside the card */
+.ng-thinking.ng-thinking--inline{position:static;display:inline-flex;margin-left:6px;padding:0;background:none;box-shadow:none;vertical-align:middle}
+.ng-transit__note{position:relative}
+/* vote chips: 7 or more fit in a tight two-column grid */
+.votes.ng-chips--many{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;justify-content:stretch}
+.votes.ng-chips--many>span{min-width:0;padding:2px 8px 2px 2px;font-size:12.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.votes.ng-chips--many>span svg{flex:0 0 auto;width:22px;height:22px}
+.votes.ng-chips--many em{margin-left:auto;font-size:10.5px}
+/* finale: one role word per spy card, CAUGHT under the face, a gap between winners */
+.ng-finale .ng-finale__card .ng-finale__face .ng-stamp.ng-spyface__stamp{position:static;left:auto;top:auto;transform:rotate(-6deg);margin-top:2px;font-size:clamp(11px,3.4vw,14px)}
+.ng-finale__card.is-flipped:not(.is-still) .ng-finale__face .ng-stamp.ng-spyface__stamp{animation-name:ngCaughtB}
+@keyframes ngCaughtB{0%{opacity:0;transform:rotate(-20deg) scale(2.2)}100%{opacity:1;transform:rotate(-6deg) scale(1)}}
+.ng-spyface__word.ng-spyface__word--long{font-size:19px;letter-spacing:.08em}
+.ng-finale .ng-finale__winfaces.ng-finale__winfaces--spaced{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px}
+.ng-finale .ng-finale__winfaces.ng-finale__winfaces--spaced>.ng-finale__winner{margin-left:0}
 `;
     const s = document.createElement('style'); s.id = 'fx-style'; s.textContent = css;
     // first in <head>, so the base styles and theme.css can restyle any of it
