@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const src = (f) => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
 let html = src('index.src.html');
-html = html.replace('/*AFTERHOURS*/', () => src('afterhours.js')).replace('/*ENGINE*/', () => src('engine.js')).replace('/*ART*/', () => src('art.js')).replace('/*UI*/', () => src('ui.js'));
+html = html.replace('/*AFTERHOURS*/', () => src('afterhours.js')).replace('/*ENGINE*/', () => src('engine.js')).replace('/*ART*/', () => src('art.js')).replace('/*THEME*/', () => src('theme.css')).replace('/*FX*/', () => src('fx.js')).replace('/*SCENE*/', () => src('scene.js')).replace('/*UI*/', () => src('ui.js'));
 const assets = {
   STAFF: 'staff.webp',
   SANS: 'fonts/DMSans_400Regular.woff',

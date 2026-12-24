@@ -88,8 +88,8 @@
   function privateTie(me) {
     if (!me.tie) return '';
     return me.tie === 'date'
-      ? `<div class="confide"><b>Your secret role · Night Shift</b>You play the engineer having an affair with Hensen. Bury his chat to keep your cover. Your ballot counts triple. Your team still comes first.</div>`
-      : `<div class="confide"><b>Your secret role · The Ex</b>You dated Hensen. Your tablet still gets his messages. At the first HR hearing you’ll see the real handoff. Try to get the chat published.${me.copy ? `<strong>Private copy · ${esc(M.STMT_TXT[me.copy])}</strong>` : ''}</div>`;
+      ? `<div class="confide"><b>Your secret role · Night Shift</b>You play the engineer having an affair with Dex. Bury his chat to keep your cover. Your ballot counts triple. Your team still comes first.</div>`
+      : `<div class="confide"><b>Your secret role · The Ex</b>You dated Dex. Your tablet still gets his messages. At the first HR hearing you’ll see the real handoff. Try to get the chat published.${me.copy ? `<strong>Private copy · ${esc(M.STMT_TXT[me.copy])}</strong>` : ''}</div>`;
   }
   function receiptVote(v, me, statements) {
     const r = v.night.receipt, done = r.eligible.filter(i => r.done.includes(i));
@@ -99,7 +99,7 @@
     const tip = me.tie === 'date' ? 'You’re Night Shift. Bury it to protect your cover.'
       : me.tie === 'ex' ? `Your private copy shows ${M.STMT_TXT[me.copy]}. You can tell the truth or bluff.`
       : 'You have one vote. Protect the secret or find out who lied?';
-    return `<div class="say"><h2>Hensen sent the wrong attachment</h2><p>He meant to send a hotel pin. Night Shift got the exact two files passed to the Partner.</p></div>
+    return `<div class="say"><h2>Dex sent the wrong attachment</h2><p>He meant to send a hotel pin. Night Shift got the exact two files passed to the Partner.</p></div>
       ${statements}<div class="confide"><b>Private · ${esc(nm(v, me.seat))}</b>${esc(tip)}</div>
       <p class="small">Majority wins. Night Shift has three votes. A tie buries the chat.</p>
       <button class="go big" data-release="1">Publish the chat<small>Reveal the handoff and who plays Night Shift</small></button>
@@ -117,13 +117,13 @@
     const n = v.night;
     if (!n) return '';
     const outcome = n.receipt && n.receipt.open != null ? (n.receipt.open ? 'The Ex got the chat published.' : 'Night Shift kept the affair under wraps.') : 'No completed ballot. The chat stayed private.';
-    return `<div class="dm finale"><div class="dmTop">${bubbleIcon}<b>Mrs Juang joined the chat</b></div>
+    return `<div class="dm finale"><div class="dmTop">${bubbleIcon}<b>Mrs Marlow joined the chat</b></div>
       <p>${esc(n.lastWord)}</p></div>
       <div class="confide"><b>The secret cast</b>Night Shift played by ${esc(nm(v, n.date))}<br>The Ex played by ${esc(nm(v, n.ex))}<strong>${outcome}</strong></div>${receiptResult(v, true)}`;
   }
   function archive(v) {
     const n = v.night;
-    openSheet(`<h2>Hensen’s messages</h2><p class="small">Night Shift is the engineer Hensen is sleeping with. Either side can play Night Shift or the Ex.</p>
+    openSheet(`<h2>Dex’s messages</h2><p class="small">Night Shift is the engineer Dex is sleeping with. Either side can play Night Shift or the Ex.</p>
       ${n.feed.length ? n.feed.map(x => x.dex ? sms(x, n.title) : `<div class="confide"><b>Round ${x.round} · ${x.kind === 'clean' ? 'Clean launch' : 'Leak'}</b>${esc(x.headline)}</div>`).join('') : '<p>First message arrives in round one.</p>'}
       ${receiptResult(v, true)}<button class="go big" id="backToTable">Back to the table</button>`, (m, close) => { $('#backToTable', m).onclick = close; });
   }
@@ -239,8 +239,8 @@
     const starter = screen === 'game' ? Boolean(curView()?.starter) : starterOn();
     if (starter) pages[2] = { ...HOW[2], t: HOW[2].t.replace(/ Players not on the team take turns in the mailroom.*$/, '') };
     if (night) {
-      pages[0] = { ...HOW[0], h: 'After Hours · 18+', t: 'Hensen is sleeping with a chip engineer. His wife is reading his messages. Somebody is selling the blueprints to China. Your job is to catch the spies.' };
-      pages.push({ art: HOW[0].art, h: 'One very bad attachment', t: 'At the first HR inquiry, vote to expose the two files passed and whoever plays Night Shift, Hensen’s lover. Night Shift gets three votes. Ties bury the chat. The Ex keeps a copy and can bluff. Both can be on either team.' });
+      pages[0] = { ...HOW[0], h: 'After Hours · 18+', t: 'Dex is sleeping with a chip engineer. His wife is reading his messages. Somebody is selling the blueprints to China. Your job is to catch the spies.' };
+      pages.push({ art: HOW[0].art, h: 'One very bad attachment', t: 'At the first HR inquiry, vote to expose the two files passed and whoever plays Night Shift, Dex’s lover. Night Shift gets three votes. Ties bury the chat. The Ex keeps a copy and can bluff. Both can be on either team.' });
     }
     let k = 0;
     const draw = () => openSheet(`<div class="how"><div class="howArt">${pages[k].art()}</div><h2>${esc(pages[k].h)}</h2><p>${esc(pages[k].t)}</p>
@@ -529,7 +529,7 @@
   }
   const gossipLabel = i => ['All staff', 'Replies', 'Later that night', 'The morning after'][i];
   function readGossip(v) {
-    openSheet(`<h2>Hensen’s group chat</h2><p class="small">Public chat · Safe to show the table</p>
+    openSheet(`<h2>Dex’s group chat</h2><p class="small">Public chat · Safe to show the table</p>
       ${v.gossip.map((lines, i) => officeGossip(lines, gossipLabel(i))).join('')}
       <button class="go big" id="backToTable">Back to the game</button>`,
       (m, close) => { m.parentNode.classList.add('publicChat'); $('#backToTable', m).onclick = close; });
@@ -1118,7 +1118,7 @@
     const last = v.log.slice(-1)[0] || '';
     const slip = v.direct && ['nominate','vote','voted','play'].includes(v.phase) ? orderSlip(v.order, v.projects.length + 1) : '';
     return `<main class="game${v.direct ? ' simple' : ''}${(MODE === 'local' ? S?.botMode : v.players.some(p => p.bot)) ? ' practice' : ''}"><header class="bar"><button class="ghost sm" id="menu" aria-label="Menu">☰ Menu</button><h2>${v.direct ? (v.phase === 'over' ? 'Final score' : v.phase === 'roles' ? 'Your role' : `Order ${Math.max(1,v.projects.length + (['result','inquiry','inquired'].includes(v.phase) ? 0 : 1))}`) : `Round ${Math.max(1,v.nom)}`}</h2><button class="ghost sm" id="myrole">${MODE === 'local' && !S.botMode ? 'Peek role' : (v.direct && S?.botMode && v.me && v.phase !== 'over' ? (v.me.role === 'eng' ? 'Loyal' : 'Spy') : 'My role')}</button></header>
-      ${tracksHtml(v)}${v.direct && ['roles','over'].includes(v.phase) ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Hensen’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
+      ${tracksHtml(v)}${v.direct && ['roles','over'].includes(v.phase) ? '' : tableHtml(v)}${v.night && v.night.feed.length ? `<button class="archive" id="archive">${bubbleIcon} Dex’s messages <span>${v.night.feed.length} ›</span></button>` : ''}
       ${NET?.host && v.players.some((p,i)=>!p.out && !v.online[i]) ? '<button class="link offline" id="connections">Someone is offline · Manage players</button>' : ''}
       ${v.direct && v.launches===4 && v.leaks===4 && ['nominate','vote','voted','play'].includes(v.phase)?'<div class="matchPoint">4–4 · This order decides the game</div>':''}${slip}<section class="stage" id="stage">${newMessage(v)}${withTip(v, stageHtml(v))}</section>${v.direct ? (v.phase === 'over' ? '' : projectLog(v)) : `<p class="logline">${esc(last)}</p>`}</main>`;
   }
@@ -1759,7 +1759,7 @@
   // Online relay: phones on 4G often can't link directly, so moves go through a free public
   // MQTT relay (like a normal game server). Two relays at once, so one being down doesn't stop a game.
   // The direct PeerJS link is only the last backup. Anyone who knows the room code could read the moves and names.
-  const APP_VER = '2.6.0';
+  const APP_VER = '3.0.0-preview';
   const RELAY_URL = 'wss://public.cloud.shiftr.io';
   const RELAY_URL2 = 'wss://broker.emqx.io:8084/mqtt';
   const RELAY_STALE = 120000;
