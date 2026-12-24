@@ -46,10 +46,10 @@
   const starterOn = () => edMode() === 'starter';
   const salesMode = () => starterOn() || afterHours();
   const edition = (night, starter) => starter ? 'Standard' : night ? 'After Hours · 18+' : 'Classic';
-  function deal(names) {
+  function deal(names, secretVotes = true) {
     hrClock = null;
     const recentAffairs = Array.isArray(prefs.recentAffairs) ? prefs.recentAffairs : [];
-    const match = M.newGame(names, undefined, { afterHours: afterHours(), starter: starterOn(), recentAffairs });
+    const match = M.newGame(names, undefined, { afterHours: afterHours(), starter: starterOn(), recentAffairs, secretVotes });
     if (match.adult) {
       prefs.recentAffairs = recentAffairs.concat(match.affair).slice(-5);
       savePrefs();
@@ -225,13 +225,13 @@
       const adult = screen === 'game' ? curView()?.adult : screen!=='home' && afterHours();
       openSheet(`<h2>${adult ? 'After Hours · 18+' : 'How to play'}</h2>
         ${screen==='home'?'<button class="go big" id="learn">Learn in one round<small>Try both sides of a theft</small></button>':''}
-        <p><b>Loyal Employees</b> win with 5 deliveries. <b>Spies</b> win by smuggling ${screen === 'game' ? `<b>${curView().spyWin}</b> shipments` : 'enough shipments'} to China first.${screen === 'game' ? '' : ` That’s ${M.SPY_WIN[5]}, or ${M.SPY_WIN[8]} with 8 players and ${M.SPY_WIN[6]} with 6.`}</p>
+        <p><b>Loyal Employees</b> win with 5 deliveries. <b>Spies</b> win by smuggling ${screen === 'game' ? `<b>${curView().spyWin}</b> shipments` : 'enough shipments'} to China first.${screen === 'game' ? '' : ` They need ${M.SPY_WIN[6]} with 6 players, ${M.SPY_WIN[5]} with 5 or 8, and ${M.SPY_WIN[7]} with 7, 9 or 10.`}</p>
         <ol class="steps">
-          <li><b>Pick two.</b> The leader chooses a teammate${screen !== 'game' || curView()?.rest ? ', but nobody from the last order' : ''}. Vote ${screen !== 'game' || curView()?.secretVotes ? 'in secret ' : ''}to approve the pair. If they lack a majority, the next leader picks.${screen !== 'game' || curView()?.runoff ? ' After two rejections, choose between the last pair and a new pair. A tie picks the new pair.' : ''}</li>
+          <li><b>Pick two.</b> The leader chooses a teammate. Vote to approve the pair. If they lack a majority, the next leader picks.${screen !== 'game' || curView()?.runoff ? ' After two rejections, choose between the last pair and a new pair. A tie picks the new pair.' : ''}</li>
           <li><b>Send the chips.</b> Both decide in private. Loyal players always deliver. Spies know each other and can deliver to earn trust. One Spy can steal the whole shipment.</li>
           <li><b>Question a theft.</b> Hear both sides, then vote to suspend one suspect or nobody. Most votes wins. A tie suspends nobody.</li>
         </ol>
-        <p class="small">Suspended players miss two team picks, even rejected ones. They can still vote.${screen !== 'game' || curView()?.secretVotes ? ' Only the vote count is shown. Who voted for what comes out at the end.' : ''}${adult ? ' Staff gossip never reveals a Spy.' : ''}</p>
+        <p class="small">Suspended players miss two team picks, even rejected ones. They can still vote.${screen !== 'game' ? ' Votes are secret until the game ends, unless you share one phone.' : curView()?.secretVotes ? ' Votes are secret until the game ends.' : ''}${adult ? ' Staff gossip never reveals a Spy.' : ''}</p>
         <button class="go big" id="next">Got it</button>`, (m, close) => {
           $('#next', m).onclick = close;
           if ($('#learn',m)) $('#learn',m).onclick = beginLesson;
@@ -861,7 +861,7 @@
   // The inquiry's outcome: the suspended player (or the cleared pair) under a stamp.
   function verdictHtml(v, who, pair) {
     const seats = who == null ? pair.filter(i => i != null) : [who];
-    return `<div class="ng-verdict ng-verdict--${who == null ? 'none' : 'out'}">${seats.map(i => `<span class="ng-verdict__who">${av(v.players[i].av)}<small>${esc(nm(v, i))}</small></span>`).join('')}<b class="ng-stamp ng-stamp--${who == null ? 'good' : 'bad'}">${who == null ? 'Cleared' : 'Suspended'}</b></div>`;
+    return `<div class="ng-verdict ng-verdict--${who == null ? 'none' : 'out'}">${seats.map(i => `<span class="ng-verdict__who">${av(v.players[i].av)}<small>${esc(nm(v, i))}</small></span>`).join('')}<b class="ng-stamp ng-stamp--${who == null ? 'good' : 'bad'}">${who == null ? 'No action' : 'Suspended'}</b></div>`;
   }
   // The fired gag: a cardboard box with a desk plant and a mug.
   const FIRED_BOX = `<svg viewBox="0 0 120 100" aria-hidden="true">
@@ -964,6 +964,17 @@
       ${v.projects.slice().reverse().map((r,i) => `<div><span>#${v.projects.length - i}</span><b>${esc(nm(v,r.lead))} + ${esc(nm(v,r.partner))}</b>
       <em class="${r.kind}">${r.kind === 'clean' ? 'Delivered' : 'Stolen'}</em>
       <small>${esc(r.order.customer)} · ${price(r.order)}${over && r.saboteurs.length ? ` · Stolen by ${r.saboteurs.map(i => esc(nm(v,i))).join(' &amp; ')}` : ''}</small></div>`).join('')}</details>`;
+  }
+  // Secret votes come out here, once the game is over. Spies are marked so the table can argue about it.
+  function voteReveal(v) {
+    if (!v.ballots.length) return '';
+    const who = (b, yes) => Object.keys(b.votes).filter(i => !!b.votes[i] === yes)
+      .map(i => `<span${M.isSpy(v.players[i].role) ? ' class="spy"' : ''}>${esc(nm(v,i))}</span>`).join(', ') || 'Nobody';
+    return `<details class="projects ng-votelog"><summary>Who voted for what? · ${v.ballots.length}</summary>
+      ${v.ballots.map(b => { const r = b.ok && v.projects.find(r => r.round === b.round);
+        return `<div><span>#${b.order}</span><b>${pairNames(v,[b.lead,b.partner])}</b><em class="${r ? r.kind : ''}">${r ? r.kind === 'leak' ? 'Stolen' : 'Delivered' : 'Rejected'}</em>
+        <small>For: ${who(b,true)}<br>${b.final ? 'Other pair' : 'Against'}: ${who(b,false)}</small></div>`; }).join('')}
+      <p class="small">Spies are in pink.</p></details>`;
   }
   const onOrder = (r,i) => r.lead === i || r.partner === i;
   const pairNames = (v,ids) => ids.map(i=>esc(nm(v,i))).join(' + ');
@@ -1216,7 +1227,7 @@
           ${pick || v.alternative ? `<p>${v.alternative ? `Final pick. Vote between this team and ${pairNames(v,v.alternative)}.` : 'Who do you trust with this order?'}</p>` : ''}</div>
           ${heroItem(v, [L, null], null, pick)}
           ${pick ? '' : waitingHtml(v, L, 'You’ll vote on the pair next.', true)}
-          ${pick ? `<div class="pickGrid">${v.choices.map(i => `<button class="pk ${v.projects.length && v.fresh[i] ? 'freshPick':''}" data-nom="${i}">${av(v.players[i].av)}<b>${esc(nm(v,i))}</b><small>${recordFor(v,i)}</small></button>`).join('')}</div>${v.resting.some(i=>i!==L && !v.choices.includes(i) && !v.players[i].out && !v.players[i].susp) ? `<p class="small">Resting after the last order: ${v.resting.filter(i=>i!==L && !v.choices.includes(i) && !v.players[i].out && !v.players[i].susp).map(i=>esc(nm(v,i))).join(', ')}.</p>` : ''}` : ''}
+          ${pick ? `<div class="pickGrid">${v.choices.map(i => `<button class="pk ${v.projects.length && v.fresh[i] ? 'freshPick':''}" data-nom="${i}">${av(v.players[i].av)}<b>${esc(nm(v,i))}</b><small>${recordFor(v,i)}</small></button>`).join('')}</div>` : ''}
           ${hint(pick && v.projects.length && v.choices.some(i=>v.fresh[i]) ? 'Try someone on their first turn. A new pair gives everyone a new clue.' : !v.projects.length ? 'Both team members choose in secret. A single Spy can steal the shipment.' : 'Look for repeat losses. Even a Spy can choose to deliver.') }`;
       }
       case 'play':
@@ -1312,7 +1323,7 @@
   function tallyHtml(r) {
     const side = (n, cls, name) => `<div class="ng-tally__row ng-tally__row--${cls}"><b>${name}</b><span aria-hidden="true">${`<i>${cls === 'yes' ? '✓' : '✕'}</i>`.repeat(n)}</span><em>${n}</em></div>`;
     return `<div class="ng-tally">${side(r.backs, 'yes', 'For')}${side(r.blocks, 'no', r.final ? 'Other pair' : 'Against')}</div>
-      <p class="small ng-tally__note">Secret vote. Names come out when the game ends.</p>`;
+`;
   }
   function stageHtml(v) {
     const bots = MODE === 'local' && S && S.botMode;
@@ -1381,7 +1392,7 @@
             <p>${r.backs}–${r.blocks} · ${r.ok ? `${lead} and ${part} choose in private.` : v.blocks===1 && v.runoff ? 'Next vote decides between two pairs.' : 'Same order, next leader.'}</p></div>
             ${heroItem(v, [L, P], r.ok ? [r.final ? 'Chosen' : 'Approved', 'good'] : ['Rejected', 'bad'], v.secretVotes || many(r))}
             ${v.secretVotes ? tallyHtml(r) : `<div class="${chipsCls(r)}">${Object.entries(r.votes).map(([i,ok])=>`<span class="${ok?'yes':'no'}">${av(v.players[i].av)}${esc(nm(v,i))}<em>${ok?'For':r.final?'Other pair':'Against'}</em></span>`).join('')}</div>`}
-            ${punchline(v)}<button class="go big" id="cont">${r.ok?'Handle shipment':'Pick a new pair'}</button>`;
+            ${punchline(v)}<button class="go big" id="cont">${r.ok?'Handle shipment':'Pick a new pair'}</button>${v.secretVotes?'<p class="small ng-tally__note">Secret vote. Names come out when the game ends.</p>':''}`;
         }
         return `<div class="say ${r.ok ? 'goodT' : 'badT'}"><h2>${r.ok ? 'Approved!' : 'Blocked!'}</h2><p>${r.backs} back, ${r.blocks} block.${r.ok ? (v.direct ? ` ${lead} and ${part} will choose in secret.` : ` ${lead} and ${part} will ship the next chip.`) : v.grid >= 2 ? ' Deadlock is at the limit: the next file ships by itself!' : ' The next player leads.'}</p></div>
           ${heroItem(v, [L, P], r.ok ? ['Approved', 'good'] : ['Blocked', 'bad'], many(r))}
@@ -1503,7 +1514,7 @@
           ${v.direct?`<div class="row caseButtons">${MODE === 'local' || (NET && NET.host) ? '<button class="go big" id="again">Play again</button>' : '<p class="wait">The host can start a new game.</p>'}<button class="ghost big" id="home">Home</button></div>`:""}
           <div class="reveals">${v.players.map((p, i) => `<span class="${p.role === 'eng' ? 'good' : 'bad'}">${av(p.av)}<b>${esc(p.name)}</b><em>${ROLE[p.role] ? ROLE[p.role].name : ''}</em></span>`).join('')}</div>
           ${v.missions && v.missions.some(Boolean) ? `<section class="review"><h3>Side missions</h3>${v.players.map((p, i) => { const m = v.missions[i]; if (!m) return ''; const d = m.done === true ? '<em class="ok">Done ✓</em>' : m.done === false ? '<em class="no">Missed</em>' : '<em>Table decides</em>'; return `<div class="ms"><b>${esc(p.name)}</b><span>${esc(m.name)}: ${esc(m.text)}</span>${d}</div>`; }).join('')}</section>` : ''}
-          ${v.direct ? projectLog(v) : ''}
+          ${v.direct ? voteReveal(v) + projectLog(v) : ''}
           ${v.direct?"":`<div class="row">${MODE === 'local' || (NET && NET.host) ? '<button class="go big" id="again">Play again</button>' : '<p class="wait">The host can start a new game.</p>'}<button class="ghost big" id="home">Home</button></div>`}`;
       }
       default: return '';
@@ -1614,13 +1625,13 @@
       case 0:
         body = `<div class="say"><div class="rArt">${Art.role('eng')}</div><h2>You’re a Loyal Employee</h2>
           <p>Your company sells AI chips. Deliver <b>5 orders</b> before the Spies smuggle <b>${M.SPY_WIN[5]} shipments to China</b>.</p>
-          <p>You’re the team leader. Pick someone to handle this order with you.</p></div>
+          <p>You’re the team leader. Pick someone to handle this order with you.</p><p class="small">The Spies’ target changes with the number of players. This is a table of 5.</p></div>
           <div class="pickGrid sample">${pick(1)}${pick(2)}</div>`;
         break;
       case 1:
         body = `<div class="say"><h2>Approve this pair?</h2><p>You and <b>${other}</b> need a majority to start.</p></div>
           <div class="voteBtns"><button class="yes" data-demo="yes">Approve pair</button><button class="no" data-demo="no">Reject pair</button></div>
-          <p class="brief">Three approvals out of five are enough. If the pair loses, the next player picks.</p>`;
+          <p class="brief">Three approvals out of five are enough. If the pair loses, the next player picks. Online, votes stay secret until the game ends.</p>`;
         break;
       case 2:
         body = `<p class="approved">Approved · ${T.yes ? '4 to 1' : '3 to 2'}${T.yes ? '' : ' despite your vote'}</p>
@@ -1884,7 +1895,7 @@
     screen = 'setup'; render();
   }
   function startLocal(names) {
-    S = deal(names);
+    S = deal(names, false); // thumbs go up in front of everyone on a shared phone
     const avs = Art.deal(names.length);
     S.players.forEach((p, i) => { p.av = avs[i]; });
     MODE = 'local'; holder = null; tallies = {}; screen = 'game';
@@ -1995,12 +2006,12 @@
     // Per size: new teammate, split up Spies, block Loyal pairs, steal.
     // Loyal bots: back a clean-looking pair, back a pair with a loss on record.
     const [freshRate, split, block, steal, trust, wary] = ({
-      5: [.53, .40, .37, .87, .61, .15],
-      6: [.34, .60, .42, .89, .65, .05],
-      7: [.79, .35, .64, .80, .85, .12],
-      8: [.56, .39, .37, .90, .80, .40],
-      9: [.57, .36, .41, .80, .65, .11],
-      10: [.55, .50, .44, .92, .68, .24],
+      5: [.62, .38, .70, .90, .67, .34],
+      6: [.70, .41, .76, .91, .80, .35],
+      7: [.62, .49, .57, .92, .79, .22],
+      8: [.57, .42, .46, .91, .75, .38],
+      9: [.73, .32, .36, .91, .71, .18],
+      10: [.40, .80, .72, .92, .78, .07],
     })[S.players.length];
     let did = false;
     const A = (seat, name, arg) => { if (!M.act(S, seat, name, arg)) did = true; };

@@ -6,8 +6,8 @@
   const ROLE_COUNTS = { 5: [3, 1], 6: [4, 1], 7: [4, 2], 8: [5, 2], 9: [5, 3], 10: [6, 3] }; // [engineers, moles] + 1 Fixer
   const MIN = 5, MAX = 10, WIN = 5, DEADLOCK = 3, DECK_CLEAN = 11, DECK_LEAK = 9;
   // Thefts the Spies need in chip sales, by table size. Loyal players always need WIN deliveries.
-  // Tuned with test/balance.js: six and eight have the fewest Spies for their size, so they rarely reach five.
-  const SPY_WIN = { 5: 5, 6: 3, 7: 5, 8: 4, 9: 5, 10: 5 };
+  // Tuned with test/balance.js: small and even tables have few Spies for their size and rarely reach five.
+  const SPY_WIN = { 5: 4, 6: 3, 7: 5, 8: 4, 9: 5, 10: 5 };
   const SUSPEND_FOR = 2; // missed rounds
   const stories = typeof module !== 'undefined' && module.exports ? require('./afterhours.js') : root.AfterHours;
 
@@ -66,9 +66,8 @@
       S.ballots = [];
       S.blocks = 0;
       S.runoff = opts.runoff !== false;
-      // Matches saved before 3.1 have none of these and finish under their old rules.
+      // Matches saved before 3.1 have neither of these and finish under their old rules.
       S.spyWin = opts.spyWin || SPY_WIN[n];
-      S.rest = opts.rest !== false;           // nobody from the last order can be picked for the next
       S.secretVotes = opts.secretVotes !== false; // the table sees the count, names come out at the end
       // A separate roll keeps the story independent of the deal and the stream of game actions.
       if (S.adult) S.affair = stories.pickAffair(opts.recentAffairs, rng(S.seed ^ 0x68b1731e)());
@@ -119,12 +118,6 @@
     if (!list.length) list = base.filter((i) => !suspended(S, i));
     if (!list.length) list = base;
     const alt = S.alternative;
-    const last = S.rest && S.projects.at(-1);
-    if (last) {
-      // Skip the rest at a depleted table, or when it would leave a runoff with one pair twice.
-      const rested = list.filter(i => i !== last.lead && i !== last.partner);
-      if (rested.some(i => !(alt && alt.includes(lead) && alt.includes(i)))) list = rested;
-    }
     // A runoff needs two distinct pairs. Only one pair can be legal at a depleted table.
     if (alt && list.length > 1 && alt.includes(lead)) list = list.filter(i => !alt.includes(i));
     return list;
@@ -487,7 +480,7 @@
       if (leak) st.leakTeams++; else st.cleanTeams++;
     }
     if (leak) for (const i of alive(S)) if (S.votes[i]) S.players[i].st.leakBacked++;
-    S.log.push(`Round ${S.nom} · ${S.players[lead].name} + ${S.players[partner].name} · ${order.customer} · ${leak ? 'Stolen' : 'Delivered'}`);
+    S.log.push(`Order ${S.projects.length} · ${S.players[lead].name} + ${S.players[partner].name} · ${order.customer} · ${leak ? 'Stolen' : 'Delivered'}`);
     S.phase = 'result';
     if (S.launches >= WIN) endGame(S, 'eng', 'Five customers got their chips. The Spies are out of a job.');
     else if (S.leaks >= spyGoal(S)) endGame(S, 'spy', COUNT[spyGoal(S)] + ' shipments smuggled to China. HR is going to need a bigger meeting room.');
@@ -611,7 +604,7 @@
         need.forEach((i) => { if (S.votes[i]) S.players[i].st.backs++; else S.players[i].st.blocks++; });
         if (ok) S.players[S.lead].st.leadsOk++;
         const who = (yes) => need.filter((i) => !!S.votes[i] === yes).map((i) => S.players[i].name).join(', ') || 'nobody';
-        S.log.push(`Vote on ${S.players[S.lead].name} + ${S.players[S.partner].name}: ${ok ? 'approved' : 'blocked'}${S.secretVotes ? ` ${backs}–${need.length - backs}.` : `. Back: ${who(true)}. Block: ${who(false)}.`}`);
+        S.log.push(`Vote on ${S.players[S.lead].name} + ${S.players[S.partner].name}: ${ok ? 'approved' : S.direct ? 'rejected' : 'blocked'}${S.secretVotes ? ` ${backs}–${need.length - backs}.` : `. Back: ${who(true)}. Block: ${who(false)}.`}`);
         S.phase = 'voted';
       }
       return null;
@@ -886,7 +879,7 @@
       starter: !!S.starter,
       direct: !!S.direct,
       ballots: S.ballots?.map(hush) || [], secretVotes: !!S.secretVotes,
-      spyWin: spyGoal(S), rest: !!S.rest, resting: S.rest && S.projects.length ? [S.projects.at(-1).lead, S.projects.at(-1).partner] : [], blocks: S.blocks || 0,
+      spyWin: spyGoal(S), blocks: S.blocks || 0,
       alternative: S.alternative?.slice(), runoff: !!S.runoff,
       adult: !!S.adult,
       // Only completed shipments release messages. Neither the script ID nor future replies are sent.

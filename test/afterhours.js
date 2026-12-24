@@ -8,7 +8,7 @@ const all = (s,a,b) => M.alive(s).forEach(i => act(s,i,a,b));
 
 assert.ok(new Set(stories.orders.map(o => o.customer)).size >= 9);
 for (const adult of [false, true]) {
-  const old = {spyWin:5, rest:false, secretVotes:false}; // the full nine orders, with open votes
+  const old = {spyWin:5, secretVotes:false}; // the full nine orders, with open votes
   const s = M.newGame(names,45,adult ? {afterHours:true,...old} : {starter:true,...old});
   const starter = M.newGame(names,45,{starter:true});
   assert.deepEqual(s.players,starter.players);
